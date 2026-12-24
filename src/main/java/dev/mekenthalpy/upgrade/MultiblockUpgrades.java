@@ -67,7 +67,8 @@ public final class MultiblockUpgrades {
                 rejected.add(socket.stack().copy());
             }
         }
-        installed = new InstalledUpgrades(component, sockets);
+        other.installed.speed().forEach(socket -> rejected.add(socket.stack().copy()));
+        installed = new InstalledUpgrades(component, sockets, installed.speed());
     }
 
     @Nullable

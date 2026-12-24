@@ -89,16 +89,16 @@ public final class ExternalVeinSourceTest {
         item.changeMode(owner, part, 1, mekanism.common.item.interfaces.IModeItem.DisplayChange.NONE);
         test.assertTrue(endToken.equals(VeinResonatorItem.token(part)) && VeinLedger.get(level).lookup(localToken) != null,
                 "Select the bound End-only adapter outside its survey dimension without evicting MKE");
-        MachineUpgrades.installComponent(tile, EnthalpyItems.ANTIMATTER_INTEGRAL_COMPONENT.toStack());
+        MachineUpgrades.installComponent(tile, EnthalpyItems.ABYSSAL_INTEGRAL_COMPONENT.toStack());
         MachineUpgrades.installAugment(tile, 0, part);
         var state = MinerBridge.of(tile);
         test.assertTrue(state.virtual() && !state.running() && state.snapshot().external()
                 && !state.snapshot().ie() && state.snapshot().source().id().equals(ID)
-                && state.snapshot().energy() == 8000 && !state.snapshot().silkAvailable(), "Use the adapter's cross-dimensional price");
-        tile.getEnergyContainer().setEnergy(16000);
+                && state.snapshot().energy() == 48_000 && !state.snapshot().silkAvailable(), "Use the adapter's cross-dimensional price");
+        tile.getEnergyContainer().setEnergy(96_000);
         tile.start();
         test.runAfterDelay(12, () -> {
-            test.assertTrue(spent.get() && state.status().equals("exhausted") && tile.getEnergyContainer().getEnergy() == 8000
+            test.assertTrue(spent.get() && state.status().equals("exhausted") && tile.getEnergyContainer().getEnergy() == 48_000
                     && tile.getInventorySlots(null).stream().anyMatch(s -> s.getStack().is(Items.CLAY_BALL) && s.getCount() == 1)
                     && tile.getInventorySlots(null).stream().filter(s -> s.getStack().is(Items.QUARTZ)).mapToInt(s -> s.getCount()).sum() == 2,
                     "One paid native attempt with no free MKE fallback");

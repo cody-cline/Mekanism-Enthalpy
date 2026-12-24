@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " G ",
+    "PCP",
+    " G "
+  ],
+  "key": {
+    "G": {
+      "tag": "c:gears/constantan"
+    },
+    "P": {
+      "tag": "c:plates/lead"
+    },
+    "C": {
+      "item": "mekenthalpy:redstone_servo"
+    }
+  },
+  "result": {
+    "id": "mekanism:upgrade_chemical"
+  }
+}

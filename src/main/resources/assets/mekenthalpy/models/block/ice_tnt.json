@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/cube_bottom_top",
-  "textures": {
-    "side": "mekenthalpy:block/ice_tnt",
-    "top": "mekenthalpy:block/ice_tnt_top",
-    "bottom": "mekenthalpy:block/ice_tnt_top"
-  }
-}

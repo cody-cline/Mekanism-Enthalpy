@@ -47,17 +47,18 @@ import net.neoforged.neoforge.items.IItemHandler;
 @PrefixGameTestTemplate(false)
 public final class ReinforcedGlassTest {
     private static final int BATCH_ENERGY = 4_800;
+    private static final int BASE_ENERGY = 12_000;
     private static final List<String> FINISHES = List.of("obsidian", "signalum", "lumium", "enderium");
 
-    @GameTest(template = "phase2", batch = "reinforcedGlassManufacturing", timeoutTicks = 365)
+    @GameTest(template = "phase2", batch = "reinforcedGlassManufacturing", timeoutTicks = 845)
     public static void baseGlassFeedsAllThreeFinishesThroughInduction(GameTestHelper test) {
         var basePos = origin(test, 322);
         var base = placeReclaimer(test, basePos);
         put(test, base, RelativeSide.LEFT, new ItemStack(Items.OBSIDIAN, 3));
         put(test, base, RelativeSide.BACK, new ItemStack(Items.QUARTZ, 3));
         put(test, base, RelativeSide.TOP, new ItemStack(Items.RED_SAND, 3));
-        base.energy().setEnergy(3L * BATCH_ENERGY);
-        test.runAfterDelay(243, () -> {
+        base.energy().setEnergy(3L * BASE_ENERGY);
+        test.runAfterDelay(723, () -> {
             var clear = port(test, base, RelativeSide.FRONT).extractItem(0, 64, false);
             test.assertTrue(ItemStack.matches(clear, new ItemStack(glass("obsidian"), 6))
                             && base.energy().getEnergy() == 0 && port(test, base, RelativeSide.TOP).getStackInSlot(0).isEmpty(),

@@ -45,7 +45,7 @@ public final class ExperienceCondenserTile extends EnthalpyConfigurableTile impl
     }
 
     private int capacity() {
-        return getLevel() instanceof ServerLevel ? MachineUpgrades.stats(this).deviceTankCapacity(CAPACITY)
+        return getLevel() instanceof ServerLevel && !isRemoved() ? MachineUpgrades.stats(this).deviceTankCapacity(CAPACITY)
                 : Math.max(CAPACITY, clientCapacity);
     }
 

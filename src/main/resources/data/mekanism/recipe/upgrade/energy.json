@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " G ",
+    "PCP",
+    " G "
+  ],
+  "key": {
+    "G": {
+      "tag": "c:gears/nickel"
+    },
+    "P": {
+      "tag": "c:plates/lumium"
+    },
+    "C": {
+      "item": "mekenthalpy:redstone_flux_coil"
+    }
+  },
+  "result": {
+    "id": "mekanism:upgrade_energy"
+  }
+}

@@ -1,6 +1,0 @@
-{
-  "parent": "mekenthalpy:block/thermal_mediator",
-  "textures": {
-    "front": "mekenthalpy:block/machine/thermal_mediator_active"
-  }
-}

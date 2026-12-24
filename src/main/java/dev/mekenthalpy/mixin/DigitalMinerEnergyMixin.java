@@ -2,6 +2,8 @@ package dev.mekenthalpy.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import dev.mekenthalpy.integration.mekanism.AugmentableEnergyBuffer;
+import dev.mekenthalpy.integration.mekanism.DelayedMachine;
+import dev.mekenthalpy.integration.mekanism.LaneStats;
 import dev.mekenthalpy.miner.MinerBridge;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
 import java.util.function.Predicate;
@@ -36,7 +38,8 @@ abstract class DigitalMinerEnergyMixin extends MachineEnergyContainer<TileEntity
         long nativeMax = super.getMaxEnergy();
         if (tile != null && tile.getLevel() instanceof ServerLevel level && level.getServer().isSameThread() && !tile.isRemoved()
                 && MachineUpgrades.hasInstalledParts(tile)) {
-            return MachineUpgrades.stats(tile).energyCapacity(nativeMax);
+            long usage = getEnergyPerTick();
+            return Math.max(LaneStats.of(tile).shared().energyCapacity(nativeMax), usage > Long.MAX_VALUE / 4 ? Long.MAX_VALUE : usage * 4);
         }
         return tile != null && tile.getLevel() != null && tile.getLevel().isClientSide && mekenthalpy$clientCapacity > 0
                 ? mekenthalpy$clientCapacity : nativeMax;
@@ -51,7 +54,7 @@ abstract class DigitalMinerEnergyMixin extends MachineEnergyContainer<TileEntity
             long displayed = miner.client().perTick();
             return displayed > 0 ? displayed : physical;
         }
-        return miner.upgrades().physicalEnergy(physical, tile.getSilkTouch());
+        return DelayedMachine.energyPerTick(tile, miner.upgrades().physicalEnergy(physical, tile.getSilkTouch()));
     }
 
     @Override

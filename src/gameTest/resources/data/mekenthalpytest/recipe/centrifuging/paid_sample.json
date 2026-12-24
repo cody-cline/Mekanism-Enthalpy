@@ -3,7 +3,7 @@
   "input": {"item": "minecraft:beetroot", "count": 1},
   "primary": {"id": "minecraft:gravel"},
   "secondary": {"id": "minecraft:flint"},
-  "liquid": {"id": "mekenthalpy:crude_oil", "amount": 100},
+  "liquid": {"id": "mekenthalpy:honey", "amount": 100},
   "ticks": 40,
   "energy_per_tick": 25,
   "experience_hundredths": 10,

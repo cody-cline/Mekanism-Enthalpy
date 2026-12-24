@@ -1,7 +1,0 @@
-{
-  "parent": "minecraft:block/cross",
-  "textures": {
-    "cross": "mekenthalpy:block/rubberwood_sapling"
-  },
-  "render_type": "minecraft:cutout"
-}

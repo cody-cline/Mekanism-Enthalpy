@@ -6,7 +6,6 @@ import dev.mekenthalpy.Enthalpy;
 import dev.mekenthalpy.machine.EnthalpyConfigurableTile;
 import dev.mekenthalpy.machine.HigherFactories;
 import dev.mekenthalpy.machine.InductionReclaimerTile;
-import dev.mekenthalpy.machine.WetSieveTile;
 import java.util.ArrayList;
 import java.util.Collections;
 import mekanism.common.attachments.containers.fluid.AttachedFluids;
@@ -98,8 +97,7 @@ abstract class FactoryCraftingMixin {
             }
             output.set(MekanismDataComponents.ATTACHED_ITEMS, new AttachedItems(contents));
         }
-        // A sieve carries queued legacy liquids after its single active tank. Placement restores the full list.
-        if (fluids != null && !(layout instanceof WetSieveTile)) {
+        if (fluids != null) {
             int size = layout.getFluidTanks(null).size();
             if (fluids.size() > size) {
                 return ItemStack.EMPTY;

@@ -1,0 +1,21 @@
+{
+  "type": "mekenthalpy:metal_reclaiming",
+  "scrap": {
+    "tag": "c:dusts/soul_sand",
+    "count": 2
+  },
+  "flux": {
+    "tag": "c:ingots/iron",
+    "count": 1
+  },
+  "additive": {
+    "tag": "c:ingots/copper",
+    "count": 1
+  },
+  "result": {
+    "id": "mekenthalpy:soul_infused_ingot",
+    "count": 2
+  },
+  "ticks": 200,
+  "energy_per_tick": 50
+}

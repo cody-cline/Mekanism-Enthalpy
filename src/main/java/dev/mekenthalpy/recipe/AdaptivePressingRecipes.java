@@ -199,6 +199,8 @@ public final class AdaptivePressingRecipes {
         for (var holder : explicit) {
             var recipe = holder.value();
             if (recipe.resumeOnly() || !recipe.input().ingredient().test(input)) continue;
+            // Plates are only pressed while the die slot is empty, so they never compete with a die.
+            if (recipe.mold().isEmpty() && recipe.reagent().isEmpty() && !recipe.primary().isEmpty()) continue;
             if (recipe.mold().isEmpty()) return null;
             var other = recipe.mold().orElseThrow();
             if (other.isSimple()) {

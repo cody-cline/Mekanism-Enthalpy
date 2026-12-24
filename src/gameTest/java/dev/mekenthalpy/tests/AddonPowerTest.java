@@ -160,7 +160,7 @@ public final class AddonPowerTest {
                             net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE) == 0,
                     "An overfilled tank stops taking fuel immediately");
 
-            var restored = (TileEntityMekanism) BufferIntegrationTest.dismantleAndPlace(test, generator);
+            var restored = (TileEntityMekanism) Dismantling.dismantleAndPlace(test, generator);
             var restoredTank = restored.getFluidTanks(null).getFirst();
             test.assertTrue(restoredTank.getCapacity() == baseCapacity && restoredTank.getFluidAmount() == expectedCapacity,
                     "Native dismantling and re-placement keep all fuel");
@@ -216,7 +216,7 @@ public final class AddonPowerTest {
         tick(test, bio);
         test.assertTrue(energy.getEnergy() == energy.getMaxEnergy() && fuel.getFluidAmount() == 3, "Full storage must pause the native fuel debit");
 
-        var restored = (TileEntityMekanism) BufferIntegrationTest.dismantleAndPlace(test, bio);
+        var restored = (TileEntityMekanism) Dismantling.dismantleAndPlace(test, bio);
         energy = MekanismMachineSupport.energy(restored);
         test.assertTrue(energy.getEnergy() == energy.getMaxEnergy() && restored.getFluidTanks(null).getFirst().getFluidAmount() == 3
                         && MachineUpgrades.augment(restored, 0).is(EnthalpyItems.GENERATOR_OUTPUT_AUGMENT.get()),
@@ -704,6 +704,18 @@ public final class AddonPowerTest {
 
     static void augment(GameTestHelper test, TileEntityMekanism host, int slot, ItemStack item) {
         test.assertTrue(MachineUpgrades.installAugment(host, slot, item) == MachineUpgrades.InstallResult.INSTALLED, "Augment must install on " + host.getBlockState());
+    }
+
+    static void amplify(GameTestHelper test, TileEntityMekanism host, int slot, ItemStack item) {
+        test.assertTrue(MachineUpgrades.installSpeed(host, slot, item, Integer.MAX_VALUE) == MachineUpgrades.InstallResult.INSTALLED,
+                "Amplifier must install on " + host.getBlockState());
+    }
+
+    /** Four stellar amplifiers per lane: 1 + 4 x 3 = 13 times the speed. */
+    static void fillSpeedSlots(GameTestHelper test, TileEntityMekanism host) {
+        for (int slot = 0; slot < MachineUpgrades.SPEED_SOCKETS; slot++) {
+            amplify(test, host, slot, EnthalpyItems.STELLAR_FLUX_LINKAGE_AMPLIFIER.toStack(MachineUpgrades.lanes(host)));
+        }
     }
 
     static void tick(GameTestHelper test, TileEntityMekanism tile) {

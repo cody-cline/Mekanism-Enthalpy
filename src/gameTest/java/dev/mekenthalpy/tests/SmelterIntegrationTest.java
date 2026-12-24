@@ -36,7 +36,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.BlockItem;
@@ -64,45 +63,43 @@ public final class SmelterIntegrationTest {
 
     @GameTest(template = "phase2", timeoutTicks = 600)
     public static void actualRecipeUsesAugmentedEnergy(GameTestHelper test) {
-        for (String id : List.of("hardened_integral_component", "energy_efficiency_augment")) {
+        for (String id : List.of("hardened_integral_component", "twinite_flux_linkage_amplifier")) {
             test.assertTrue(test.getLevel().getRecipeManager().byKey(ResourceLocation.fromNamespaceAndPath("mekenthalpy", id)).isPresent(),
                     "Missing crafting recipe " + id);
         }
         TileEntityEnergizedSmelter control = placeSmelter(test, SMELTER);
         TileEntityEnergizedSmelter equipped = placeSmelter(test, new BlockPos(1, 1, 0));
         for (TileEntityEnergizedSmelter tile : List.of(control, equipped)) {
-            tile.getComponent().addUpgrades(Upgrade.SPEED, 2);
-            tile.getComponent().addUpgrades(Upgrade.ENERGY, 2);
+            tile.getComponent().addUpgrades(Upgrade.ENERGY, 8);
         }
         test.assertTrue(MachineUpgrades.installComponent(equipped, new ItemStack(EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.get()))
                 == MachineUpgrades.InstallResult.INSTALLED, "Component installation failed");
-        test.assertTrue(MachineUpgrades.installAugment(equipped, 0, new ItemStack(EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT.get()))
-                == MachineUpgrades.InstallResult.INSTALLED, "Augment installation failed");
+        AddonPowerTest.amplify(test, equipped, 0, EnthalpyItems.MACHINE_SPEED_AUGMENT.toStack());
 
         var normal = control.getEnergyContainer();
         var augmented = equipped.getEnergyContainer();
         long normalCost = normal.getEnergyPerTick();
-        long discountedCost = MachineUpgrades.stats(equipped).energyPerTick(normalCost);
+        long boostedCost = augmented.getEnergyPerTick();
         long normalStart = normal.getMaxEnergy();
-        long discountedStart = augmented.getMaxEnergy();
-        int ticks = control.getTicksRequired();
-        test.assertTrue(equipped.getTicksRequired() == ticks && ticks < 200, "Native speed upgrade must remain effective");
-        test.assertTrue(discountedCost < normalCost && augmented.getEnergyPerTick() == discountedCost, "Augmentation must compose with native energy upgrades");
-        test.assertTrue(discountedStart == normalStart + normalStart / 2, "Expected 1.5x the native-upgraded capacity");
+        long boostedStart = augmented.getMaxEnergy();
+        int ticks = equipped.getTicksRequired();
+        test.assertTrue(control.getTicksRequired() == 200 && ticks == 100, "A basic amplifier must double the native speed");
+        test.assertTrue(boostedCost == Math.ceilDiv(normalCost * 44, 10L), "Twice the speed must cost 2.2 times the energy per item on top of native energy upgrades");
+        test.assertTrue(boostedStart == normalStart + normalStart / 2, "Expected 1.5x the native-upgraded capacity");
         normal.setEnergy(normalStart);
-        augmented.setEnergy(discountedStart);
+        augmented.setEnergy(boostedStart);
         for (TileEntityEnergizedSmelter tile : List.of(control, equipped)) {
             tile.getInventorySlots(null).getFirst().setStack(new ItemStack(Items.RAW_IRON));
         }
-        test.runAfterDelay(ticks + 15, () -> {
+        test.runAfterDelay(215, () -> {
             for (TileEntityEnergizedSmelter tile : List.of(control, equipped)) {
                 var slots = tile.getInventorySlots(null);
                 test.assertTrue(slots.getFirst().isEmpty() && ItemStack.matches(slots.get(1).getStack(), new ItemStack(Items.IRON_INGOT)),
                         "The native recipe must consume one input and produce exactly one ingot");
             }
-            test.assertTrue(normalStart - normal.getEnergy() == normalCost * ticks, "Native control recipe energy did not match its tick cost");
-            test.assertTrue(discountedStart - augmented.getEnergy() == discountedCost * ticks, "The augmented recipe did not debit the reduced cost");
-            assertPowerRecovery(test, equipped, ticks, discountedCost);
+            test.assertTrue(normalStart - normal.getEnergy() == normalCost * 200, "Native control recipe energy did not match its tick cost");
+            test.assertTrue(boostedStart - augmented.getEnergy() == boostedCost * ticks, "The amplified recipe did not debit its own cost");
+            assertPowerRecovery(test, equipped, ticks, boostedCost);
         });
     }
 
@@ -140,7 +137,7 @@ public final class SmelterIntegrationTest {
         first.setCarried(new ItemStack(EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.get(), 2));
         clickPart(owner, first, 0);
         test.assertTrue(first.getCarried().getCount() == 1, "Installing from the cursor must consume one component");
-        first.setCarried(new ItemStack(EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT.get()));
+        first.setCarried(new ItemStack(EnthalpyItems.ENERGY_COIL_AUGMENT.get()));
         clickPart(owner, first, 1);
         test.assertTrue(first.getCarried().isEmpty(), "Installing from the cursor must consume the augment");
         first.broadcastChanges();
@@ -149,7 +146,7 @@ public final class SmelterIntegrationTest {
         receiveMenuPackets(visitor, visitorView);
         for (var view : List.of(ownerView, visitorView)) {
             var parts = ((MachineAugmentControl.MenuView) view).mekenthalpy$parts();
-            test.assertTrue(!parts.part(0).isEmpty() && !parts.part(1).isEmpty() && parts.preview().usage() == 800,
+            test.assertTrue(!parts.part(0).isEmpty() && !parts.part(1).isEmpty() && parts.preview().capacity() == 6_000,
                     "Both independent connections must receive the new items and preview");
         }
 
@@ -191,11 +188,14 @@ public final class SmelterIntegrationTest {
         test.assertTrue(owner.containerMenu instanceof MekanismTileContainer<?> original && original.getUpgradeSlot() != null,
                 "The regular Mekanism menu and upgrade slot must remain available");
         owner.closeContainer();
-        assertLiveReloadAndFactoryPreflight(test, owner, tile, nativeCap, filled - 1);
+        assertLiveReload(test, tile, nativeCap, filled - 1);
         tile = dismantleAndReinstall(test, owner, tile);
         test.assertTrue(tile.getEnergyContainer().getEnergy() == filled - 1 && !MachineUpgrades.component(tile).isEmpty()
                 && !MachineUpgrades.augment(tile, 0).isEmpty(), "Dismantling and replacing must preserve both parts and all FE");
-        assertFactoryMigration(test, owner, tile, filled - 1);
+        // The installer refuses more energy than the plain factory holds, one and a half times the smelter's.
+        long carried = nativeCap * 3 / 2 - 1;
+        tile.getEnergyContainer().setEnergy(carried);
+        assertFactoryMigration(test, owner, tile, carried);
         test.getLevel().getServer().getPlayerList().remove(owner);
         test.getLevel().getServer().getPlayerList().remove(visitor);
         test.succeed();
@@ -245,8 +245,7 @@ public final class SmelterIntegrationTest {
         }
     }
 
-    private static void assertLiveReloadAndFactoryPreflight(GameTestHelper test, ServerPlayer owner, TileEntityEnergizedSmelter tile,
-                                                            long nativeCap, long previous) throws IOException {
+    private static void assertLiveReload(GameTestHelper test, TileEntityEnergizedSmelter tile, long nativeCap, long previous) throws IOException {
         var server = test.getLevel().getServer();
         var defaults = List.copyOf(server.getPackRepository().getSelectedIds());
         var pack = server.getWorldPath(LevelResource.DATAPACK_DIR).resolve("mke-phase3-test");
@@ -262,20 +261,13 @@ public final class SmelterIntegrationTest {
         var energy = tile.getEnergyContainer();
         try {
             server.reloadResources(overrides).join();
-            test.assertTrue(energy.getMaxEnergy() == nativeCap * 2, "The same live smelter must adopt the new capacity after a resource reload");
+            test.assertTrue(energy.getMaxEnergy() == nativeCap * 8, "The same live smelter must adopt the new capacity after a resource reload");
             energy.setEnergy(energy.getMaxEnergy());
         } finally {
             server.reloadResources(defaults).join();
         }
-        test.assertTrue(energy.getEnergy() == nativeCap * 2 && energy.getNeeded() == 0, "Rule reload must not erase existing FE");
-        ItemStack tier = new ItemStack(MekanismItems.BASIC_TIER_INSTALLER.get());
-        owner.setItemInHand(InteractionHand.MAIN_HAND, tier);
-        var hit = new BlockHitResult(Vec3.atCenterOf(tile.getBlockPos()), Direction.NORTH, tile.getBlockPos(), false);
-        var result = tier.getItem().useOn(new UseOnContext(owner, InteractionHand.MAIN_HAND, hit));
-        test.assertTrue(result == InteractionResult.FAIL && tier.getCount() == 1 && !tile.isRemoved(),
-                "An upgrade into a smaller factory must preserve both the source and installer");
+        test.assertTrue(energy.getEnergy() == nativeCap * 8 && energy.getNeeded() == 0, "Rule reload must not erase existing FE");
         energy.setEnergy(previous);
-        owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
     }
 
     private static MekanismTileContainer<?> openParts(GameTestHelper test, ServerPlayer player, TileEntityMekanism tile) {
@@ -345,10 +337,10 @@ public final class SmelterIntegrationTest {
         owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         var menu = openParts(test, owner, factory);
         var preview = MachineAugmentPreview.capture(factory);
-        test.assertTrue(!preview.recoveryOnly() && preview.sockets() == 1 && preview.usage() == 800,
+        test.assertTrue(!preview.recoveryOnly() && preview.sockets() == 1 && preview.capacity() == 6_000,
                 "Inherited parts must remain active in the supported factory");
         clickPart(owner, menu, 1);
-        test.assertTrue(menu.getCarried().is(EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT.get())
+        test.assertTrue(menu.getCarried().is(EnthalpyItems.ENERGY_COIL_AUGMENT.get())
                 && MachineUpgrades.augment(factory, 0).isEmpty(), "The factory must return the inherited augment");
         owner.closeContainer();
     }

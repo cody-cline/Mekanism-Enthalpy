@@ -13,10 +13,6 @@ import dev.mekenthalpy.integration.mekanism.MultiblockGeneratorSupport;
 import dev.mekenthalpy.integration.mekanism.NativeGenerator;
 import dev.mekenthalpy.integration.mekanism.NativeStorageHolding;
 import dev.mekenthalpy.integration.mekanism.NativeTankCapacity;
-import dev.mekenthalpy.machine.CombustionDynamoBlocks;
-import dev.mekenthalpy.machine.CombustionDynamoTile;
-import dev.mekenthalpy.machine.InductionReclaimerTile;
-import dev.mekenthalpy.recipe.ElementalRecipe;
 import dev.mekenthalpy.item.AugmentableEquipment;
 import dev.mekenthalpy.item.HardenableEquipment;
 import dev.mekenthalpy.item.EnthalpyItems;
@@ -32,9 +28,12 @@ import dev.mekenthalpy.recipe.ByproductChance;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import it.unimi.dsi.fastutil.HashCommon;
 import java.math.BigDecimal;
+import java.math.MathContext;
 import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -84,19 +83,19 @@ public final class MachineUpgrades {
     public static final int SOCKET_COUNT = UpgradeRules.MAX_SLOTS;
     public static final int EJECTION_SOCKET = SOCKET_COUNT;
     public static final int AUGMENT_SLOT_COUNT = SOCKET_COUNT + 1;
+    public static final int SPEED_SOCKETS = 3;
     public static final int MAX_CHANCE = 10_000;
     public static final int MAX_ENRICHMENT_ENERGY_MULTIPLIER = MAX_CHANCE << SOCKET_COUNT;
-    static final int MAX_REACTION_POWER = 4;
-    public static final int MAX_GENERATION_MULTIPLIER = 1 + SOCKET_COUNT * (MAX_REACTION_POWER - 1);
-    public static final int MAX_FUEL_DURATION_MULTIPLIER = 26;
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
             DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, Enthalpy.MOD_ID);
     private static final DeferredHolder<AttachmentType<?>, AttachmentType<InstalledUpgrades>> INSTALLED =
             ATTACHMENTS.register("installed_upgrades", () -> AttachmentType.builder(() -> InstalledUpgrades.EMPTY)
                     .serialize(InstalledUpgrades.CODEC, state -> !state.isEmpty()).build());
-    static final DeferredHolder<AttachmentType<?>, AttachmentType<ProcessingBoost>> PROCESSING_PROFILE =
-            ATTACHMENTS.register("processing_profile", () -> AttachmentType.builder(() -> ProcessingBoost.NONE)
-                    .serialize(ProcessingBoost.CODEC, boost -> !boost.equals(ProcessingBoost.NONE)).build());
+    static final DeferredHolder<AttachmentType<?>, AttachmentType<LaneBoosts>> PROCESSING_PROFILE =
+            ATTACHMENTS.register("processing_profile", () -> AttachmentType.builder(() -> LaneBoosts.NONE)
+                    .serialize(LaneBoosts.CODEC, boosts -> !boosts.isEmpty()).build());
+    private static final DeferredHolder<AttachmentType<?>, AttachmentType<LanePace>> LANE_PACE =
+            ATTACHMENTS.register("lane_pace", () -> AttachmentType.builder(host -> new LanePace(lanes((BlockEntity) host))).build());
     private static final DeferredRegister.DataComponents ITEM_DATA = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, Enthalpy.MOD_ID);
     private static final DeferredHolder<DataComponentType<?>, DataComponentType<CarriedUpgrades>> CARRIED =
             ITEM_DATA.registerComponentType("carried_upgrades", builder -> builder.persistent(CarriedUpgrades.CODEC));
@@ -111,7 +110,7 @@ public final class MachineUpgrades {
             false, BigDecimal.ONE, 0, BigDecimal.ONE, false, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, 0, false,
             0, BigDecimal.ONE, false, false, ByproductChance.NONE, MAX_CHANCE, BigDecimal.ONE, BigDecimal.ONE,
             Optional.empty(), BigDecimal.ONE, MAX_CHANCE, MAX_CHANCE,
-            BigDecimal.ONE, BigDecimal.ONE, boost, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ZERO, BigDecimal.ONE, BigDecimal.ZERO);
+            boost, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ZERO, BigDecimal.ONE, BigDecimal.ZERO);
     }
 
     private MachineUpgrades() {
@@ -133,17 +132,91 @@ public final class MachineUpgrades {
         return state(host).augmentAt(slot).copy();
     }
 
-    /** Consumes one item from the supplied stack after a successful installation. */
+    /** The amount in the stack is the number of covered lanes. */
+    public static ItemStack speedAmplifier(BlockEntity host, int slot) {
+        requireServer(host);
+        return state(host).speedAt(slot).copy();
+    }
+
+    /** Factories need one copy of the component and of each speed amplifier per lane. */
+    public static int lanes(BlockEntity host) {
+        return MekanismMachineSupport.lanes(host);
+    }
+
+    public static boolean supportsSpeed(BlockEntity host) {
+        return MekanismMachineSupport.supportsSpeed(host);
+    }
+
+    /** Changes identity whenever a datapack reload replaces the upgrade rules. */
+    public static Object loadedRules(ServerLevel level) {
+        return UpgradeRules.current(level);
+    }
+
+    public static boolean isSpeedAmplifier(ServerLevel level, ItemStack stack) {
+        return !stack.isEmpty() && UpgradeRules.current(level).amplifiers().containsKey(itemId(stack));
+    }
+
+    @Nullable
+    public static Amplifier amplifier(ServerLevel level, ItemStack stack) {
+        return stack.isEmpty() ? null : UpgradeRules.current(level).amplifiers().get(itemId(stack));
+    }
+
+    /** Consumes as many items from the supplied stack as there are uncovered lanes. */
     public static InstallResult installComponent(BlockEntity host, ItemStack source) {
+        return installComponent(host, source, Integer.MAX_VALUE);
+    }
+
+    public static InstallResult installComponent(BlockEntity host, ItemStack source, int max) {
         UpgradeRules rules = rules(host);
         ResourceLocation machine = machineId(host);
         InstalledUpgrades installed = state(host);
         InstallResult result = verifyComponent(host, rules, machine, installed, source);
         if (result == InstallResult.INSTALLED) {
-            write(host, new InstalledUpgrades(Optional.of(source.copyWithCount(1)), installed.augments()));
-            source.shrink(1);
+            var held = installed.component().orElse(ItemStack.EMPTY);
+            write(host, installed.withComponent(Optional.of(fill(held, source, lanes(host), max))));
+            applyPace(host);
         }
         return result;
+    }
+
+    public static InstallResult installSpeed(BlockEntity host, int slot, ItemStack source, int max) {
+        var installed = state(host);
+        InstallResult result = verifySpeed(host, installed, slot, source);
+        if (result == InstallResult.INSTALLED) {
+            write(host, installed.withSpeed(slot, fill(installed.speedAt(slot), source, lanes(host), max)));
+            applyPace(host);
+        }
+        return result;
+    }
+
+    private static InstallResult verifySpeed(BlockEntity host, InstalledUpgrades installed, int slot, ItemStack source) {
+        if (!UpgradeServerConfig.limits().allowsMachine(machineId(host))) return InstallResult.DISABLED_BY_SERVER;
+        if (!isSpeedAmplifier(requireServer(host), source)) return InstallResult.UNKNOWN_ITEM;
+        if (!supportsSpeed(host)) return InstallResult.WRONG_MACHINE;
+        if (slot < 0 || slot >= SPEED_SOCKETS) return InstallResult.INVALID_SLOT;
+        return hasRoom(installed.speedAt(slot), source, lanes(host)) ? InstallResult.INSTALLED : InstallResult.OCCUPIED_SLOT;
+    }
+
+    private static boolean hasRoom(ItemStack held, ItemStack source, int lanes) {
+        return held.isEmpty() || held.getCount() < lanes && ItemStack.isSameItemSameComponents(held, source);
+    }
+
+    private static ItemStack fill(ItemStack held, ItemStack source, int lanes, int max) {
+        int moved = Math.min(Math.min(source.getCount(), max), lanes - held.getCount());
+        var filled = source.copyWithCount(held.getCount() + moved);
+        source.shrink(moved);
+        return filled;
+    }
+
+    /** Tops up a matching amplifier first, then takes the first empty slot. */
+    private static int freeSpeedSocket(BlockEntity host, InstalledUpgrades installed, ItemStack source) {
+        int empty = -1;
+        for (int slot = SPEED_SOCKETS - 1; slot >= 0; slot--) {
+            var held = installed.speedAt(slot);
+            if (held.isEmpty()) empty = slot;
+            else if (hasRoom(held, source, lanes(host))) return slot;
+        }
+        return empty;
     }
 
     private static InstallResult verifyComponent(BlockEntity host, UpgradeRules rules, ResourceLocation machine, InstalledUpgrades installed, ItemStack source) {
@@ -160,7 +233,7 @@ public final class MachineUpgrades {
         if (!targetsComponent(host, machine, component)) {
             return InstallResult.WRONG_MACHINE;
         }
-        if (installed.component().isPresent()) {
+        if (!hasRoom(installed.component().orElse(ItemStack.EMPTY), source, lanes(host))) {
             return InstallResult.OCCUPIED_SLOT;
         }
         return InstallResult.INSTALLED;
@@ -169,16 +242,26 @@ public final class MachineUpgrades {
     public static boolean isMachinePart(ServerLevel level, ItemStack stack) {
         var rules = UpgradeRules.current(level);
         var id = itemId(stack);
-        return rules.components().containsKey(id) || rules.augments().containsKey(id);
+        return rules.components().containsKey(id) || rules.augments().containsKey(id) || rules.amplifiers().containsKey(id);
     }
 
     /** The native upgrade input has no socket number; in that case use the first empty augment socket. */
     public static InstallResult installMachinePart(BlockEntity host, ItemStack stack, int preferredAugment) {
+        return installMachinePart(host, stack, preferredAugment, Integer.MAX_VALUE);
+    }
+
+    /** Speed amplifier slots are numbered after the ejection socket. */
+    public static InstallResult installMachinePart(BlockEntity host, ItemStack stack, int preferredAugment, int max) {
         if (preferredAugment == EJECTION_SOCKET) return installAugment(host, preferredAugment, stack);
         var rules = rules(host);
         var id = itemId(stack);
+        if (rules.amplifiers().containsKey(id)) {
+            int slot = preferredAugment >= AUGMENT_SLOT_COUNT ? preferredAugment - AUGMENT_SLOT_COUNT : freeSpeedSocket(host, state(host), stack);
+            return slot < 0 ? InstallResult.NO_FREE_SOCKET : installSpeed(host, slot, stack, max);
+        }
+        if (preferredAugment >= AUGMENT_SLOT_COUNT) return InstallResult.WRONG_SOCKET;
         boolean augment = rules.augments().containsKey(id);
-        if (rules.components().containsKey(id) && (preferredAugment < 0 || !augment)) return installComponent(host, stack);
+        if (rules.components().containsKey(id) && (preferredAugment < 0 || !augment)) return installComponent(host, stack, max);
         if (!augment) return InstallResult.UNKNOWN_ITEM;
         if (preferredAugment >= 0) return installAugment(host, preferredAugment, stack);
         if (isBulkEjectionAugment(stack)) return installAugment(host, EJECTION_SOCKET, stack);
@@ -204,13 +287,14 @@ public final class MachineUpgrades {
     static boolean acceptsExample(BlockEntity host, UpgradeRules rules, ItemStack part) {
         if (!MekanismMachineSupport.supports(host) || MultiblockGeneratorSupport.isPart(host)) return false;
         var machine = machineId(host);
+        if (rules.amplifiers().containsKey(itemId(part))) return supportsSpeed(host);
         var augment = rules.augments().get(itemId(part));
         if (augment == null) {
             return verifyComponent(host, rules, machine, InstalledUpgrades.EMPTY, part) == InstallResult.INSTALLED;
         }
         var component = BuiltInRegistries.ITEM.get(augment.requiredComponent()).getDefaultInstance();
         if (verifyComponent(host, rules, machine, InstalledUpgrades.EMPTY, component) != InstallResult.INSTALLED) return false;
-        var installed = new InstalledUpgrades(Optional.of(component), List.of());
+        var installed = InstalledUpgrades.EMPTY.withComponent(Optional.of(component));
         var result = verifyAugment(host, rules, machine, installed, isBulkEjectionAugment(part) ? EJECTION_SOCKET : 0, part);
         return result == InstallResult.INSTALLED || result == InstallResult.AUGMENT_REQUIRED;
     }
@@ -442,7 +526,7 @@ public final class MachineUpgrades {
     private static InstalledUpgrades appendAugment(InstalledUpgrades installed, int slot, ItemStack source) {
         var augments = new ArrayList<>(installed.augments());
         augments.add(new InstalledUpgrades.Socket(slot, source.copyWithCount(1)));
-        return new InstalledUpgrades(installed.component(), augments);
+        return installed.withAugments(augments);
     }
 
     public static ItemStack carriedPart(ItemStack machine, int slot) {
@@ -519,7 +603,7 @@ public final class MachineUpgrades {
         }
     }
 
-    private static @Nullable BlockEntity carriedHost(ItemStack machine) {
+    static @Nullable BlockEntity carriedHost(ItemStack machine) {
         if (machine.getCount() != 1 || !(machine.getItem() instanceof BlockItem item)
                 || !(item.getBlock() instanceof BlockTile<?, ?> block)) return null;
         var host = block.newBlockEntity(BlockPos.ZERO, block.defaultBlockState());
@@ -541,10 +625,14 @@ public final class MachineUpgrades {
         var result = slot < 0 ? verifyComponent(host, rules, id, installed, source)
                 : verifyAugment(host, rules, id, installed, slot, source);
         if (result == InstallResult.INSTALLED) {
-            var next = slot < 0 ? new InstalledUpgrades(Optional.of(source.copyWithCount(1)), installed.augments())
-                    : appendAugment(installed, slot, source);
+            InstalledUpgrades next;
+            if (slot < 0) {
+                next = installed.withComponent(Optional.of(fill(installed.component().orElse(ItemStack.EMPTY), source, lanes(host), 1)));
+            } else {
+                next = appendAugment(installed, slot, source);
+                source.shrink(1);
+            }
             updateCarried(machine, next, carried == null ? 0 : carried.energyReserve(), storageRates(level, host, next));
-            source.shrink(1);
         }
         return result;
     }
@@ -560,8 +648,8 @@ public final class MachineUpgrades {
             return ItemStack.EMPTY;
         }
         var cached = carried.installed();
-        var next = slot < 0 ? new InstalledUpgrades(Optional.empty(), cached.augments())
-                : new InstalledUpgrades(cached.component(), cached.augments().stream().filter(socket -> socket.index() != slot).toList());
+        var next = slot < 0 ? cached.withComponent(Optional.empty())
+                : cached.withAugments(cached.augments().stream().filter(socket -> socket.index() != slot).toList());
         updateCarried(machine, next, carried.energyReserve(), carriedStorageRates(level, machine, next, StorageRates.BASE));
         return part;
     }
@@ -586,13 +674,9 @@ public final class MachineUpgrades {
         }
         var type = definition.specialization().map(effect -> switch (effect) {
             case ENERGY_COIL -> AugmentableEquipment.AugmentType.ENERGY;
-            case FLUID_CAPACITY -> AugmentableEquipment.AugmentType.FLUID;
             case RADIAL_ENHANCEMENT -> AugmentableEquipment.AugmentType.AREA;
-            case ALCHEMICAL_AMPLIFIER, ALCHEMICAL_EXTENDER -> AugmentableEquipment.AugmentType.POTION;
             case ITEM_FILTER -> source.getItem() instanceof IngressFilterItem item && item.kind() == IngressFilter.Kind.ITEM
                     ? AugmentableEquipment.AugmentType.ITEM_FILTER : null;
-            case FLUID_FILTER -> source.getItem() instanceof IngressFilterItem item && item.kind() == IngressFilter.Kind.FLUID
-                    ? AugmentableEquipment.AugmentType.FLUID_FILTER : null;
             default -> null;
         }).orElse(null);
         if (type == null || !equipment.supportsAugment(type) || definition.scope() == UpgradeRules.Scope.FACTORY
@@ -640,11 +724,8 @@ public final class MachineUpgrades {
         if (!data.requirements().satisfiedBy(installed)) {
             return InstallResult.AUGMENT_REQUIRED;
         }
-        boolean fluid = type == AugmentableEquipment.AugmentType.FLUID;
-        var capacity = fluid ? definition.fluidCapacityMultiplier() : data.energyCapacityMultiplier();
-        equipment.fitAugment(target, slot, new EquipmentAugment(source.copyWithCount(1), capacity.orElse(BigDecimal.ONE).doubleValue(),
-                data.energyTransferMultiplier().orElse(BigDecimal.ONE).doubleValue(), fluid, definition.areaRadiusBonus().orElse(0),
-                definition.potionAmplifierBonus().orElse(0), definition.potionDurationMultiplier().orElse(BigDecimal.ONE).doubleValue()));
+        equipment.fitAugment(target, slot, new EquipmentAugment(source.copyWithCount(1), data.energyCapacityMultiplier().orElse(BigDecimal.ONE).doubleValue(),
+                data.energyTransferMultiplier().orElse(BigDecimal.ONE).doubleValue(), definition.areaRadiusBonus().orElse(0)));
         source.shrink(1);
         return InstallResult.INSTALLED;
     }
@@ -663,15 +744,21 @@ public final class MachineUpgrades {
 
     /** The caller takes ownership of the returned item. Installed augments stay in their sockets. */
     public static ItemStack removeComponent(BlockEntity host) {
+        return removeComponent(host, Integer.MAX_VALUE);
+    }
+
+    /** Takes out up to the given amount. The rest stays installed. */
+    public static ItemStack removeComponent(BlockEntity host, int max) {
         var level = requireServer(host);
         InstalledUpgrades installed = state(host);
-        if (installed.component().isEmpty()) {
-            return ItemStack.EMPTY;
-        }
-        var next = new InstalledUpgrades(Optional.empty(), installed.augments());
+        var held = installed.component().map(ItemStack::copy).orElse(ItemStack.EMPTY);
+        var taken = held.split(max);
+        if (taken.isEmpty()) return ItemStack.EMPTY;
+        var next = installed.withComponent(held.isEmpty() ? Optional.empty() : Optional.of(held));
         if (!multiblockFits(level, host, installed, next)) return ItemStack.EMPTY;
         write(host, next);
-        return installed.component().orElseThrow().copy();
+        applyPace(host);
+        return taken;
     }
 
     /** Also removes a deactivated augment whose socket is outside the currently available slot count. */
@@ -683,10 +770,33 @@ public final class MachineUpgrades {
             return ItemStack.EMPTY;
         }
         var augments = installed.augments().stream().filter(socket -> socket.index() != slot).toList();
-        var next = new InstalledUpgrades(installed.component(), augments);
+        var next = installed.withAugments(augments);
         if (!multiblockFits(level, host, installed, next)) return ItemStack.EMPTY;
         write(host, next);
         return stack.copy();
+    }
+
+    /** The caller takes ownership of the returned stack. */
+    public static ItemStack removeSpeed(BlockEntity host, int slot) {
+        return removeSpeed(host, slot, Integer.MAX_VALUE);
+    }
+
+    /** Takes out up to the given amount. The rest stays installed. */
+    public static ItemStack removeSpeed(BlockEntity host, int slot, int max) {
+        requireServer(host);
+        var installed = state(host);
+        var held = installed.speedAt(slot).copy();
+        var taken = held.split(max);
+        if (!taken.isEmpty()) {
+            write(host, installed.withSpeed(slot, held));
+            applyPace(host);
+        }
+        return taken;
+    }
+
+    /** Machines had a fourth amplifier slot before. What it held has no effect and goes back to the player. */
+    static ItemStack takeSurplusAmplifiers(BlockEntity host) {
+        return removeSpeed(host, SPEED_SOCKETS);
     }
 
     public static Stats stats(BlockEntity host) {
@@ -695,17 +805,17 @@ public final class MachineUpgrades {
 
     static Stats stats(ServerLevel level, BlockEntity host, InstalledUpgrades installed) {
         if (installed.component().isEmpty()) {
-            return inactiveStats(host);
+            return inactiveStats(level, host, installed);
         }
         ResourceLocation machine = machineId(host);
         var limits = UpgradeServerConfig.limits();
         if (!limits.allowsMachine(machine)) {
-            return inactiveStats(host);
+            return inactiveStats(level, host, installed);
         }
         UpgradeRules rules = UpgradeRules.current(level);
         UpgradeRules.Component component = activeComponent(host, installed, rules, machine);
         if (component == null) {
-            return inactiveStats(host);
+            return inactiveStats(level, host, installed);
         }
         int slots = Math.min(component.slots(), limits.maxSlots());
         ResourceLocation componentId = itemId(installed.component().orElseThrow());
@@ -715,8 +825,6 @@ public final class MachineUpgrades {
         BigDecimal warmEnergy = BigDecimal.ONE;
         BigDecimal fuelDuration = BigDecimal.ONE;
         BigDecimal export = BigDecimal.ONE;
-        BigDecimal generation = BigDecimal.ONE;
-        BigDecimal fuelEnergy = BigDecimal.ONE;
         BigDecimal gasBurnRate = BigDecimal.ONE;
         BigDecimal renewableGeneration = BigDecimal.ONE;
         BigDecimal moonlightGeneration = BigDecimal.ZERO;
@@ -740,10 +848,6 @@ public final class MachineUpgrades {
         BigDecimal catalystEnergy = BigDecimal.ONE;
         BigDecimal fluidCapacity = BigDecimal.ONE;
         BigDecimal chemicalCapacity = BigDecimal.ONE;
-        BigDecimal processingPower = BigDecimal.ONE;
-        BigDecimal processingPowerMultiplier = BigDecimal.ONE;
-        var stackedBoosts = new HashSet<ResourceLocation>();
-        BigDecimal processingCost = BigDecimal.ONE;
         int active = 0;
         for (var part : activeAugments(host, machine, installed, rules, limits, slots, componentId)) {
             var augment = part.definition();
@@ -754,25 +858,9 @@ public final class MachineUpgrades {
             fuelDuration = fuelDuration.multiply(augment.fuelDurationMultiplier().orElse(BigDecimal.ONE));
             export = export.max(augment.exportMultiplier().orElse(BigDecimal.ONE));
             energyTransfer = energyTransfer.max(augment.installRules().energyTransferMultiplier().orElse(BigDecimal.ONE));
-            var boost = augment.installRules().processingBoost().orElse(null);
-            if (boost != null) {
-                var repeatPower = augment.installRules().repeatProcessingPowerMultiplier();
-                if (repeatPower.isPresent()) {
-                    var contribution = stackedBoosts.add(part.id()) ? boost.energy() : repeatPower.orElseThrow();
-                    processingPowerMultiplier = processingPowerMultiplier.multiply(contribution);
-                } else {
-                    processingPower = processingPower.add(boost.energy()).subtract(BigDecimal.ONE);
-                }
-                processingCost = processingCost.multiply(boost.time()).multiply(boost.energy());
-            }
             var configuredThrottle = augment.installRules().throttleMinimumRate();
             if (configuredThrottle.isPresent()) {
                 throttleMinimumRate = Optional.of(Math.min(throttleMinimumRate.orElse(1D), configuredThrottle.orElseThrow()));
-            }
-            var reaction = augment.installRules().generatorReaction().orElse(null);
-            if (reaction != null) {
-                generation = generation.add(reaction.powerMultiplier()).subtract(BigDecimal.ONE);
-                fuelEnergy = fuelEnergy.multiply(reaction.fuelEnergyMultiplier());
             }
             var nativeGeneration = augment.installRules().nativeGeneration();
             sourceRateBonus = sourceRateBonus.max(nativeGeneration.sourceRateBonus().orElse(BigDecimal.ZERO));
@@ -810,8 +898,6 @@ public final class MachineUpgrades {
             byproductOverflow |= specialization == UpgradeRules.Specialization.BYPRODUCT_OVERFLOW;
             active |= 1 << part.slot();
         }
-        var processingBoost = ProcessingBoost.combined(processingCost, processingPower.multiply(processingPowerMultiplier),
-                component.processingRateMultiplier());
         var storage = NativeStorageHolding.kind(host);
         boolean deviceTank = host instanceof DeviceTankHost device && device.supportsProcessingFluidCapacity();
         var fluidBase = storage == NativeStorageHolding.Kind.FLUID || deviceTank ? component.deviceTankMultiplier() : component.processingFluidMultiplier();
@@ -835,31 +921,99 @@ public final class MachineUpgrades {
                 chemicalBase.multiply(chemicalCapacity).min(limits.maxCapacityMultiplier()), throttleMinimumRate, energyTransfer,
                 catalystUse.movePointRight(4).intValue(),
                 catalystEnergy.min(BigDecimal.valueOf(4)).movePointRight(4).setScale(0, RoundingMode.UP).intValueExact(),
-                generation, fuelEnergy, processingProfile(host, processingBoost), gasBurnRate, renewableGeneration, moonlightGeneration,
+                laneBoost(level, host, installed, 0), gasBurnRate, renewableGeneration, moonlightGeneration,
                 generatorEfficiency, sourceRateBonus);
     }
 
-    private static Stats inactiveStats(BlockEntity host) {
-        var boost = processingProfile(host, ProcessingBoost.NONE);
+    private static Stats inactiveStats(ServerLevel level, BlockEntity host, InstalledUpgrades installed) {
+        var boost = laneBoost(level, host, installed, 0);
         return boost.equals(ProcessingBoost.NONE) ? BASE_STATS : baseStats(boost);
     }
 
-    private static ProcessingBoost processingProfile(BlockEntity host, ProcessingBoost configured) {
-        var previous = host.getExistingDataOrNull(PROCESSING_PROFILE);
-        if ((previous == null && configured.equals(ProcessingBoost.NONE)) || !MekanismMachineSupport.supportsProcessingBoost(host)) {
+    /** Live speed from the installed parts. It is the same for every lane. */
+    public static double speed(BlockEntity host) {
+        return pace(requireServer(host), host, state(host)).speed();
+    }
+
+    /** Devices apply the component through their own rate, so they only need the amplifiers. */
+    public static double amplifierSpeed(BlockEntity host) {
+        return pace(requireServer(host), host, state(host)).amplifiers();
+    }
+
+    /** What the amplifiers multiply the power per item by, on top of the speed. */
+    public static double amplifierPower(BlockEntity host) {
+        return pace(requireServer(host), host, state(host)).power();
+    }
+
+    private static Pace pace(ServerLevel level, BlockEntity host, InstalledUpgrades installed) {
+        return installed.isEmpty() ? Pace.NONE : host.getData(LANE_PACE).of(level, host, installed);
+    }
+
+    /** Each stack counts for as many lanes as it holds items. All lanes then share the sum evenly. */
+    private static Pace combine(BlockEntity host, InstalledUpgrades installed, UpgradeRules rules) {
+        var machine = machineId(host);
+        if (!UpgradeServerConfig.limits().allowsMachine(machine)) return Pace.NONE;
+        var component = activeComponent(host, installed, rules, machine);
+        int components = component == null ? 0 : installed.component().orElseThrow().getCount();
+        int lanes = lanes(host);
+        double speeds = 0, bonuses = 0, prices = 0;
+        for (int lane = 0; lane < lanes; lane++) {
+            double bonus = 1, power = 1;
+            for (var socket : installed.speed()) {
+                var amplifier = rules.amplifiers().get(itemId(socket.stack()));
+                if (amplifier != null && socket.index() < SPEED_SOCKETS && socket.stack().getCount() > lane) {
+                    bonus += amplifier.speedBonus();
+                    power *= amplifier.powerMultiplier();
+                }
+            }
+            double speed = lane < components ? bonus * component.processingRateMultiplier().doubleValue() : bonus;
+            speeds += speed;
+            bonuses += bonus;
+            prices += speed * power;
+        }
+        return new Pace(speeds / lanes, bonuses / lanes, prices / speeds);
+    }
+
+    private static ProcessingBoost laneBoost(ServerLevel level, BlockEntity host, InstalledUpgrades installed, int lane) {
+        var saved = host.getExistingDataOrNull(PROCESSING_PROFILE);
+        if ((saved == null && installed.isEmpty()) || !MekanismMachineSupport.supportsProcessingBoost(host)) {
             return ProcessingBoost.NONE;
         }
-        if (MekanismMachineSupport.hasPaidProcessing(host)) {
-            return previous == null ? ProcessingBoost.NONE : previous;
+        var previous = saved == null ? ProcessingBoost.NONE : saved.at(lane);
+        var rounding = host.getData(LANE_PACE).rounding;
+        var configured = ProcessingBoost.of(pace(level, host, installed));
+        if (!MekanismMachineSupport.hasPaidProcessing(host, lane)) {
+            saveBoost(host, saved, lane, previous, configured);
+            // Unrelated values from tick to tick, or lanes would favour one direction.
+            long seed = HashCommon.murmurHash3(level.getGameTime() * 64 + lane + host.getBlockPos().asLong());
+            rounding[lane] = (seed >>> 11) * 0x1p-53;
+            return configured.rounded(rounding[lane]);
         }
-        if (!configured.equals(previous)) {
-            if (configured.equals(ProcessingBoost.NONE)) {
-                host.removeData(PROCESSING_PROFILE);
-            } else {
-                host.setData(PROCESSING_PROFILE, configured);
-            }
+        // Work keeps the rounding it began with. Idle machines never save one.
+        var present = configured.rounded(rounding[lane] >= 0 ? rounding[lane] : previous.rounding());
+        rounding[lane] = -1;
+        saveBoost(host, saved, lane, previous, present);
+        if (!present.sameSpeed(previous)) {
+            MekanismMachineSupport.changePace(host, lane, PaceChange.between(previous, present));
         }
-        return configured;
+        return present;
+    }
+
+    private static void saveBoost(BlockEntity host, @Nullable LaneBoosts saved, int lane, ProcessingBoost previous, ProcessingBoost next) {
+        if (next.sameSpeed(previous) && next.rounding() == previous.rounding()) return;
+        var boosts = (saved == null ? LaneBoosts.NONE : saved).with(lane, next);
+        if (boosts.isEmpty()) {
+            host.removeData(PROCESSING_PROFILE);
+        } else {
+            host.setData(PROCESSING_PROFILE, boosts);
+        }
+    }
+
+    /** Work in progress continues at the new speed right away. */
+    private static void applyPace(BlockEntity host) {
+        for (int lane = 0; lane < lanes(host); lane++) {
+            laneBoost(requireServer(host), host, state(host), lane);
+        }
     }
 
     public static boolean carriesProcessingProfile(BlockEntity host) {
@@ -916,7 +1070,7 @@ public final class MachineUpgrades {
         IngressFilterItem.write(updated, filter);
         var sockets = installed.augments().stream()
                 .map(socket -> socket.index() == index ? new InstalledUpgrades.Socket(index, updated) : socket).toList();
-        write(host, new InstalledUpgrades(installed.component(), sockets));
+        write(host, installed.withAugments(sockets));
         return true;
     }
 
@@ -985,42 +1139,6 @@ public final class MachineUpgrades {
     private record ActiveAugment(int slot, ResourceLocation id, UpgradeRules.Augment definition) {
     }
 
-    /** Physical mining doesn't use the timed machine processing profile. Only the virtual job reads this rate. */
-    public static double mineralRate(TileEntityDigitalMiner host) {
-        var component = activeComponent(host, state(host), rules(host), machineId(host));
-        return component == null ? 1 : component.processingRateMultiplier().doubleValue();
-    }
-
-    public static boolean hasElementalMode(BlockEntity host, Stats stats, ElementalRecipe.Kind kind) {
-        if (stats.activeAugmentMask() == 0) return false;
-        var expected = switch (kind) {
-            case REACTION -> UpgradeRules.Specialization.ELEMENTAL_CATALYZER;
-            case SMELTING -> UpgradeRules.Specialization.PYRO_CONCENTRATOR;
-            case MILLING -> UpgradeRules.Specialization.TECTONIC_INITIATOR;
-            case ISENTROPIC -> UpgradeRules.Specialization.ISENTROPIC_RESERVOIR;
-            case CLOSED_LOOP -> UpgradeRules.Specialization.CLOSED_LOOP_COOLING;
-            case MEDIATION -> null;
-        };
-        return expected != null && hasActive(host, stats, expected);
-    }
-
-    public static boolean boiler(BlockEntity host, Stats stats) {
-        return stats.activeAugmentMask() != 0 && hasActive(host, stats, UpgradeRules.Specialization.BOILER);
-    }
-
-    public static boolean turbine(BlockEntity host, Stats stats) {
-        return stats.activeAugmentMask() != 0 && hasActive(host, stats, UpgradeRules.Specialization.TURBINE);
-    }
-
-    public static boolean resin(BlockEntity host) {
-        var stats = stats(host);
-        return stats.activeAugmentMask() != 0 && hasActive(host, stats, UpgradeRules.Specialization.RESIN);
-    }
-
-    public static boolean reflux(BlockEntity host, Stats stats) {
-        return stats.activeAugmentMask() != 0 && hasActive(host, stats, UpgradeRules.Specialization.REFLUX);
-    }
-
     public static boolean reconstructing(BlockEntity host, Stats stats) {
         return stats.activeAugmentMask() != 0 && hasActive(host, stats, UpgradeRules.Specialization.RECONSTRUCTION);
     }
@@ -1031,10 +1149,6 @@ public final class MachineUpgrades {
 
     public static boolean processesCreatures(BlockEntity host, Stats stats) {
         return hasActive(host, stats, UpgradeRules.Specialization.CREATURE_PROCESSING);
-    }
-
-    public static boolean cogenerating(BlockEntity host, Stats stats) {
-        return hasActive(host, stats, UpgradeRules.Specialization.COGENERATION);
     }
 
     private static boolean hasActive(BlockEntity host, Stats stats, UpgradeRules.Specialization expected) {
@@ -1068,7 +1182,7 @@ public final class MachineUpgrades {
                 VeinResonatorItem.preference(copy, source);
                 var sockets = installed.augments().stream().map(socket -> socket.index() == part.index()
                         ? new InstalledUpgrades.Socket(part.index(), copy) : socket).toList();
-                write(tile, new InstalledUpgrades(installed.component(), sockets));
+                write(tile, installed.withAugments(sockets));
                 return true;
             }
         }
@@ -1141,24 +1255,13 @@ public final class MachineUpgrades {
             case SLAG_SORTING -> host instanceof SlagSortingHost;
             case HEAT_RECOVERY -> host instanceof HeatRecoveryHost;
             case CATALYST_RECLAMATION -> host instanceof CatalystReclamationHost;
-            case WASH_WATER_RECOVERY -> host instanceof WashWaterRecoveryHost;
             case SAWDUST_RECOVERY -> MekanismMachineSupport.isNativeSawing(host);
-            case GENERATOR_OUTPUT -> host instanceof GeneratorHost || host instanceof NativeGenerator.OutputLimit;
-            case GENERATOR_THROTTLE -> host instanceof GeneratorHost || host instanceof NativeGenerator.Renewable;
-            case GENERATOR_FUEL_RECOVERY -> host instanceof GeneratorHost || host instanceof NativeGenerator.BioFuel;
-            case BOILER -> host instanceof CombustionDynamoTile dynamo && dynamo.variant().supportsSteam();
-            case TURBINE -> host instanceof CombustionDynamoTile dynamo && dynamo.variant() == CombustionDynamoBlocks.Variant.STEAM;
-            case RESIN -> MekanismMachineSupport.isNativeSawing(host);
-            case REFLUX -> host instanceof dev.mekenthalpy.machine.FractionatorTile;
+            case GENERATOR_OUTPUT -> host instanceof NativeGenerator.OutputLimit;
+            case GENERATOR_THROTTLE -> host instanceof NativeGenerator.Renewable;
+            case GENERATOR_FUEL_RECOVERY -> host instanceof NativeGenerator.BioFuel;
             case RECONSTRUCTION, WIRELESS_CHARGING -> host instanceof dev.mekenthalpy.machine.WorkbenchTile bench && !bench.tinker();
             case CREATURE_PROCESSING -> host instanceof dev.mekenthalpy.machine.SolidProcessorTile tile
                   && tile.variant().kind() == dev.mekenthalpy.recipe.SolidProcessingRecipe.Kind.CENTRIFUGING;
-            case COGENERATION, ELEMENTAL_CATALYZER -> host instanceof CombustionDynamoTile tile && tile.variant() == CombustionDynamoBlocks.Variant.REACTANT;
-            case ISENTROPIC_RESERVOIR -> host instanceof CombustionDynamoTile tile && tile.variant() == CombustionDynamoBlocks.Variant.LAVA;
-            case CLOSED_LOOP_COOLING -> host instanceof CombustionDynamoTile tile && tile.variant() == CombustionDynamoBlocks.Variant.LIQUID;
-            case TECTONIC_INITIATOR -> host instanceof InductionReclaimerTile tile && tile.elementKind() == ElementalRecipe.Kind.MILLING;
-            case PYRO_CONCENTRATOR -> host instanceof InductionReclaimerTile tile && tile.elementKind() == ElementalRecipe.Kind.SMELTING;
-            case GENERATOR_REACTION_CHAMBER -> host instanceof GeneratorHost;
             case GAS_BURN_RATE -> host instanceof NativeGenerator.Gas;
             case GENERATOR_EFFICIENCY -> host instanceof NativeGenerator.Gas || host instanceof NativeGenerator.ThermalConversion
                     || multiblock instanceof MultiblockGeneratorSupport.Heat;
@@ -1182,7 +1285,7 @@ public final class MachineUpgrades {
             case ENERGY_CAPACITY -> host instanceof TileEntityMekanism tile
                     && tile.getEnergyContainers(null).stream().anyMatch(energy -> energy instanceof AugmentableMachineEnergy
                             || host instanceof AddonAdvancedFactory && energy instanceof AugmentableEnergyBuffer);
-            case ENERGY_COIL -> !(host instanceof GeneratorHost || host instanceof NativeGenerator) && host instanceof TileEntityMekanism tile
+            case ENERGY_COIL -> !(host instanceof NativeGenerator) && host instanceof TileEntityMekanism tile
                     && (MekanismMachineSupport.isNativeEnergyCube(tile)
                     || tile.getEnergyContainers(null).stream().anyMatch(AugmentableMachineEnergy.class::isInstance)
                     || MeSingleMachine.supports(host) && tile.getEnergyContainers(null).stream().anyMatch(AugmentableEnergyBuffer.class::isInstance));
@@ -1224,12 +1327,6 @@ public final class MachineUpgrades {
     }
 
     public interface HeatRecoveryHost {
-    }
-
-    public interface WashWaterRecoveryHost {
-    }
-
-    public interface GeneratorHost {
     }
 
     public interface RadialHost {
@@ -1298,10 +1395,6 @@ public final class MachineUpgrades {
         return nativeYield;
     }
 
-    public static long installedEnergyCapacity(ServerLevel level, BlockEntity source, BlockEntity destination, long nativeCapacity) {
-        return stats(level, destination, state(source)).energyCapacity(nativeCapacity);
-    }
-
     public static boolean hasInstalledParts(BlockEntity host) {
         return !state(host).isEmpty();
     }
@@ -1317,6 +1410,8 @@ public final class MachineUpgrades {
             destination.setData(PROCESSING_PROFILE, boost);
             source.removeData(PROCESSING_PROFILE);
         }
+        // Before a native recipe loads its ticks, which would undo the change.
+        applyPace(destination);
     }
 
     public static void writeCarriedParts(BlockEntity host, ItemStack drop, long energyReserve) {
@@ -1573,20 +1668,123 @@ public final class MachineUpgrades {
         ).apply(builder, CarriedUpgrades::new));
     }
 
-    public record ProcessingBoost(BigDecimal time, BigDecimal energy) {
-        static final ProcessingBoost NONE = new ProcessingBoost(BigDecimal.ONE, BigDecimal.ONE);
+    /** One flux linkage amplifier. Bonuses add up, power multipliers multiply. */
+    public record Amplifier(double speedBonus, double powerMultiplier) {
+        static final Codec<Amplifier> CODEC = RecordCodecBuilder.create(builder -> builder.group(
+                Codec.doubleRange(0.01, 16).fieldOf("speed_bonus").forGetter(Amplifier::speedBonus),
+                Codec.doubleRange(0.1, 10).optionalFieldOf("power_multiplier", 1D).forGetter(Amplifier::powerMultiplier)
+        ).apply(builder, Amplifier::new));
+    }
+
+    /** Speed with and without the component, and the amplifiers' part of the price of an item. */
+    private record Pace(double speed, double amplifiers, double power) {
+        static final Pace NONE = new Pace(1, 1, 1);
+    }
+
+    /** Never saved. The rounding belongs to work that may start this tick and is -1 once that work has taken it. */
+    private static final class LanePace {
+        private final double[] rounding;
+        private InstalledUpgrades installed;
+        private Object rules, limits;
+        private Pace pace;
+
+        private LanePace(int lanes) {
+            rounding = new double[lanes];
+            Arrays.fill(rounding, -1);
+        }
+
+        private Pace of(ServerLevel level, BlockEntity host, InstalledUpgrades installed) {
+            var rules = UpgradeRules.current(level);
+            var limits = UpgradeServerConfig.limits();
+            if (pace == null || this.installed != installed || this.rules != rules || this.limits != limits) {
+                pace = combine(host, installed, rules);
+                this.installed = installed;
+                this.rules = rules;
+                this.limits = limits;
+            }
+            return pace;
+        }
+    }
+
+    /** A new speed for work in progress. Both factors compare a whole item with one at the old speed. */
+    public record PaceChange(double time, double cost, double rounding) {
+        static PaceChange between(ProcessingBoost before, ProcessingBoost after) {
+            double time = after.time().doubleValue() / before.time().doubleValue();
+            return new PaceChange(time, time * after.energy().doubleValue() / before.energy().doubleValue(), after.rounding());
+        }
+
+        /** Keeps the finished share of an item. Work that has begun never counts as unpaid. */
+        public int progress(int ticks) {
+            return ticks == 0 ? 0 : Math.max(1, (int) (ticks * time));
+        }
+
+        /** For machines that note the duration of their work. At least one tick is left. */
+        public int duration(int ticks, int progress) {
+            return Math.max(progress + 1, (int) (ticks * time + rounding));
+        }
+
+        public long fee(long fee, int ticksBefore, int ticksAfter) {
+            return MathUtils.ceilToLong(fee * cost * ticksBefore / ticksAfter);
+        }
+    }
+
+    /** The rounding is added to fractions of a tick before they are cut off. It differs for each piece of work, so the average is exact. */
+    public record ProcessingBoost(BigDecimal time, BigDecimal energy, double rounding) {
+        static final ProcessingBoost NONE = new ProcessingBoost(BigDecimal.ONE, BigDecimal.ONE, 0);
         private static final BigDecimal MIN_TIME = new BigDecimal("0.000000000001");
-        private static final int MAX_POWER = 2048;
+        private static final int MAX_SPEED = 1_000;
+        private static final int MAX_POWER = 10 * MAX_SPEED * MAX_SPEED;
+        private static final MathContext PRICE = new MathContext(12);
         static final Codec<ProcessingBoost> CODEC = RecordCodecBuilder.create(builder -> builder.group(
                 Codec.doubleRange(MIN_TIME.doubleValue(), 1).xmap(BigDecimal::valueOf, BigDecimal::doubleValue)
                         .fieldOf("time_multiplier").forGetter(ProcessingBoost::time),
-                Codec.doubleRange(1, MAX_POWER).xmap(BigDecimal::valueOf, BigDecimal::doubleValue).fieldOf("energy_multiplier").forGetter(ProcessingBoost::energy)
+                Codec.doubleRange(0.001, MAX_POWER).xmap(BigDecimal::valueOf, BigDecimal::doubleValue).fieldOf("energy_multiplier").forGetter(ProcessingBoost::energy),
+                Codec.doubleRange(0, 1).optionalFieldOf("rounding", 0D).forGetter(ProcessingBoost::rounding)
         ).apply(builder, ProcessingBoost::new));
 
-        private static ProcessingBoost combined(BigDecimal cost, BigDecimal power, BigDecimal componentRate) {
-            var totalPower = power.multiply(componentRate).min(BigDecimal.valueOf(MAX_POWER)).stripTrailingZeros();
-            var time = cost.divide(totalPower, 12, RoundingMode.DOWN).max(MIN_TIME).min(BigDecimal.ONE).stripTrailingZeros();
-            return new ProcessingBoost(time, totalPower);
+        /** Each item costs speed times its normal energy, the same rule as Mekanism's own speed upgrade. */
+        static ProcessingBoost of(Pace pace) {
+            if (pace.speed() <= 1) return NONE;
+            var speed = BigDecimal.valueOf(Math.min(pace.speed(), MAX_SPEED));
+            return new ProcessingBoost(BigDecimal.ONE.divide(speed, 12, RoundingMode.DOWN).stripTrailingZeros(),
+                    speed.multiply(speed).multiply(BigDecimal.valueOf(pace.power())).round(PRICE).stripTrailingZeros(), 0);
+        }
+
+        /** Saved values have another scale than fresh ones. */
+        boolean sameSpeed(ProcessingBoost other) {
+            return time.compareTo(other.time) == 0 && energy.compareTo(other.energy) == 0;
+        }
+
+        ProcessingBoost rounded(double next) {
+            return this == NONE ? this : new ProcessingBoost(time, energy, next);
+        }
+
+        public double speed() {
+            return 1 / time.doubleValue();
+        }
+    }
+
+    /** The speed of each lane's current work. Lanes past the end run at base speed. */
+    record LaneBoosts(List<ProcessingBoost> lanes) {
+        static final LaneBoosts NONE = new LaneBoosts(List.of());
+        // Saves from before per-lane speed hold one profile.
+        static final Codec<LaneBoosts> CODEC = Codec.withAlternative(ProcessingBoost.CODEC.listOf(), ProcessingBoost.CODEC, List::of)
+                .xmap(LaneBoosts::new, LaneBoosts::lanes);
+
+        ProcessingBoost at(int lane) {
+            return lane < lanes.size() ? lanes.get(lane) : ProcessingBoost.NONE;
+        }
+
+        LaneBoosts with(int lane, ProcessingBoost boost) {
+            var next = new ArrayList<>(lanes);
+            while (next.size() <= lane) next.add(ProcessingBoost.NONE);
+            next.set(lane, boost);
+            while (!next.isEmpty() && next.getLast().equals(ProcessingBoost.NONE)) next.removeLast();
+            return new LaneBoosts(List.copyOf(next));
+        }
+
+        boolean isEmpty() {
+            return lanes.isEmpty();
         }
     }
 
@@ -1606,10 +1804,24 @@ public final class MachineUpgrades {
                         boolean byproductOverflow, ByproductChance enrichmentChance, int enrichmentEnergyMultiplier,
                         BigDecimal processingFluidMultiplier,
                         BigDecimal processingChemicalMultiplier, Optional<Double> throttleMinimumRate, BigDecimal energyTransferMultiplier,
-                        int catalystUseMultiplier, int catalystEnergyMultiplier, BigDecimal generatorPowerMultiplier,
-                        BigDecimal generatorFuelEnergyMultiplier, ProcessingBoost processingBoost, BigDecimal gasBurnRateMultiplier,
+                        int catalystUseMultiplier, int catalystEnergyMultiplier, ProcessingBoost processingBoost, BigDecimal gasBurnRateMultiplier,
                         BigDecimal renewableGenerationMultiplier, BigDecimal moonlightGenerationMultiplier,
                         BigDecimal generatorEfficiencyMultiplier, BigDecimal sourceRateBonus) {
+        /** The same machine-wide values with the speed of one factory lane. */
+        public Stats forLane(BlockEntity host, int lane) {
+            var boost = laneBoost(requireServer(host), host, state(host), lane);
+            return boost.equals(processingBoost) ? this : withBoost(boost);
+        }
+
+        private Stats withBoost(ProcessingBoost boost) {
+            return new Stats(slots, activeAugmentMask, capacityMultiplier, usageMultiplier, seedRecovery, liquidUsageMultiplier,
+                    byproductChanceBonus, warmEnergyMultiplier, sawdustRecovery, fuelDurationMultiplier, exportMultiplier, deviceRateMultiplier,
+                    deviceTankMultiplier, areaRadiusBonus, knowledgeStorage, potionAmplifierBonus, potionDurationMultiplier, cyclicalProcessing,
+                    byproductOverflow, enrichmentChance, enrichmentEnergyMultiplier, processingFluidMultiplier, processingChemicalMultiplier,
+                    throttleMinimumRate, energyTransferMultiplier, catalystUseMultiplier, catalystEnergyMultiplier, boost, gasBurnRateMultiplier, renewableGenerationMultiplier, moonlightGenerationMultiplier,
+                    generatorEfficiencyMultiplier, sourceRateBonus);
+        }
+
         public BigDecimal deviceRateMultiplier(int extraSources) {
             if (extraSources <= 0 || sourceRateBonus.signum() == 0) return deviceRateMultiplier;
             return deviceRateMultiplier.multiply(BigDecimal.ONE.add(sourceRateBonus.multiply(BigDecimal.valueOf(extraSources))));
@@ -1670,8 +1882,9 @@ public final class MachineUpgrades {
             return usageMultiplier.multiply(processingBoost.energy()).multiply(BigDecimal.valueOf(enrichmentMultiplier, 4));
         }
 
+        /** Whole ticks for the present work. They vary by one, so that a lane reaches its exact speed on average. */
         public int processingTicks(int nativeTicks) {
-            return (int) Math.max(1, scale(Math.max(1, nativeTicks), processingBoost.time(), RoundingMode.UP));
+            return Math.max(1, (int) (Math.max(1, nativeTicks) * processingBoost.time().doubleValue() + processingBoost.rounding()));
         }
 
         public int processingOperations(double nativeTicks, int nativeOperations) {
@@ -1688,7 +1901,7 @@ public final class MachineUpgrades {
                 nativeRate = Math.max(nativeRate, nativeTicks >= 1 ? nativeOperations / nativeTicks : nativeOperations);
             }
             // The native cache already limits its intake by the actual slot sizes and available power.
-            int adjusted = (int) (nativeRate / processingBoost.time().doubleValue());
+            int adjusted = (int) (nativeRate / processingBoost.time().doubleValue() + processingBoost.rounding());
             return Math.max(nativeOperations, adjusted);
         }
 
@@ -1706,23 +1919,15 @@ public final class MachineUpgrades {
             if (processingBoost.equals(ProcessingBoost.NONE)) {
                 return scale(nativeUsage, usage, RoundingMode.UP);
             }
-            double nativeTime = MekanismUtils.getTicksD(tile, baseTicks);
-            if (processingOperations(nativeTime, 1) <= 1) {
-                return scale(nativeUsage, usage, RoundingMode.UP);
-            }
-            // At multi-batch speed the cached recipe debits this value once per completed batch.
-            // Charge the single-batch budget instead of charging a full boosted tick for every sub-tick batch.
+            // Spread the budget of one batch over the whole ticks it really takes. Batches finished within a tick each pay it in full.
             int nativeDuration = Math.max(1, MekanismUtils.getTicks(tile, baseTicks));
-            var batchMultiplier = usage.multiply(processingBoost.time()).multiply(BigDecimal.valueOf(nativeDuration));
-            return scale(nativeUsage, batchMultiplier, RoundingMode.UP);
+            var tickMultiplier = usage.multiply(processingBoost.time()).multiply(BigDecimal.valueOf(nativeDuration))
+                    .divide(BigDecimal.valueOf(processingTicks(nativeDuration)), 12, RoundingMode.UP);
+            return scale(nativeUsage, tickMultiplier, RoundingMode.UP);
         }
 
         public long warmEnergyPerTick(long nominalUsage) {
             return scale(nominalUsage, warmEnergyMultiplier, RoundingMode.UP);
-        }
-
-        public int generatorBurnTicks(int nativeTicks) {
-            return (int) scale(nativeTicks, fuelDurationMultiplier, RoundingMode.DOWN);
         }
 
         public long bioFuelYield(long nativeYield) {
@@ -1754,20 +1959,8 @@ public final class MachineUpgrades {
             return throttleMinimumRate.isPresent() || renewableGenerationMultiplier.compareTo(BigDecimal.ONE) != 0;
         }
 
-        public int generatorPower(int nativeRate) {
-            return (int) scale(nativeRate, generatorPowerMultiplier, RoundingMode.DOWN);
-        }
-
-        public long generatorFuelEnergy(long nativeEnergy) {
-            return Math.max(1L, scale(nativeEnergy, generatorFuelEnergyMultiplier, RoundingMode.DOWN));
-        }
-
         public long energyTransfer(long nativeRate) {
             return scale(nativeRate, energyTransferMultiplier, RoundingMode.DOWN);
-        }
-
-        public long generatorProductionLimit(int nativeRate, long room, long capacity) {
-            return generatorProductionLimit((long) nativeRate, room, capacity);
         }
 
         public long generatorProductionLimit(long nativeRate, long room, long capacity) {

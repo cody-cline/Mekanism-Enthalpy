@@ -1,7 +1,0 @@
-{
-  "parent": "mekenthalpy:block/machine/dynamo",
-  "textures": {
-    "front": "mekenthalpy:block/machine/steam_dynamo",
-    "fuel_indicator": "mekenthalpy:block/visual/steam_inlet"
-  }
-}

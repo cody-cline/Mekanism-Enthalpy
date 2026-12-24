@@ -1,13 +1,13 @@
 {
   "inherits": "mekenthalpy:reinforced_integral_component",
   "augment_slots": 3,
-  "energy_capacity_multiplier": 3,
+  "energy_capacity_multiplier": 4,
   "device_rate_multiplier": 2,
   "processing_rate_multiplier": 4,
-  "device_tank_multiplier": 3,
-  "item_storage_multiplier": 3,
-  "processing_fluid_capacity_multiplier": 1.5,
-  "processing_chemical_capacity_multiplier": 1.5,
+  "device_tank_multiplier": 4,
+  "item_storage_multiplier": 4,
+  "processing_fluid_capacity_multiplier": 4,
+  "processing_chemical_capacity_multiplier": 4,
   "satchel_rows": 4,
   "equipment_integral": { "capacity_multiplier": 4, "transfer_multiplier": 2 }
 }

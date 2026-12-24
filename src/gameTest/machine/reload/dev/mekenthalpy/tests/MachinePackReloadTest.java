@@ -2,8 +2,6 @@ package dev.mekenthalpy.tests;
 
 import com.mojang.logging.LogUtils;
 import dev.mekenthalpy.item.EnthalpyItems;
-import dev.mekenthalpy.machine.CombustionDynamoBlocks;
-import dev.mekenthalpy.machine.CombustionDynamoTile;
 import dev.mekenthalpy.machine.InductionReclaimerBlocks;
 import dev.mekenthalpy.machine.InductionReclaimerTile;
 import dev.mekenthalpy.machine.OrganicInfuserBlocks;
@@ -13,8 +11,6 @@ import dev.mekenthalpy.machine.RockMelterTile;
 import dev.mekenthalpy.machine.SolidProcessorBlocks;
 import dev.mekenthalpy.machine.SolidProcessorTile;
 import dev.mekenthalpy.material.OrganicResources;
-import dev.mekenthalpy.upgrade.MachineUpgrades;
-import dev.mekenthalpy.upgrade.MachineUpgrades.InstallResult;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -45,7 +41,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class MachinePackReloadTest {
     private static final String PACK = "mekenthalpy_machine_reload_qa";
-    private static final BlockPos DYNAMO = new BlockPos(1, 1, 1);
     private static final BlockPos MELTER = new BlockPos(4, 1, 1);
     private static final BlockPos FARM = new BlockPos(1, 1, 4);
     private static final BlockPos MILL = new BlockPos(4, 1, 4);
@@ -70,7 +65,7 @@ public final class MachinePackReloadTest {
                     checkPaid(test);
                     RockMelterTile melter = test.getBlockEntity(MELTER);
                     test.assertTrue(melter.toggleMeltingSource() && melter.prefersMetalworks(), "Both iron routes must be selectable");
-                    restoreFromRegion(test, DYNAMO, MELTER, FARM, MILL, PRESS);
+                    restoreFromRegion(test, MELTER, FARM, MILL, PRESS);
                     checkPaid(test);
                     server.reloadResources(overrides).join();
                     checkExtrasTables(test, true);
@@ -127,14 +122,6 @@ public final class MachinePackReloadTest {
     }
 
     private static void prepare(GameTestHelper test) {
-        test.setBlock(DYNAMO, CombustionDynamoBlocks.Variant.SOLID.block());
-        CombustionDynamoTile dynamo = test.getBlockEntity(DYNAMO);
-        test.assertTrue(MachineUpgrades.installComponent(dynamo, EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.toStack()) == InstallResult.INSTALLED
-                        && MachineUpgrades.installAugment(dynamo, 0, EnthalpyItems.GENERATOR_FUEL_RECOVERY_AUGMENT.toStack()) == InstallResult.INSTALLED,
-                "Install the production integral component and fuel recovery augment");
-        dynamo.energy().setEnergy(47_960);
-        dynamo.getInventorySlots(null).getFirst().setStack(new ItemStack(Items.COAL, 2));
-
         test.setBlock(MELTER, RockMelterBlocks.Variant.MACHINE.block());
         RockMelterTile melter = test.getBlockEntity(MELTER);
         melter.getInventorySlots(null).get(1).setStack(new ItemStack(Items.IRON_INGOT, 2));
@@ -143,9 +130,9 @@ public final class MachinePackReloadTest {
         test.setBlock(FARM, OrganicInfuserBlocks.Variant.BASIC.block());
         OrganicInfuserTile farm = test.getBlockEntity(FARM);
         farm.getInventorySlots(null).get(0).setStack(new ItemStack(Items.WHEAT_SEEDS));
-        farm.getInventorySlots(null).get(1).setStack(new ItemStack(OrganicResources.COMPOST.get()));
+        farm.getInventorySlots(null).get(1).setStack(new ItemStack(OrganicResources.PHYTOGRO.get()));
         OrganicCatalogueTest.fill(test, farm, 250);
-        farm.energy().setEnergy(600);
+        farm.energy().setEnergy(800);
 
         test.setBlock(MILL, InductionReclaimerBlocks.Variant.BASIC_PULVERIZING.block());
         InductionReclaimerTile mill = test.getBlockEntity(MILL);
@@ -161,14 +148,10 @@ public final class MachinePackReloadTest {
     }
 
     private static void checkPaid(GameTestHelper test) {
-        CombustionDynamoTile dynamo = test.getBlockEntity(DYNAMO);
-        test.assertTrue(dynamo.burnRemaining() == 249 && dynamo.energy().getEnergy() == 48_000
-                        && dynamo.getInventorySlots(null).getFirst().getCount() == 1
-                        && MachineUpgrades.stats(dynamo).generatorBurnTicks(200) == 250, "First coal must be paid at 1.25x");
         RockMelterTile melter = test.getBlockEntity(MELTER);
         test.assertTrue(melter.progressTicks(0) == 5 && melter.energy().isEmpty(), "Expected five Forgebound melting ticks");
         OrganicInfuserTile farm = test.getBlockEntity(FARM);
-        test.assertTrue(farm.progressTicks(0) == 10 && farm.energy().isEmpty(), "Expected ten compost ticks, got " + farm.progressTicks(0));
+        test.assertTrue(farm.progressTicks(0) == 10 && farm.energy().isEmpty(), "Expected ten Phyto-Gro ticks, got " + farm.progressTicks(0));
         InductionReclaimerTile mill = test.getBlockEntity(MILL);
         test.assertTrue(mill.progressTicks(0) == 5 && mill.energy().isEmpty(), "Expected five MEK crushing ticks");
         SolidProcessorTile press = test.getBlockEntity(PRESS);
@@ -191,10 +174,6 @@ public final class MachinePackReloadTest {
     }
 
     private static void resume(GameTestHelper test) {
-        CombustionDynamoTile dynamo = test.getBlockEntity(DYNAMO);
-        test.assertTrue(dynamo.burnRemaining() == 249 && dynamo.energy().getEnergy() == 48_000
-                && MachineUpgrades.stats(dynamo).generatorBurnTicks(200) == 300, "Only new fuel should use 1.5x");
-        dynamo.energy().setEnergy(0);
         RockMelterTile melter = test.getBlockEntity(MELTER);
         test.assertTrue(melter.prefersMetalworks() && melter.progressTicks(0) == 5, "Switching routes lost the active melt");
         melter.energy().setEnergy(11_500);
@@ -202,7 +181,7 @@ public final class MachinePackReloadTest {
         var crops = farm.getInventorySlots(null);
         test.assertTrue(farm.progressTicks(0) == 0 && crops.get(0).getCount() == 1 && crops.get(1).getCount() == 1
                         && farm.liquid(0).getFluidAmount() == 250 && crops.get(2).isEmpty(),
-                "Changed compost must invalidate the old sample without consuming materials");
+                "A changed catalyst must invalidate the old sample without consuming materials");
         crops.get(2).setStack(new ItemStack(Items.APPLE, 64));
         farm.energy().setEnergy(25_000);
         InductionReclaimerTile mill = test.getBlockEntity(MILL);
@@ -243,31 +222,24 @@ public final class MachinePackReloadTest {
     }
 
     private static void checkCompleted(GameTestHelper test) {
-        CombustionDynamoTile dynamo = test.getBlockEntity(DYNAMO);
-        test.assertTrue(dynamo.energy().getEnergy() == (249 + 300) * 40 && dynamo.burnRemaining() == 0
-                        && dynamo.getInventorySlots(null).getFirst().isEmpty(),
-                "Fuel totals must use one old and one new batch, got " + dynamo.energy().getEnergy());
         OrganicInfuserTile farm = test.getBlockEntity(FARM);
         var crops = farm.getInventorySlots(null);
-        test.assertTrue(crops.get(0).isEmpty() && crops.get(1).getCount() == 1 && crops.get(1).getStack().is(OrganicResources.COMPOST.get())
+        test.assertTrue(crops.get(0).isEmpty() && crops.get(1).getCount() == 1 && crops.get(1).getStack().is(OrganicResources.PHYTOGRO.get())
                         && ItemStack.matches(crops.get(2).getStack(), new ItemStack(Items.WHEAT, 3))
-                        && farm.liquid(0).isEmpty() && farm.energy().isEmpty(), "Check the 250 mB, 25000 J compost harvest");
+                        && farm.liquid(0).isEmpty() && farm.energy().isEmpty(), "Check the 250 mB, 25000 J Phyto-Gro harvest");
         InductionReclaimerTile mill = test.getBlockEntity(MILL);
         test.assertTrue(mill.getInventorySlots(null).get(0).getCount() == 2 && mill.getInventorySlots(null).get(2).isEmpty()
                         && mill.energy().getEnergy() == 3_200, "Disabled recipes must never silently consume their inputs");
     }
 
     private static void checkRestoredRules(GameTestHelper test) {
-        CombustionDynamoTile dynamo = test.getBlockEntity(DYNAMO);
-        test.assertTrue(MachineUpgrades.stats(dynamo).generatorBurnTicks(200) == 250 && dynamo.energy().getEnergy() == 21_960,
-                "Restoring the production pack must not change stored energy");
         InductionReclaimerTile mill = test.getBlockEntity(MILL);
         var result = mill.getInventorySlots(null).get(2).getStack();
         test.assertTrue(result.is(Items.AMETHYST_SHARD) && result.getCount() == 3 && result.has(DataComponents.CUSTOM_DATA)
                         && mill.energy().isEmpty() && mill.getInventorySlots(null).get(0).isEmpty(),
                 "Re-enabled MEK adapter must settle exactly once, retaining source components");
         LogUtils.getLogger().info("MKE_PACK_RELOAD_OK nickel=alltheores:nickel_plate forgebound=144mB/2750J metalworks=90mB/9000J "
-                + "wheat=3/250mB/25000J fuel=250+300 ticks crushing=3/3200J");
+                + "wheat=3/250mB/25000J crushing=3/3200J");
     }
 
     private static FluidStack iron(String namespace, int amount) {
@@ -287,8 +259,7 @@ public final class MachinePackReloadTest {
                  "minimum_batch_energy":150000,"heat_retention_ticks":100}
                 """);
         var adapters = Files.createDirectories(data.resolve("recipe/adaptive_processing"));
-        var compost = Files.createDirectories(data.resolve("recipe/organic_catalyst"));
-        var augments = Files.createDirectories(data.resolve("mekenthalpy/augments"));
+        var catalysts = Files.createDirectories(data.resolve("recipe/organic_catalyst"));
         Files.writeString(pack.resolve("pack.mcmeta"), """
                 {"pack":{"pack_format":48,"description":"Machine reload GameTest"}}
                 """);
@@ -298,14 +269,10 @@ public final class MachinePackReloadTest {
         Files.writeString(adapters.resolve("mekanism_crushing.json"), """
                 {"type":"mekenthalpy:adaptive_processing","enabled":false,"ticks":40,"energy_per_tick":80}
                 """);
-        Files.writeString(compost.resolve("compost.json"), """
-                {"type":"mekenthalpy:organic_catalyst","ingredient":{"item":"mekenthalpy:compost"},
+        Files.writeString(catalysts.resolve("phytogro.json"), """
+                {"type":"mekenthalpy:organic_catalyst","ingredient":{"item":"mekenthalpy:phytogro"},
                  "substitutes_for":{"item":"minecraft:bone_meal"},"harvest_multiplier":15000,
                  "energy_multiplier":5000,"use_chance":0}
-                """);
-        Files.writeString(augments.resolve("generator_fuel_recovery_augment.json"), """
-                {"machine_types":["mekenthalpy:combustion_dynamo"],"required_component":"mekenthalpy:hardened_integral_component",
-                 "max_per_machine":4,"specialization":"generator_fuel_recovery","fuel_duration_multiplier":1.5}
                 """);
     }
 }

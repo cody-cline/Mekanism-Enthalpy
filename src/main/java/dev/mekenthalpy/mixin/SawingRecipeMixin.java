@@ -32,6 +32,6 @@ abstract class SawingRecipeMixin {
         if (recipe instanceof ReclaimingSawingRecipe reclaiming) {
             return new RecoverySawingCache(tile, reclaiming, recheckAllErrors, inputHandler, outputHandler);
         }
-        return original.call(recipe, recheckAllErrors, inputHandler, RecoverySawingCache.sawingOutput(tile, inputHandler, outputHandler));
+        return original.call(recipe, recheckAllErrors, inputHandler, RecoverySawingCache.sawingOutput(outputHandler));
     }
 }

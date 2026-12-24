@@ -22,12 +22,9 @@ def groups = [
         reload: ['alltheores', 'almostunified', 'mekanism_extras', 'forgebound', 'forgebound_metallurgy', 'productivemetalworks']
 ]
 def suites = [
-        elements: [namespace: 'mekenthalpyelementsqa', groups: []],
-        ducts: [namespace: 'mekenthalpyductqa', groups: []],
         automation: [namespace: 'mekenthalpyautomationqa', groups: []],
-        transit: [namespace: 'mekenthalpytransitqa', groups: []],
         industry: [namespace: 'mekenthalpyindustryqa', groups: []],
-        legacyExpansion: [namespace: 'mekenthalpyelementsqa,mekenthalpyductqa,mekenthalpyautomationqa,mekenthalpytransitqa,mekenthalpyindustryqa', groups: []],
+        legacyExpansion: [namespace: 'mekenthalpyautomationqa,mekenthalpyindustryqa', groups: []],
         generators: [namespace: 'mekenthalpypowerqa', groups: ['generators'], excluded: groups.extended],
         organic: [namespace: 'mekenthalpycropqa', groups: ['organic']],
         organicPlus: [namespace: 'mekenthalpycropqa', groups: ['organic', 'organicPlus']],
@@ -89,7 +86,7 @@ tasks.named('runPhase2GameTestServer') { task ->
         }
     }
 }
-if (profile in ['elements', 'ducts', 'automation', 'transit', 'industry', 'legacyExpansion', 'stress']) {
+if (profile in ['automation', 'industry', 'legacyExpansion', 'stress']) {
     tasks.named('processGameTestResources', ProcessResources) {
         for (String namespace : suite.namespace.split(',')) {
             if (!file("src/gameTest/resources/data/${namespace}/structure/phase2.nbt").exists()) {

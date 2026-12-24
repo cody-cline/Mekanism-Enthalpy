@@ -40,24 +40,21 @@ public final class CentrifugeCoverageTest {
     private static final String WORK = "mekenthalpy_solid_processing_work";
     private static final String SAMPLE = "item_sample";
 
-    @GameTest(template = "phase2", batch = "centrifugePyroCatalogue", timeoutTicks = 135)
+    @GameTest(template = "phase2", batch = "centrifugeCatalogue", timeoutTicks = 135)
     public static void everyReleaseRouteUsesNativePortsAndPaysItsExactSample(GameTestHelper test) {
         var manager = test.getLevel().getRecipeManager();
         var catalogue = new ArrayList<RecipeHolder<SolidProcessingRecipe>>();
         catalogue.addAll(manager.getAllRecipesFor(Kind.CENTRIFUGING.type()).stream().filter(holder -> {
             String path = holder.id().getPath();
             return path.startsWith("centrifuging/catalog/") || List.of("harvest/centrifuge_honey",
-                    "portable_fluids/centrifuge_syrup", "portable_fluids/centrifuge_experience").contains(path);
+                    "portable_fluids/centrifuge_experience").contains(path);
         }).toList());
-        test.assertTrue(catalogue.size() == 59, "All 59 centrifuge counterparts must load");
-        catalogue.addAll(manager.getAllRecipesFor(Kind.PYROLYZING.type()).stream()
-                .filter(holder -> holder.id().getPath().startsWith("pyrolyzing/catalog/")).toList());
-        test.assertTrue(catalogue.size() == 62, "The three pyrolysis counterparts must also load");
+        test.assertTrue(catalogue.size() == 41, "All 41 centrifuge counterparts must load");
         var origin = origin(test, 336);
         var tiles = new ArrayList<SolidProcessorTile>();
         for (int i = 0; i < catalogue.size(); i++) {
             var rule = catalogue.get(i).value();
-            var tile = place(test, grid(origin, i), rule.kind() == Kind.CENTRIFUGING ? Variant.CENTRIFUGE : Variant.PYROLYZER);
+            var tile = place(test, grid(origin, i), Variant.CENTRIFUGE);
             put(test, tile, 0, rule.input().getItems()[0].copyWithCount(rule.input().count()));
             tile.energy().setEnergy(10L * rule.energyPerTick());
             tiles.add(tile);
@@ -154,22 +151,22 @@ public final class CentrifugeCoverageTest {
         });
     }
 
-    @GameTest(template = "phase2", batch = "pyrolysisSharedNativeTiers", timeoutTicks = 75)
-    public static void allNativePyrolysisInstallersMoveTheSharedOutletWithoutReSampling(GameTestHelper test) {
+    @GameTest(template = "phase2", batch = "centrifugeSharedNativeTiers", timeoutTicks = 75)
+    public static void allNativeInstallersMoveTheSharedOutletWithoutReSampling(GameTestHelper test) {
         var level = test.getLevel();
         var pos = origin(test, 364);
-        var start = place(test, pos, Variant.PYROLYZER);
-        put(test, start, 0, new ItemStack(Items.COAL));
-        start.getInventorySlots(null).getLast().setStack(item("mekenthalpy:tar", 2));
-        start.energy().setEnergy(400);
-        var tiers = List.of(Variant.BASIC_PYROLYZING, Variant.ADVANCED_PYROLYZING, Variant.ELITE_PYROLYZING, Variant.ULTIMATE_PYROLYZING);
+        var start = place(test, pos, Variant.CENTRIFUGE);
+        put(test, start, 0, new ItemStack(Items.BEETROOT));
+        start.getInventorySlots(null).getLast().setStack(new ItemStack(Items.RED_SAND, 2));
+        start.energy().setEnergy(250);
+        var tiers = List.of(Variant.BASIC_CENTRIFUGING, Variant.ADVANCED_CENTRIFUGING, Variant.ELITE_CENTRIFUGING, Variant.ULTIMATE_CENTRIFUGING);
         var installers = List.of(MekanismItems.BASIC_TIER_INSTALLER.asStack(), MekanismItems.ADVANCED_TIER_INSTALLER.asStack(),
                 MekanismItems.ELITE_TIER_INSTALLER.asStack(), MekanismItems.ULTIMATE_TIER_INSTALLER.asStack());
         test.runAfterDelay(14, () -> {
             var paid = work(test, start);
             int[] sample = paid.getList("lines", Tag.TAG_COMPOUND).getCompound(0).getIntArray(SAMPLE);
             test.assertTrue(start.progressTicks(0) == 10 && sample.length == 3 && start.energy().getEnergy() == 0,
-                    "Ten paid coal ticks must produce a persistent tar result");
+                    "Ten paid ticks must produce a persistent shared result");
             var player = InnovationEquipmentTest.player(test);
             var current = start;
             try {
@@ -180,28 +177,28 @@ public final class CentrifugeCoverageTest {
                     player.setItemInHand(InteractionHand.MAIN_HAND, installer);
                     test.assertTrue(installer.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit)).consumesAction()
                                     && level.getBlockState(pos).is(tiers.get(i).block()),
-                            "Every original Mekanism installer must create the correct pyrolysis tier");
+                            "Every original Mekanism installer must create the correct centrifuge tier");
                     current = (SolidProcessorTile) level.getBlockEntity(pos);
                     var slots = current.getInventorySlots(null);
-                    test.assertTrue(current.progressTicks(0) == 10 && slots.get(3).isEmpty()
-                                    && ItemStack.matches(slots.getLast().getStack(), item("mekenthalpy:tar", 2))
+                    test.assertTrue(current.progressTicks(0) == 10 && slots.get(4).isEmpty()
+                                    && ItemStack.matches(slots.getLast().getStack(), new ItemStack(Items.RED_SAND, 2))
                                     && work(test, current).getList("lines", Tag.TAG_COMPOUND).getCompound(0)
                                             .equals(paid.getList("lines", Tag.TAG_COMPOUND).getCompound(0)),
-                            "The old end slot must migrate without moving tar into a new material slot");
+                            "The old end slot must migrate without moving its sand into a new material slot");
                 }
             } finally {
                 level.getServer().getPlayerList().remove(player);
             }
             var ultimate = current;
-            ultimate.energy().setEnergy(1_600);
+            ultimate.energy().setEnergy(750);
             test.runAfterDelay(45, () -> {
                 test.assertTrue(ItemStack.matches(items(test, ultimate, RelativeSide.FRONT).extractItem(0, 64, false),
-                                item("mekenthalpy:coal_coke", 1))
-                                && ItemStack.matches(items(test, ultimate, RelativeSide.RIGHT).extractItem(0, 64, false),
-                                item("mekenthalpy:tar", 2 + sample[2]))
-                                && FluidStack.matches(ultimate.liquid().getFluid(), new FluidStack(EnthalpyFluids.CREOSOTE.get(), 250))
-                                && ultimate.energy().getEnergy() == 0 && experience(test, ultimate) == 15,
-                        "The ultimate factory must pay only the remaining 1,600 J and settle the original sample");
+                                new ItemStack(Items.GRAVEL, sample[0]))
+                                && ItemStack.matches(items(test, ultimate, RelativeSide.RIGHT).extractItem(9, 64, false),
+                                new ItemStack(Items.RED_SAND, 2 + sample[2]))
+                                && FluidStack.matches(ultimate.liquid().getFluid(), new FluidStack(EnthalpyFluids.HONEY.get(), 100))
+                                && ultimate.energy().getEnergy() == 0 && experience(test, ultimate) == 10,
+                        "The ultimate factory must pay only the remaining 750 J and settle the original sample");
                 test.succeed();
             });
         });

@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SBS",
+    "GCG",
+    "SBS"
+  ],
+  "key": {
+    "S": {
+      "tag": "c:ingots/stellarium"
+    },
+    "B": {
+      "item": "minecraft:clay"
+    },
+    "G": {
+      "tag": "c:gears/melodium"
+    },
+    "C": {
+      "item": "mekenthalpy:melodic_integral_component"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:stellar_integral_component"
+  }
+}

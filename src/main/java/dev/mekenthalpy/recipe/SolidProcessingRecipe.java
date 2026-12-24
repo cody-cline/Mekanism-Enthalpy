@@ -96,11 +96,10 @@ public record SolidProcessingRecipe(Kind kind, SizedIngredient input, ItemStack 
             if (!kind.hasSecondary() && recipe.secondary().isPresent()) {
                 return DataResult.error(() -> kind.id + " provides one solid output slot");
             }
-            boolean fluidOnlyPressing = kind == Kind.PRESSING && recipe.primary().isEmpty() && recipe.liquid().isPresent();
             if (recipe.primary().isEmpty() && !(kind.hasFluidOutput() && recipe.liquid().isPresent())) {
                 return DataResult.error(() -> "A solid processing recipe must provide its required output");
             }
-            if (recipe.itemYields().isPresent() && !kind.hasExtraOutput()) {
+            if (recipe.itemYields().isPresent() && !kind.hasSecondary()) {
                 return DataResult.error(() -> kind.id + " supports fixed item yields only");
             }
             if (!recipe.outputsFit()) {
@@ -109,7 +108,7 @@ public record SolidProcessingRecipe(Kind kind, SizedIngredient input, ItemStack 
             boolean sharedItemMatches = kind.hasMold()
                     ? recipe.mold().isPresent() && recipe.reagent().isEmpty()
                         || recipe.reagent().isPresent() && recipe.mold().isEmpty() && recipe.liquid().isEmpty()
-                        || fluidOnlyPressing && recipe.mold().isEmpty() && recipe.reagent().isEmpty()
+                        || recipe.mold().isEmpty() && recipe.reagent().isEmpty()
                     : recipe.mold().isEmpty() && recipe.reagent().isPresent() == kind.hasReagent();
             if (!sharedItemMatches || recipe.fluidInput().isPresent() != kind.hasFluidInput()
                     || recipe.liquid().isPresent() && !kind.hasFluidOutput()) {
@@ -148,7 +147,6 @@ public record SolidProcessingRecipe(Kind kind, SizedIngredient input, ItemStack 
     public ItemStack getToastSymbol() {
         return new ItemStack(switch (kind) {
             case CENTRIFUGING -> Variant.CENTRIFUGE.block();
-            case PYROLYZING -> Variant.PYROLYZER.block();
             case PRESSING -> Variant.PRESS.block();
             case CRYSTALLIZING -> Variant.CRYSTALLIZER.block();
             case BREWING -> Variant.BREWER.block();
@@ -241,7 +239,6 @@ public record SolidProcessingRecipe(Kind kind, SizedIngredient input, ItemStack 
 
     public enum Kind {
         CENTRIFUGING("centrifuging"),
-        PYROLYZING("pyrolyzing"),
         PRESSING("pressing"),
         CRYSTALLIZING("crystallizing"),
         BREWING("brewing");
@@ -254,10 +251,6 @@ public record SolidProcessingRecipe(Kind kind, SizedIngredient input, ItemStack 
 
         public boolean hasSecondary() {
             return this == CENTRIFUGING;
-        }
-
-        public boolean hasExtraOutput() {
-            return this == CENTRIFUGING || this == PYROLYZING;
         }
 
         public boolean hasMold() {
@@ -277,7 +270,7 @@ public record SolidProcessingRecipe(Kind kind, SizedIngredient input, ItemStack 
         }
 
         public boolean hasFluidOutput() {
-            return this == CENTRIFUGING || this == PYROLYZING || this == PRESSING;
+            return this == CENTRIFUGING || this == PRESSING;
         }
 
         public boolean hasTank() {

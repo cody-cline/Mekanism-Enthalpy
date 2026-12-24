@@ -30,7 +30,6 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickType;
-import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemContainerContents;
@@ -59,7 +58,7 @@ public final class SatchelIntegrationTest {
             bag.enchant(enchantment, 4);
             test.assertTrue(SatchelItem.size(bag) == 27 && !satchel.isHardened(bag),
                     "An enchanted basic satchel has 27 slots without an installed integral component");
-            test.assertTrue(satchel.installIntegral(test.getLevel(), bag, EnthalpyItems.ANTIMATTER_INTEGRAL_COMPONENT.toStack())
+            test.assertTrue(satchel.installIntegral(test.getLevel(), bag, EnthalpyItems.ABYSSAL_INTEGRAL_COMPONENT.toStack())
                             == InstallResult.INSTALLED && SatchelItem.size(bag) == 162,
                     "Holding triples the 54 slots of the installed integral");
             var contents = NonNullList.withSize(54, ItemStack.EMPTY);
@@ -120,10 +119,7 @@ public final class SatchelIntegrationTest {
         try {
             var bag = PortableEquipment.SATCHEL.toStack();
             player.setItemInHand(InteractionHand.MAIN_HAND, bag);
-            player.setItemInHand(InteractionHand.OFF_HAND, PortableEquipment.SIGNALUM_LOCK.toStack());
-            player.setShiftKeyDown(true);
-            test.assertTrue(satchel.use(test.getLevel(), player, InteractionHand.MAIN_HAND).getResult().consumesAction()
-                            && player.getOffhandItem().isEmpty(), "Lock the original bag with a real Signalum lock");
+            lock(player, bag);
             var filter = open(test, player, InteractionHand.MAIN_HAND, true);
             put(filter, player, 0, new ItemStack(Items.REDSTONE));
             filter.setCarried(ItemStack.EMPTY);
@@ -131,8 +127,8 @@ public final class SatchelIntegrationTest {
             player.closeContainer();
 
             var parts = List.of(EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.toStack(), EnthalpyItems.REINFORCED_INTEGRAL_COMPONENT.toStack(),
-                    EnthalpyItems.RESONANT_INTEGRAL_COMPONENT.toStack(), EnthalpyItems.ATOMIC_INTEGRAL_COMPONENT.toStack(),
-                    EnthalpyItems.ANTIMATTER_INTEGRAL_COMPONENT.toStack());
+                    EnthalpyItems.RESONANT_INTEGRAL_COMPONENT.toStack(), EnthalpyItems.DRAGONSTEEL_INTEGRAL_COMPONENT.toStack(),
+                    EnthalpyItems.ABYSSAL_INTEGRAL_COMPONENT.toStack());
             var cargo = new ArrayList<ItemStack>();
             for (int i = 0; i < parts.size(); i++) {
                 var component = parts.get(i);
@@ -377,7 +373,7 @@ public final class SatchelIntegrationTest {
     }
 
     @GameTest(template = "phase2", batch = "satchelLock")
-    public static void installedLockUsesNativeMekSecurityForMenusAndAutoPickup(GameTestHelper test) {
+    public static void aPrivateSatchelUsesNativeMekSecurityForMenusAndAutoPickup(GameTestHelper test) {
         var player = player(test);
         try {
             var bag = PortableEquipment.SATCHEL.toStack();
@@ -385,10 +381,7 @@ public final class SatchelIntegrationTest {
             var filter = open(test, player, InteractionHand.MAIN_HAND, true);
             test.assertTrue(filter.clickMenuButton(player, SatchelMenu.TOGGLE_AUTO), "The owner should enable pickup");
             player.closeContainer();
-            player.setItemInHand(InteractionHand.OFF_HAND, PortableEquipment.SIGNALUM_LOCK.toStack());
-            test.assertTrue(bag.getItem().use(test.getLevel(), player, InteractionHand.MAIN_HAND).getResult().consumesAction()
-                            && player.getOffhandItem().isEmpty(),
-                    "One lock must be consumed when the bag is secured");
+            lock(player, bag);
             var persisted = reload(test, bag);
             var security = IItemSecurityUtils.INSTANCE;
             test.assertTrue(player.getUUID().equals(security.getOwnerUUID(persisted))
@@ -419,25 +412,21 @@ public final class SatchelIntegrationTest {
         var level = test.getLevel();
         var recipes = level.getRecipeManager();
         var slag = new SingleRecipeInput(new ItemStack(BuiltInRegistries.ITEM.get(FoundationMaterials.id("slag"))));
-        var white = new ItemStack(Rockwool.block(DyeColor.WHITE));
-        for (var color : DyeColor.values()) {
-            var state = Rockwool.block(color).defaultBlockState();
-            test.assertTrue(state.is(BlockTags.OCCLUDES_VIBRATION_SIGNALS) && state.is(BlockTags.DAMPENS_VIBRATIONS),
-                    "Every rockwool color must isolate vibrations");
-        }
+        var white = new ItemStack(Rockwool.WHITE.get());
+        var state = Rockwool.WHITE.get().defaultBlockState();
+        test.assertTrue(state.is(BlockTags.OCCLUDES_VIBRATION_SIGNALS) && state.is(BlockTags.DAMPENS_VIBRATIONS),
+                "Rockwool must isolate vibrations");
         test.assertTrue(recipes.getRecipeFor(RecipeType.SMELTING, slag, level).orElseThrow().value().assemble(slag, level.registryAccess()).is(white.getItem())
                         && recipes.getRecipeFor(RecipeType.BLASTING, slag, level).orElseThrow().value().assemble(slag, level.registryAccess()).is(white.getItem()),
                 "Actual furnace and blast furnace recipes must recover rockwool from slag");
-        var blueDye = new ItemStack(Items.BLUE_DYE);
-        var blue = craft(test, CraftingInput.of(2, 1, List.of(white, blueDye)));
         var leather = new ItemStack(Items.LEATHER);
         var tin = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("mekanism:ingot_tin")));
-        var input = CraftingInput.of(3, 3, List.of(leather, blue, leather, blue, tin, blue, leather, blue, leather));
+        var input = CraftingInput.of(3, 3, List.of(leather, white, leather, white, tin, white, leather, white, leather));
         var bag = craft(test, input);
-        var dyed = craft(test, CraftingInput.of(2, 1, List.of(bag, blueDye)));
-        test.assertTrue(blue.is(Rockwool.block(DyeColor.BLUE).asItem()) && bag.is(PortableEquipment.SATCHEL.get())
+        var dyed = craft(test, CraftingInput.of(2, 1, List.of(bag, new ItemStack(Items.BLUE_DYE))));
+        test.assertTrue(bag.is(PortableEquipment.SATCHEL.get())
                         && dyed.is(PortableEquipment.SATCHEL.get()) && dyed.has(DataComponents.DYED_COLOR),
-                "Colored rockwool must craft a satchel that supports the native dyeing recipe");
+                "White rockwool must craft a satchel that supports the native dyeing recipe");
         test.succeed();
     }
 
@@ -447,6 +436,12 @@ public final class SatchelIntegrationTest {
         NetworkRegistry.configureMockConnection(player.connection.getConnection());
         player.getAbilities().instabuild = false;
         return player;
+    }
+
+    /** What Mekanism's Security Desk does to an item in its lock slot. */
+    private static void lock(ServerPlayer player, ItemStack stack) {
+        IItemSecurityUtils.INSTANCE.ownerCapability(stack).setOwnerUUID(player.getUUID());
+        IItemSecurityUtils.INSTANCE.securityCapability(stack).setSecurityMode(SecurityMode.PRIVATE);
     }
 
     private static void remove(ServerPlayer player) {

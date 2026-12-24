@@ -1,10 +1,7 @@
 package dev.mekenthalpy.tests;
 
 import com.mojang.logging.LogUtils;
-import dev.mekenthalpy.item.innovation.InnovationItems;
 import dev.mekenthalpy.item.EnthalpyItems;
-import dev.mekenthalpy.machine.ColdFormerBlocks;
-import dev.mekenthalpy.machine.ColdFormerTile;
 import dev.mekenthalpy.machine.InductionReclaimerBlocks;
 import dev.mekenthalpy.machine.InductionReclaimerTile;
 import dev.mekenthalpy.machine.RockMelterBlocks;
@@ -13,7 +10,6 @@ import dev.mekenthalpy.machine.SolidProcessorBlocks;
 import dev.mekenthalpy.machine.SolidProcessorTile;
 import dev.mekenthalpy.machine.WorkbenchBlocks;
 import dev.mekenthalpy.machine.WorkbenchTile;
-import dev.mekenthalpy.recipe.ColdFormingRecipe;
 import dev.mekenthalpy.recipe.RockMeltingRecipe;
 import dev.mekenthalpy.recipe.SolidProcessingRecipe;
 import dev.mekenthalpy.recipe.SolidProcessingRecipe.Kind;
@@ -22,21 +18,16 @@ import java.util.List;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.RelativeSide;
-import mekanism.common.lib.transmitter.ConnectionType;
-import mekanism.common.registries.MekanismBlocks;
 import mekanism.common.tile.base.TileEntityMekanism;
-import mekanism.common.tile.transmitter.TileEntityMechanicalPipe;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -44,8 +35,6 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.IItemHandler;
@@ -54,11 +43,9 @@ import net.neoforged.neoforge.items.IItemHandler;
 @PrefixGameTestTemplate(false)
 public final class ForgeboundIntegrationTest {
     private static final String ROOT = "integration/forgebound/";
-    private static final List<String> METALS = List.of("cobalt", "aluminum", "aluminum_brass", "alumite", "ardite", "bronze",
-            "copper", "gold", "iron", "manyullyn", "pig_iron", "tin", "emerald");
 
     @GameTest(template = "phase2", batch = "forgeboundPartRecycling", timeoutTicks = 312)
-    public static void recordedPartsRemeltPerColumnThenTravelThroughMekPipeForRecasting(GameTestHelper test) {
+    public static void recordedPartsRemeltPerColumnFromTheirOwnReceipts(GameTestHelper test) {
         var level = test.getLevel();
         var manager = level.getRecipeManager();
         String prefix = ROOT + "rock_melting/generated/";
@@ -69,19 +56,14 @@ public final class ForgeboundIntegrationTest {
             test.succeed();
             return;
         }
-        var casts = manager.getAllRecipesFor(ColdFormingRecipe.TYPE.get()).stream()
-                .filter(holder -> holder.id().getPath().contains("/casting/workshop_part/"))
-                .map(holder -> holder.value()).toList();
         var remelt = imported.stream().filter(holder -> holder.id().getPath().startsWith(prefix + "parts/"))
                 .map(holder -> holder.value())
                 .filter(candidate -> {
                     var sample = candidate.input().getItems()[0];
                     return melts.stream().filter(holder -> !holder.id().getPath().startsWith(prefix + "parts/"))
-                            .noneMatch(holder -> holder.value().input().test(sample))
-                            && casts.stream().anyMatch(cast -> matchesCasting(candidate, cast, sample));
+                            .noneMatch(holder -> holder.value().input().test(sample));
                 }).findFirst().orElseThrow();
         var sample = remelt.input().getItems()[0];
-        var recast = casts.stream().filter(cast -> matchesCasting(remelt, cast, sample)).findFirst().orElseThrow();
         var output = remelt.output();
         int partial = output.getAmount() / 2;
         var fluidId = BuiltInRegistries.FLUID.getKey(output.getFluid()).toString();
@@ -116,40 +98,12 @@ public final class ForgeboundIntegrationTest {
                                 && stored.getStackInSlot(0).isEmpty() && stored.getStackInSlot(1).isEmpty(),
                         "Both paid columns must settle their exact balance into the shared outlet and pay the remaining ticks only");
                 var drained = restored.outputPort().extract(partial, Action.EXECUTE, AutomationType.MANUAL);
-                test.assertTrue(FluidStack.matches(drained, output.copyWithAmount(partial)), "Drain the short receipt's exact volume before casting");
-                var direction = RelativeSide.RIGHT.getDirection(restored.getDirection());
-                var pipePos = origin.relative(direction);
-                var formerPos = pipePos.relative(direction);
-                level.setBlockAndUpdate(formerPos, ColdFormerBlocks.Variant.MACHINE.block().defaultBlockState()
-                        .setValue(BlockStateProperties.HORIZONTAL_FACING, direction));
-                var former = (ColdFormerTile) level.getBlockEntity(formerPos);
-                var mold = recast.mold().orElseThrow().getItems()[0].copyWithCount(1);
-                test.assertTrue(items(test, former, RelativeSide.LEFT).insertItem(0, mold, false).isEmpty(), "Insert the exact native stock mold");
-                former.energy().setEnergy((long) recast.ticks() * recast.energyPerTick());
-                level.setBlockAndUpdate(pipePos, MekanismBlocks.BASIC_MECHANICAL_PIPE.get().defaultBlockState());
-                var pipe = (TileEntityMechanicalPipe) level.getBlockEntity(pipePos);
-                pipe.getTransmitter().setConnectionTypeRaw(direction.getOpposite(), ConnectionType.PULL);
-                test.runAfterDelay(recast.ticks() + 35, () -> {
-                    var product = items(test, former, RelativeSide.FRONT).getStackInSlot(0);
-                    var data = components(test, product);
-                    test.assertTrue(data.getString("forgebound:part_definition")
-                                    .equals(components(test, recast.output()).getString("forgebound:part_definition"))
-                                    && data.getCompound("forgebound:cast_charge").getInt("amount") == output.getAmount()
-                                    && restored.outputPort().isEmpty() && former.liquid().isEmpty()
-                                    && pipe.getTransmitter().getBufferWithFallback().isEmpty() && former.energy().getEnergy() == 0,
-                            "The measured molten stock must recast one payable component without fluid in transit or extra yield");
-                    LogUtils.getLogger().info("MKE_FORGEBOUND_REMELT_QA: {} recipes, {} and {} mB distinct yields, native recast complete",
-                            imported.size(), partial, output.getAmount());
-                    test.succeed();
-                });
+                test.assertTrue(FluidStack.matches(drained, output.copyWithAmount(partial)), "Drain the short receipt's exact volume");
+                LogUtils.getLogger().info("MKE_FORGEBOUND_REMELT_QA: {} recipes, {} and {} mB distinct yields",
+                        imported.size(), partial, output.getAmount());
+                test.succeed();
             });
         });
-    }
-
-    private static boolean matchesCasting(RockMeltingRecipe remelt, ColdFormingRecipe cast, ItemStack sample) {
-        return !cast.consumeMold() && cast.mold().isPresent() && remelt.input().test(cast.output())
-                && cast.output().is(sample.getItem()) && cast.liquid().amount() == remelt.output().getAmount()
-                && cast.liquid().test(remelt.output());
     }
 
     private static ItemStack withReceipt(GameTestHelper test, ItemStack part, String fluid, int amount) {
@@ -160,123 +114,6 @@ public final class ForgeboundIntegrationTest {
         charge.putInt("amount", amount);
         saved.getCompound("components").put("forgebound:cast_charge", charge);
         return ItemStack.parse(lookup, saved).orElseThrow();
-    }
-
-    @GameTest(template = "phase2", batch = "forgeboundEquipmentCasting", timeoutTicks = 225)
-    public static void equipmentCastingKeepsPartDataAndUsesOneSharedConsumableMold(GameTestHelper test) {
-        var level = test.getLevel();
-        var manager = level.getRecipeManager();
-        String prefix = "cold_forming/generated/";
-        var headId = recipe(prefix + "forgebound/metallurgy/casting_cobalt_pickaxe_head");
-        var boltId = recipe(prefix + "forgebound/metallurgy/casting_copper_oak_bolt_core");
-        var imported = manager.getAllRecipesFor(ColdFormingRecipe.TYPE.get()).stream()
-                .filter(holder -> holder.id().getPath().startsWith(ROOT + prefix)).toList();
-        if (!ModList.get().isLoaded("forgebound")) {
-            test.assertTrue(imported.isEmpty(), "The ordinary MKE recipe manager must remain independent");
-            test.succeed();
-            return;
-        }
-        var head = (ColdFormingRecipe) manager.byKey(headId).orElseThrow().value();
-        var bolt = (ColdFormingRecipe) manager.byKey(boltId).orElseThrow().value();
-        test.assertTrue(imported.size() > 90 && !head.consumeMold() && bolt.consumeMold()
-                        && head.liquid().amount() == 144 && bolt.liquid().amount() == 144
-                        && !manager.byKey(recipe(prefix + "forgebound/metallurgy/casting_cobalt_ingot")).isPresent(),
-                "Actual parts, consumable molds and extension recipes must be generated without duplicating the existing ingot route");
-
-        var start = origin(test, 343);
-        level.setBlockAndUpdate(start, ColdFormerBlocks.Variant.MACHINE.block().defaultBlockState()
-                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
-        var headFormer = (ColdFormerTile) level.getBlockEntity(start);
-        var sourcePos = start.south(2);
-        level.setBlockAndUpdate(sourcePos, BuiltInRegistries.BLOCK.getOptional(id("forgebound:seared_tank")).orElseThrow().defaultBlockState());
-        var source = level.getCapability(Capabilities.FluidHandler.BLOCK, sourcePos, Direction.NORTH);
-        var cobalt = new FluidStack(BuiltInRegistries.FLUID.getOptional(id("forgebound:molten_cobalt")).orElseThrow(), 144);
-        test.assertTrue(source != null && source.fill(cobalt, FluidAction.EXECUTE) == 144, "Use the actual Forgebound source tank");
-        level.setBlockAndUpdate(start.south(), MekanismBlocks.BASIC_MECHANICAL_PIPE.get().defaultBlockState());
-        var pipe = (TileEntityMechanicalPipe) level.getBlockEntity(start.south());
-        pipe.getTransmitter().setConnectionTypeRaw(Direction.SOUTH, ConnectionType.PULL);
-        var hardMold = stack("forgebound:pickaxe_head_cast", 1);
-        test.assertTrue(items(test, headFormer, RelativeSide.LEFT).insertItem(0, hardMold, false).isEmpty(),
-                "The cold former must accept the real reusable pickaxe mold");
-        headFormer.energy().setEnergy(1_250);
-
-        var stock = imported.stream().filter(holder -> holder.id().getPath().contains("/casting/workshop_part/")
-                        && components(test, holder.value().output()).contains("forgebound:part_definition"))
-                .map(holder -> holder.value()).findFirst().orElseThrow();
-        var stockPos = start.east(6);
-        level.setBlockAndUpdate(stockPos, ColdFormerBlocks.Variant.MACHINE.block().defaultBlockState()
-                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
-        var stockFormer = (ColdFormerTile) level.getBlockEntity(stockPos);
-        var stockMold = stock.mold().orElseThrow().getItems()[0].copyWithCount(1);
-        var stockFluid = stock.liquid().getFluids()[0];
-        test.assertTrue(items(test, stockFormer, RelativeSide.LEFT).insertItem(0, stockMold, false).isEmpty()
-                        && level.getCapability(Capabilities.FluidHandler.BLOCK, stockPos, Direction.SOUTH)
-                                .fill(stockFluid, FluidAction.EXECUTE) == stockFluid.getAmount(),
-                "The catalog must expose stock parts synthesized by Forgebound as well as authored recipes");
-        stockFormer.energy().setEnergy((long) stock.ticks() * stock.energyPerTick());
-
-        var factoryPos = start.east(3);
-        level.setBlockAndUpdate(factoryPos, ColdFormerBlocks.Variant.BASIC.block().defaultBlockState()
-                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
-        var factory = (ColdFormerTile) level.getBlockEntity(factoryPos);
-        var handle = stack("forgebound:oak_pickaxe_handle", 1);
-        var copper = new FluidStack(BuiltInRegistries.FLUID.getOptional(id("forgebound:molten_copper")).orElseThrow(), 432);
-        test.assertTrue(items(test, factory, RelativeSide.LEFT).insertItem(0, handle, false).isEmpty()
-                        && level.getCapability(Capabilities.FluidHandler.BLOCK, factoryPos, Direction.SOUTH)
-                                .fill(copper, FluidAction.EXECUTE) == 432,
-                "Feed one native consumable handle and enough copper for three batches");
-        factory.energy().setEnergy(7_500);
-        test.runAfterDelay(15, () -> {
-            var paid = java.util.stream.IntStream.range(0, factory.lineCount()).map(factory::progressTicks).toArray();
-            long savedPower = factory.energy().getEnergy();
-            test.assertTrue(java.util.Arrays.stream(paid).filter(progress -> progress > 0).count() == 1
-                            && savedPower < 7_500, "Only one production column may reserve the single handle");
-            factory.getInventorySlots(null).getFirst().setEmpty();
-            test.runAfterDelay(6, () -> {
-                var frozen = java.util.stream.IntStream.range(0, factory.lineCount()).map(factory::progressTicks).toArray();
-                test.assertTrue(java.util.Arrays.equals(paid, frozen) && factory.energy().getEnergy() == savedPower,
-                        "Removing a handle must pause the paid column without cancellation or additional energy");
-                var lookup = level.registryAccess();
-                var restored = (ColdFormerTile) BlockEntity.loadStatic(factoryPos, factory.getBlockState(),
-                        factory.saveWithFullMetadata(lookup), lookup);
-                restored.setLevel(level);
-                level.setBlockEntity(restored);
-                test.assertTrue(items(test, restored, RelativeSide.LEFT).insertItem(0, handle, false).isEmpty(),
-                        "Resume the original paid batch after reading the equipment and restoring the required mold");
-                test.runAfterDelay(157, () -> {
-                    var product = items(test, headFormer, RelativeSide.FRONT).getStackInSlot(0);
-                    var productData = components(test, product);
-                    test.assertTrue(product.is(stack("forgebound:data_head", 1).getItem())
-                                    && productData.getString("forgebound:part_definition").equals("forgebound:cobalt_pickaxe_head")
-                                    && headFormer.energy().getEnergy() == 0
-                                    && source.getFluidInTank(0).isEmpty() && headFormer.liquid().isEmpty()
-                                    && items(test, headFormer, RelativeSide.LEFT).getStackInSlot(0).is(hardMold.getItem()),
-                            "A real pickaxe head must keep its part data, pay 1250 J and retain the mold: " + productData
-                                    + ", energy " + headFormer.energy().getEnergy() + ", feed " + source.getFluidInTank(0));
-                    var stockProduct = items(test, stockFormer, RelativeSide.FRONT).getStackInSlot(0);
-                    var stockData = components(test, stockProduct);
-                    test.assertTrue(stockData.getString("forgebound:part_definition")
-                                    .equals(components(test, stock.output()).getString("forgebound:part_definition"))
-                                    && stockData.contains("forgebound:cast_charge") && stockFormer.energy().getEnergy() == 0,
-                            "Generated stock must preserve its native part definition and corresponding remelting receipt: " + stockData);
-                    var output = items(test, restored, RelativeSide.FRONT);
-                    int count = 0;
-                    for (int lane = 0; lane < output.getSlots(); lane++) {
-                        var stack = output.getStackInSlot(lane);
-                        if (!stack.isEmpty()) {
-                            count += stack.getCount();
-                            test.assertTrue(components(test, stack).getString("forgebound:part_definition")
-                                            .equals("forgebound:copper_oak_bolt_core"), "Use the original Forgebound bolt definition");
-                        }
-                    }
-                    test.assertTrue(count == 1 && restored.liquid().getFluidAmount() == 288 && restored.energy().getEnergy() == 3_750
-                                    && restored.getInventorySlots(null).getFirst().isEmpty(),
-                            "One consumed handle must produce one bolt, debit exactly 144 mB, and charge 3750 J once");
-                    LogUtils.getLogger().info("MKE_FORGEBOUND_EQUIPMENT_QA: {} generated recipes, authentic head and one paid bolt", imported.size());
-                    test.succeed();
-                });
-            });
-        });
     }
 
     private static CompoundTag components(GameTestHelper test, ItemStack stack) {
@@ -352,70 +189,6 @@ public final class ForgeboundIntegrationTest {
         });
     }
 
-    @GameTest(template = "phase2", batch = "forgeboundIntegration", timeoutTicks = 128)
-    public static void actualForgeboundMoldsAndMetalsCastWithNativeLiquidVolumes(GameTestHelper test) {
-        boolean enabled = ModList.get().isLoaded("forgebound");
-        var level = test.getLevel();
-        for (var name : METALS) {
-            test.assertTrue(level.getRecipeManager().byKey(recipe("cold_forming/" + casting(name))).isPresent() == enabled,
-                    "Every route must follow actual Forgebound availability: " + name);
-        }
-        if (!enabled) {
-            test.succeed();
-            return;
-        }
-
-        BlockPos origin = origin(test, 309);
-        var tiles = new ArrayList<ColdFormerTile>();
-        IFluidHandler source = null;
-        for (int i = 0; i < METALS.size(); i++) {
-            String metal = METALS.get(i);
-            boolean gem = metal.equals("emerald");
-            var pos = origin.offset(3 * (i % 4), 2 * (i / 8), 4 * ((i / 4) % 2));
-            level.setBlockAndUpdate(pos, ColdFormerBlocks.Variant.MACHINE.block().defaultBlockState()
-                    .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
-            var tile = (ColdFormerTile) level.getBlockEntity(pos);
-            var mold = stack("forgebound:" + (gem ? "gem_cast" : "ingot_cast"), 1);
-            int volume = gem ? 640 : 144;
-            var content = new FluidStack(BuiltInRegistries.FLUID.getOptional(id("forgebound:molten_" + metal)).orElseThrow(), volume);
-            test.assertTrue(items(test, tile, RelativeSide.LEFT).insertItem(0, mold, false).isEmpty(), "Use the real Forgebound mold");
-            if (metal.equals("cobalt")) {
-                var tankPos = pos.south(2);
-                level.setBlockAndUpdate(tankPos, BuiltInRegistries.BLOCK.getOptional(id("forgebound:seared_tank")).orElseThrow().defaultBlockState());
-                source = level.getCapability(Capabilities.FluidHandler.BLOCK, tankPos, Direction.NORTH);
-                test.assertTrue(source != null && source.fill(content, FluidAction.EXECUTE) == volume,
-                        "The actual Forgebound seared tank must accept the alloy");
-                level.setBlockAndUpdate(pos.south(), MekanismBlocks.BASIC_MECHANICAL_PIPE.get().defaultBlockState());
-                var pipe = (TileEntityMechanicalPipe) level.getBlockEntity(pos.south());
-                pipe.getTransmitter().setConnectionTypeRaw(Direction.SOUTH, ConnectionType.PULL);
-            } else {
-                var input = level.getCapability(Capabilities.FluidHandler.BLOCK, pos, Direction.SOUTH);
-                test.assertTrue(input != null && input.fill(content, FluidAction.EXECUTE) == volume,
-                        "Fill the real native liquid input with the exact recipe amount");
-            }
-            var rule = (ColdFormingRecipe) level.getRecipeManager().byKey(recipe("cold_forming/" + casting(metal))).orElseThrow().value();
-            test.assertTrue(rule.liquid().amount() == volume, "Use the existing Forgebound casting measure");
-            tile.energy().setEnergy((long) rule.ticks() * rule.energyPerTick());
-            tiles.add(tile);
-        }
-        var cobaltTank = source;
-        test.runAfterDelay(105, () -> {
-            for (int i = 0; i < METALS.size(); i++) {
-                String metal = METALS.get(i);
-                String namespace = List.of("copper", "gold", "iron", "emerald").contains(metal) ? "minecraft:" : "forgebound:";
-                var tile = tiles.get(i);
-                test.assertTrue(ItemStack.matches(items(test, tile, RelativeSide.FRONT).getStackInSlot(0), stack(namespace + casting(metal), 1))
-                                && tile.liquid().isEmpty() && tile.energy().getEnergy() == 0
-                                && tile.getInventorySlots(null).getFirst().getStack().is(stack("forgebound:"
-                                        + (metal.equals("emerald") ? "gem_cast" : "ingot_cast"), 1).getItem()),
-                        "Settle one output, its paid liquid and energy, and retain the mold: " + metal);
-            }
-            test.assertTrue(cobaltTank.getFluidInTank(0).isEmpty(), "The MEK mechanical pipe must deliver all 144 mB from Forgebound");
-            LogUtils.getLogger().info("MKE_FORGEBOUND_QA: twelve ingots and one emerald completed, including Forgebound tank through MEK pipe");
-            test.succeed();
-        });
-    }
-
     @GameTest(template = "phase2", batch = "forgeboundIntegration", timeoutTicks = 115)
     public static void forgeboundOresAndFluxToolUseNativeMachinePorts(GameTestHelper test) {
         boolean enabled = ModList.get().isLoaded("forgebound");
@@ -442,10 +215,6 @@ public final class ForgeboundIntegrationTest {
             reclaimers.add(tile);
         }
 
-        var capacitor = InnovationItems.CAPACITOR.toStack();
-        test.assertTrue(capacitor.is(TagKey.create(Registries.ITEM, id("forgebound:modifiers/flux_batteries")))
-                        && capacitor.getCapability(Capabilities.EnergyStorage.ITEM).getMaxEnergyStored() > 0,
-                "The Forgebound tool station's battery tag must accept the real FE capacitor");
         var battery = new CompoundTag();
         battery.putInt("capacity", 500);
         battery.putInt("charge", 0);
@@ -474,7 +243,7 @@ public final class ForgeboundIntegrationTest {
             test.assertTrue(!charged.isEmpty() && charged.getCapability(Capabilities.EnergyStorage.ITEM).getEnergyStored() == 500
                             && charger.energy().getEnergy() == 0,
                     "The real Forgebound tool must charge 500 FE for exactly 1250 J");
-            LogUtils.getLogger().info("MKE_FORGEBOUND_QA: cobalt and ardite recoveries, capacitor tag, and 500 FE pickaxe charging completed");
+            LogUtils.getLogger().info("MKE_FORGEBOUND_QA: cobalt and ardite recoveries and 500 FE pickaxe charging completed");
             test.succeed();
         });
     }
@@ -537,10 +306,6 @@ public final class ForgeboundIntegrationTest {
                 });
             });
         });
-    }
-
-    private static String casting(String material) {
-        return material.equals("emerald") ? material : material + "_ingot";
     }
 
     private static BlockPos origin(GameTestHelper test, int height) {

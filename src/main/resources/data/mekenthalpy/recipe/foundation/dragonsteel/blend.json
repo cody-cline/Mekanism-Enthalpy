@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "mekenthalpy:ancient_dust"
+    },
+    {
+      "item": "mekenthalpy:ancient_dust"
+    },
+    {
+      "tag": "c:dusts/cinnabar"
+    },
+    {
+      "tag": "c:dusts/enderium"
+    }
+  ],
+  "result": {
+    "id": "mekenthalpy:dragonsteel_dust",
+    "count": 2
+  }
+}

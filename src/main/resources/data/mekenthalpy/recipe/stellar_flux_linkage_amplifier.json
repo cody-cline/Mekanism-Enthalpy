@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SVS",
+    "GAG"
+  ],
+  "key": {
+    "S": {
+      "tag": "c:ingots/stellarium"
+    },
+    "V": {
+      "item": "mekenthalpy:vibrating_core"
+    },
+    "G": {
+      "tag": "c:gears/enderium"
+    },
+    "A": {
+      "item": "mekenthalpy:abyssal_flux_linkage_amplifier"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:stellar_flux_linkage_amplifier"
+  }
+}

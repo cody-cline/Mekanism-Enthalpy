@@ -1,8 +1,0 @@
-{
-  "replace": false,
-  "values": [
-    "#minecraft:is_fire",
-    "#minecraft:is_freezing",
-    "#minecraft:is_lightning"
-  ]
-}

@@ -1,6 +1,0 @@
-{
-  "parent": "mekenthalpy:block/cold_former",
-  "textures": {
-    "front": "mekenthalpy:block/machine/cold_former_active"
-  }
-}

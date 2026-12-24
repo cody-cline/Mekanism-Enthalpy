@@ -5,26 +5,17 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.mekenthalpy.config.UpgradeServerConfig;
 import dev.mekenthalpy.item.filter.IngressFilter;
 import dev.mekenthalpy.item.filter.IngressFilterItem;
-import java.util.Optional;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /** The original part and the portable effects selected when it was fitted. */
-public record EquipmentAugment(ItemStack part, double capacityMultiplier, double transferMultiplier, boolean fluidStorage,
-                               int areaRadiusBonus, int potionAmplifierBonus, double potionDurationMultiplier) {
+public record EquipmentAugment(ItemStack part, double capacityMultiplier, double transferMultiplier, int areaRadiusBonus) {
     public static final Codec<EquipmentAugment> CODEC = RecordCodecBuilder.create(builder -> builder.group(
             ItemStack.SINGLE_ITEM_CODEC.fieldOf("part").forGetter(EquipmentAugment::part),
             Codec.doubleRange(1, 16).fieldOf("capacity_multiplier").forGetter(EquipmentAugment::capacityMultiplier),
             Codec.doubleRange(1, 16).fieldOf("transfer_multiplier").forGetter(EquipmentAugment::transferMultiplier),
-            Codec.BOOL.optionalFieldOf("fluid_storage", false).forGetter(EquipmentAugment::fluidStorage),
-            Codec.intRange(0, 3).optionalFieldOf("area_radius_bonus", 0).forGetter(EquipmentAugment::areaRadiusBonus),
-            Codec.intRange(0, 3).optionalFieldOf("potion_amplifier_bonus", 0).forGetter(EquipmentAugment::potionAmplifierBonus),
-            Codec.doubleRange(0.25, 4).optionalFieldOf("potion_duration_multiplier").forGetter(augment ->
-                    augment.potionAmplifierBonus() == 0 && augment.potionDurationMultiplier() == 1
-                            ? Optional.empty() : Optional.of(augment.potionDurationMultiplier()))
-    ).apply(builder, (part, capacity, transfer, fluidStorage, radius, amplifier, duration) ->
-            new EquipmentAugment(part, capacity, transfer, fluidStorage, radius, amplifier,
-                    duration.orElse(amplifier > 0 ? 0.75D : 1D))));
+            Codec.intRange(0, 3).optionalFieldOf("area_radius_bonus", 0).forGetter(EquipmentAugment::areaRadiusBonus)
+    ).apply(builder, EquipmentAugment::new));
 
     public record Socket(int index, EquipmentAugment augment) {
         public static final Codec<Socket> CODEC = RecordCodecBuilder.create(builder -> builder.group(
@@ -68,7 +59,6 @@ public record EquipmentAugment(ItemStack part, double capacityMultiplier, double
         }
         var updated = part.copy();
         IngressFilterItem.write(updated, preset);
-        return new EquipmentAugment(updated, capacityMultiplier, transferMultiplier, fluidStorage,
-                areaRadiusBonus, potionAmplifierBonus, potionDurationMultiplier);
+        return new EquipmentAugment(updated, capacityMultiplier, transferMultiplier, areaRadiusBonus);
     }
 }

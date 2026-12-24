@@ -53,13 +53,24 @@ public final class NativeItemFactoryCrafting {
         if (value != null) output.set(type, value);
     }
 
+    /** Every other recipe that uses up a machine. The parts move along with it, or it can't be crafted until they are taken out. */
+    public static ItemStack finishMachine(CraftingInput input, ItemStack output) {
+        if (output.isEmpty() || MachineUpgrades.carriedState(output) != null
+                || input.items().stream().allMatch(item -> MachineUpgrades.carriedState(item) == null)) return output;
+        var center = input.width() == 3 && input.height() == 3 ? input.getItem(1, 1) : ItemStack.EMPTY;
+        var host = MachineUpgrades.carriedHost(output);
+        if (MachineUpgrades.carriedState(center) == null || host == null
+                || !Attribute.has(host.getBlockState(), AttributeEnergy.class)) return ItemStack.EMPTY;
+        return finish(input, center, output);
+    }
+
     public static ItemStack finish(CraftingInput input, ItemStack source, ItemStack output) {
         if (output.isEmpty()) return output;
         var parts = MachineUpgrades.carriedState(source);
         var preset = MachineUpgrades.carriedState(output);
         if (parts != null && preset != null) return ItemStack.EMPTY;
         if (parts == null) parts = preset;
-        long incoming = 0;
+        long incoming = 0, own = 0;
         for (int i = 0; i < input.size(); i++) {
             var ingredient = input.getItem(i);
             if (i != 4 && (MachineUpgrades.carriedState(ingredient) != null || ingredient.has(MachineUpgrades.FACTORY_WORK)))
@@ -69,6 +80,7 @@ public final class NativeItemFactoryCrafting {
                 for (long value : charge.containers()) {
                     if (value > Long.MAX_VALUE - incoming) return ItemStack.EMPTY;
                     incoming += value;
+                    if (i == 4) own += value;
                 }
             }
         }
@@ -77,17 +89,19 @@ public final class NativeItemFactoryCrafting {
         long reserve = parts == null ? 0 : parts.energyReserve();
         if (reserve > Long.MAX_VALUE - incoming) return ItemStack.EMPTY;
         long total = incoming + reserve;
+        // A fast machine can hold more than its parts alone allow. Its own charge always moves along.
+        boolean extra = total > own + reserve;
         var block = (BlockTile<?, ?>) ((BlockItem) output.getItem()).getBlock();
         var upgrades = output.get(MekanismDataComponents.UPGRADES);
         long nativeLimit = MekanismUtils.getMaxEnergy(upgrades == null ? 0 : upgrades.getUpgradeCount(Upgrade.ENERGY),
                 Attribute.getOrThrow(block.defaultBlockState().getBlockHolder(), AttributeEnergy.class).getStorage());
         var installed = parts == null ? InstalledUpgrades.EMPTY : parts.installed();
         if (total > nativeLimit) {
-            if (installed.component().isEmpty()) return ItemStack.EMPTY;
+            if (installed.component().isEmpty() && installed.speed().isEmpty()) return ItemStack.EMPTY;
             var level = MachineUpgrades.currentRulesLevel();
             if (level != null) {
                 var destination = block.newBlockEntity(BlockPos.ZERO, block.defaultBlockState());
-                if (destination == null || total > MachineUpgrades.stats(level, destination, installed).energyCapacity(nativeLimit))
+                if (destination == null || extra && total > MachineUpgrades.stats(level, destination, installed).energyCapacity(nativeLimit))
                     return ItemStack.EMPTY;
             }
         }

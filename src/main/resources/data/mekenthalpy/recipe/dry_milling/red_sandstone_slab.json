@@ -8,13 +8,6 @@
     "id": "minecraft:red_sand",
     "count": 1
   },
-  "byproduct": {
-    "stack": {
-      "id": "mekenthalpy:niter",
-      "count": 1
-    },
-    "chance_per_10000": 1500
-  },
   "ticks": 80,
   "energy_per_tick": 80,
   "mineral_yield": {

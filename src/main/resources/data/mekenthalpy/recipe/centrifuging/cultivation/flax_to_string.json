@@ -9,5 +9,14 @@
     "count": 2
   },
   "ticks": 40,
-  "energy_per_tick": 40
+  "energy_per_tick": 40,
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:tag_empty",
+        "tag": "c:crops/flax"
+      }
+    }
+  ]
 }

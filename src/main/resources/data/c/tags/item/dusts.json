@@ -1,7 +1,6 @@
 {
   "replace": false,
   "values": [
-    "#c:dusts/niter",
     "#c:dusts/silver",
     "#c:dusts/nickel",
     "#c:dusts/invar",
@@ -10,15 +9,14 @@
     "#c:dusts/signalum",
     "#c:dusts/lumium",
     "#c:dusts/enderium",
-    "#c:dusts/basalz",
-    "#c:dusts/blitz",
-    "#c:dusts/blizz",
-    "#c:dusts/ruby",
-    "#c:dusts/sapphire",
-    "#c:dusts/rose_gold",
-    "#c:dusts/pyrotheum",
-    "#c:dusts/cryotheum",
-    "#c:dusts/aerotheum",
-    "#c:dusts/petrotheum"
+    "#c:dusts/soul_infused",
+    "#c:dusts/twinite",
+    "#c:dusts/shellite",
+    "#c:dusts/dragonsteel",
+    "#c:dusts/abyssal",
+    "#c:dusts/prismalium",
+    "#c:dusts/melodium",
+    "#c:dusts/stellarium",
+    "#c:dusts/soul_sand"
   ]
 }

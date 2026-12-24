@@ -12,12 +12,10 @@ public enum FactoryGridLayout {
     TRIPLE_INPUT(0, 3, Output.DOUBLE),
     SAWING(1, 1, Output.DOUBLE),
     COMPACT_PROCESSING(1, 1, Output.SINGLE),
-    COLD_FORMING(1, 1, Output.SINGLE),
     BREWING(2, 1, Output.LOWER),
     FLUID_TRANSPOSING(2, 1, Output.SINGLE),
     ORGANIC_INFUSING(1, 2, Output.LOWER),
     FLUID_OUTPUT(1, 1, Output.TANK),
-    FLUID_ONLY(3, 1, Output.SINGLE),
     PRESSING(1, 1, Output.SINGLE);
 
     private enum Output { SINGLE, DOUBLE, LOWER, TANK }
@@ -102,8 +100,7 @@ public enum FactoryGridLayout {
         }
         int side = PADDING + SLOT + COLUMN_GAP + (columns - 1) * PORT_PITCH;
         int lanes = SLOT + (lines - 1) * lanePitch(lines);
-        // Three tanks occupy one extra inventory column on the right. Keep both sets of tabs on-screen at 320 px.
-        return Math.max(BASE_WIDTH, lanes + 2 * (side - (columns == 3 ? SLOT : 0)));
+        return Math.max(BASE_WIDTH, lanes + 2 * side);
     }
 
     public int playerInventoryOffset(int lines) {
@@ -124,8 +121,7 @@ public enum FactoryGridLayout {
     }
 
     public int laneX(int line, int lines) {
-        int middle = panelWidth(lines) / 2 - (fluidColumns == 3 ? SLOT : 0);
-        return middle + laneOffset(line, lines);
+        return panelWidth(lines) / 2 + laneOffset(line, lines);
     }
 
     private static int laneOffset(int line, int lines) {

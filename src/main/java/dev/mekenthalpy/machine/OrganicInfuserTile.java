@@ -41,11 +41,13 @@ import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.block.state.BlockState;
@@ -57,6 +59,8 @@ public final class OrganicInfuserTile extends ExperienceProducerTile
         MachineUpgrades.CatalystReclamationHost {
     private static final String WORK = "mekenthalpy_organic_infusing_work";
     private static final String FACTORY_WORK = "mekenthalpy_organic_infusing_lines";
+    private static final String RECYCLING = "mekenthalpy_seed_recycling";
+    private static final int SEED_RESERVE = 8;
     private final MachineRecipeIndex<SingleRecipeInput, OrganicCatalystRecipe> catalysts =
             new MachineRecipeIndex<>(OrganicCatalystRecipe.TYPE, OrganicCatalystRecipe.CODEC.codec());
 
@@ -68,6 +72,7 @@ public final class OrganicInfuserTile extends ExperienceProducerTile
     private OutputInventorySlot byproducts;
     private int firstLine;
     private long energyUsed;
+    private boolean recycling;
 
     public OrganicInfuserTile(BlockPos pos, BlockState state) {
         super(state.getBlockHolder(), pos, state);
@@ -157,7 +162,7 @@ public final class OrganicInfuserTile extends ExperienceProducerTile
         boolean sendUpdate = super.onUpdateServer();
         chargeSlot.fillContainerOrConvert();
         energyUsed = 0;
-        processWithCooling(this::processWork, () -> energyUsed);
+        processLanes(this::processWork);
         setActive(energyUsed > 0);
         return sendUpdate;
     }
@@ -171,8 +176,10 @@ public final class OrganicInfuserTile extends ExperienceProducerTile
         var stats = MachineUpgrades.stats(this);
         boolean enabled = canFunction();
         for (int offset = 0; offset < lineCount(); offset++) {
-            var line = lines.get((firstLine + offset) % lineCount());
-            energyUsed += ProcessingRounds.process(this, rounds -> process(line, level, indexed, stats, enabled, rounds));
+            int index = (firstLine + offset) % lineCount();
+            var line = lines.get(index);
+            var laneStats = stats.forLane(this, index);
+            energyUsed += ProcessingRounds.process(rounds -> process(line, level, indexed, laneStats, enabled, rounds));
         }
         firstLine = (firstLine + 1) % lineCount();
     }
@@ -225,10 +232,12 @@ public final class OrganicInfuserTile extends ExperienceProducerTile
         int catalystEnergy = line.progress > 0 ? line.catalystEnergyMultiplier
                 : match.catalyst() == null ? OrganicCatalystRecipe.UNIT : stats.catalystEnergyMultiplier();
         cost = MachineUpgrades.Stats.catalystEnergyPerTick(cost, catalystEnergy);
+        rounds.wants(this, cost);
         Counts outputs = line.sample == null ? maximum : line.sample;
         int experience = line.progress + 1 >= line.duration ? recipe.experienceHundredths() : 0;
+        int consumedSeeds = recipe.seed().count() - (line.recoveringSeed ? 1 : 0);
         if (!enabled || energy.extract(cost, Action.SIMULATE, AutomationType.INTERNAL) != cost
-                || !output(line, recipe, outputs, Action.SIMULATE, stats.byproductOverflow())) {
+                || !output(line, recipe, outputs, consumedSeeds, Action.SIMULATE, stats.byproductOverflow())) {
             return 0;
         }
 
@@ -250,7 +259,6 @@ public final class OrganicInfuserTile extends ExperienceProducerTile
             }
         }
         if (++line.progress >= line.duration) {
-            int consumedSeeds = recipe.seed().count() - (line.recoveringSeed ? 1 : 0);
             if (consumedSeeds > 0) {
                 line.seed.shrinkStack(consumedSeeds, Action.EXECUTE);
             }
@@ -261,7 +269,7 @@ public final class OrganicInfuserTile extends ExperienceProducerTile
                 }
             }
             line.liquid.extract(recipe.liquid().amount(), Action.EXECUTE, AutomationType.INTERNAL);
-            output(line, recipe, outputs, Action.EXECUTE, stats.byproductOverflow());
+            output(line, recipe, outputs, 0, Action.EXECUTE, stats.byproductOverflow());
             storeExperienceHundredths(experience);
             line.clearWork();
         }
@@ -269,10 +277,40 @@ public final class OrganicInfuserTile extends ExperienceProducerTile
         return cost;
     }
 
-    private boolean output(Line line, OrganicInfusingRecipe recipe, Counts counts, Action action, boolean overflow) {
-        return output(line.harvest, recipe.harvest(), counts.harvest(), action)
-                && output(returnedSeeds, recipe.seedReturn(), counts.seedReturn(), action)
+    /** consumedSeeds are the ones still in the slot that this harvest will use up. */
+    private boolean output(Line line, OrganicInfusingRecipe recipe, Counts counts, int consumedSeeds, Action action, boolean overflow) {
+        int harvest = counts.harvest();
+        int seeds = counts.seedReturn();
+        if (recycling) {
+            // Carrots and potatoes are their own seed and have no separate seed return.
+            if (recipe.seedReturn().isEmpty()) {
+                harvest -= replant(line, recipe, line.harvest, recipe.harvest(), harvest, consumedSeeds, action);
+            } else {
+                seeds -= replant(line, recipe, returnedSeeds, recipe.seedReturn(), seeds, consumedSeeds, action);
+            }
+        }
+        return output(line.harvest, recipe.harvest(), harvest, action)
+                && output(returnedSeeds, recipe.seedReturn(), seeds, action)
                 && (overflow && !action.execute() || output(byproducts, recipe.byproduct(), counts.byproduct(), action));
+    }
+
+    /** Puts seeds back in their own lane: first up to the reserve, then what the output slot has no room for. */
+    private static int replant(Line line, OrganicInfusingRecipe recipe, OutputInventorySlot output, ItemStack product, int count,
+                               int consumedSeeds, Action action) {
+        if (count == 0 || !recipe.seed().ingredient().test(product)) {
+            return 0;
+        }
+        int reserve = Math.min(line.seed.getLimit(product), Math.max(SEED_RESERVE, recipe.seed().count()));
+        int kept = Math.clamp(reserve - (line.seed.getCount() - consumedSeeds), 0, count);
+        kept += output.insertItem(product.copyWithCount(count - kept), Action.SIMULATE, AutomationType.INTERNAL).getCount();
+        var seeds = product.copyWithCount(kept);
+        if (!ProcessingReturn.fits(line.seed, consumedSeeds, seeds)) {
+            return 0;
+        }
+        if (action.execute()) {
+            ProcessingReturn.insert(line.seed, seeds);
+        }
+        return kept;
     }
 
     private static boolean output(OutputInventorySlot slot, ItemStack stack, int count, Action action) {
@@ -492,6 +530,12 @@ public final class OrganicInfuserTile extends ExperienceProducerTile
         return energyUsed;
     }
 
+    @Override
+    public void changePace(int lane, MachineUpgrades.PaceChange change) {
+        var line = lines.get(lane);
+        line.progress = change.progress(line.progress);
+    }
+
     public int progressTicks() {
         return progressTicks(0);
     }
@@ -517,9 +561,50 @@ public final class OrganicInfuserTile extends ExperienceProducerTile
         return lines.get(line).recoveringSeed;
     }
 
+    public boolean isRecycling() {
+        return recycling;
+    }
+
+    public void setRecycling(boolean enabled) {
+        if (recycling != enabled) {
+            recycling = enabled;
+            markForSave();
+        }
+    }
+
+    @Override
+    public CompoundTag getConfigurationData(HolderLookup.Provider registries, Player player) {
+        var data = super.getConfigurationData(registries, player);
+        data.putBoolean(RECYCLING, recycling);
+        return data;
+    }
+
+    @Override
+    public void setConfigurationData(HolderLookup.Provider registries, Player player, CompoundTag data) {
+        super.setConfigurationData(registries, player, data);
+        if (data.contains(RECYCLING, Tag.TAG_BYTE)) {
+            setRecycling(data.getBoolean(RECYCLING));
+        }
+    }
+
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder builder) {
+        super.collectImplicitComponents(builder);
+        if (recycling) {
+            builder.set(OrganicInfuserBlocks.SEED_RECYCLING.get(), true);
+        }
+    }
+
+    @Override
+    protected void applyImplicitComponents(DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        recycling = input.getOrDefault(OrganicInfuserBlocks.SEED_RECYCLING.get(), false);
+    }
+
     @Override
     public void addContainerTrackers(MekanismContainer menu) {
         super.addContainerTrackers(menu);
+        menu.track(SyncableBoolean.create(this::isRecycling, value -> recycling = value));
         menu.track(SyncableLong.create(this::energyUsed, value -> energyUsed = value));
         for (Line line : lines) {
             menu.track(SyncableInt.create(() -> line.progress, value -> line.progress = value));
@@ -531,6 +616,9 @@ public final class OrganicInfuserTile extends ExperienceProducerTile
     @Override
     public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        if (recycling) {
+            tag.putBoolean(RECYCLING, true);
+        }
         if (lineCount() == 1) {
             var work = lines.getFirst().saveWork();
             if (!work.isEmpty()) {
@@ -546,6 +634,7 @@ public final class OrganicInfuserTile extends ExperienceProducerTile
     @Override
     public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        recycling = tag.getBoolean(RECYCLING);
         ListTag stored = tag.getList(FACTORY_WORK, Tag.TAG_COMPOUND);
         for (int i = 0; i < lineCount(); i++) {
             var work = i < stored.size() ? stored.getCompound(i) : i == 0 ? tag.getCompound(WORK) : new CompoundTag();

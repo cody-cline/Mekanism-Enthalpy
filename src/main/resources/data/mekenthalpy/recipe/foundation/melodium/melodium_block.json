@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "XXX",
+    "XIX",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "tag": "c:ingots/melodium"
+    },
+    "I": {
+      "item": "mekenthalpy:melodium_ingot"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:melodium_block"
+  }
+}

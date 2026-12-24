@@ -42,7 +42,7 @@ abstract class NativeItemFactoryCraftingMixin {
     @ModifyReturnValue(method = "assemble", at = @At("RETURN"))
     private ItemStack mekenthalpy$finishFactory(ItemStack output, CraftingInput input, @Share("factorySource") LocalRef<ItemStack> source) {
         var center = source.get();
-        if (center == null) return output;
+        if (center == null) return NativeItemFactoryCrafting.finishMachine(input, output);
         return center.isEmpty() ? ItemStack.EMPTY : NativeItemFactoryCrafting.finish(input, center, output);
     }
 }

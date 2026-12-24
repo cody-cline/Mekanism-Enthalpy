@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import dev.mekenthalpy.integration.mekanism.DelayedMachine;
 import dev.mekenthalpy.miner.MinerBridge;
 import dev.mekenthalpy.miner.VirtualMiner;
 import java.util.List;
@@ -34,11 +35,12 @@ import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value = TileEntityDigitalMiner.class, remap = false)
-abstract class DigitalMinerMixin implements MinerBridge {
+abstract class DigitalMinerMixin implements MinerBridge, DelayedMachine {
     @Unique private VirtualMiner mekenthalpy$veins;
     @Unique private int mekenthalpy$nextEjectDelay = -1;
 
     @Shadow private boolean running;
+    @Shadow private int delayLength;
     @Shadow private void add(List<ItemStack> stacks) {
         throw new AssertionError();
     }
@@ -52,6 +54,16 @@ abstract class DigitalMinerMixin implements MinerBridge {
     @Override
     public void mekenthalpy$deliver(List<ItemStack> stacks) {
         add(stacks);
+    }
+
+    @Override
+    public int mekenthalpy$nativeDelay() {
+        return delayLength;
+    }
+
+    @ModifyReturnValue(method = "getDelay", at = @At("RETURN"))
+    private int mekenthalpy$delay(int nativeDelay) {
+        return DelayedMachine.delay((TileEntityDigitalMiner) (Object) this, nativeDelay);
     }
 
     // Modify only the temporary tool supplied to the original block loot roll.

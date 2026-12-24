@@ -2,8 +2,6 @@ package dev.mekenthalpy.tests;
 
 import dev.mekenthalpy.fluid.ExperienceFluid;
 import dev.mekenthalpy.item.EnthalpyItems;
-import dev.mekenthalpy.machine.BufferBlocks;
-import dev.mekenthalpy.machine.BufferTile;
 import dev.mekenthalpy.machine.CollectorTile;
 import dev.mekenthalpy.machine.LogisticsDeviceBlocks;
 import dev.mekenthalpy.machine.NullifierTile;
@@ -14,10 +12,13 @@ import java.util.UUID;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.RelativeSide;
+import mekanism.common.content.blocktype.FactoryType;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.registries.MekanismBlocks;
+import mekanism.common.tier.FactoryTier;
 import mekanism.common.tile.TileEntityFluidTank;
 import mekanism.common.tile.component.config.DataType;
+import mekanism.common.tile.factory.TileEntityFactory;
 import mekanism.common.tile.interfaces.IRedstoneControl.RedstoneControl;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -242,20 +243,17 @@ public final class LogisticsDeviceTest {
         terminal.getInventorySlots(null).getFirst().setStack(new ItemStack(Items.EMERALD, 9));
         terminal.stagedFluid().setStack(new FluidStack(Fluids.LAVA, 700));
         configureSide(terminal, TransmissionType.FLUID, Direction.WEST, DataType.INPUT);
-        var itemSource = (BufferTile) place(world, pos.north(2), BufferBlocks.Variant.ITEMS.block());
-        configureSide(itemSource, TransmissionType.ITEM, Direction.SOUTH, DataType.OUTPUT_1);
+        var itemSource = (TileEntityFactory<?>) place(world, pos.north(2), MekanismBlocks.getFactory(FactoryTier.BASIC, FactoryType.CRUSHING).get());
+        configureSide(itemSource, TransmissionType.ITEM, Direction.SOUTH, DataType.OUTPUT);
         itemSource.getConfig().getConfig(TransmissionType.ITEM).setEjecting(true);
-        itemSource.getInventorySlots(null).get(0).setStack(new ItemStack(Items.IRON_INGOT, 13));
-        itemSource.getInventorySlots(null).get(1).setStack(new ItemStack(Items.GOLD_INGOT, 4));
+        var stock = FactorySweepTest.slots(itemSource, DataType.OUTPUT);
+        stock.get(0).setStack(new ItemStack(Items.IRON_INGOT, 13));
+        stock.get(1).setStack(new ItemStack(Items.GOLD_INGOT, 4));
         world.setBlockAndUpdate(pos.north(), MekanismBlocks.BASIC_LOGISTICAL_TRANSPORTER.get().defaultBlockState());
-        var fluidSource = (BufferTile) place(world, pos.west(2), BufferBlocks.Variant.FLUIDS.block());
-        configureSide(fluidSource, TransmissionType.FLUID, Direction.EAST, DataType.OUTPUT_1);
-        fluidSource.getConfig().getConfig(TransmissionType.FLUID).setEjecting(true);
-        fluidSource.tank(0).setStack(new FluidStack(Fluids.WATER, 2_500));
+        var fluidSource = FluidSource.place(world, pos.west(2), Direction.EAST, new FluidStack(Fluids.WATER, 2_500));
         world.setBlockAndUpdate(pos.west(), MekanismBlocks.BASIC_MECHANICAL_PIPE.get().defaultBlockState());
         test.runAfterDelay(96, () -> {
-            test.assertTrue(itemSource.getInventorySlots(null).get(0).isEmpty()
-                            && itemSource.getInventorySlots(null).get(1).getCount() == 4 && fluidSource.tank(0).isEmpty()
+            test.assertTrue(stock.get(0).isEmpty() && stock.get(1).getCount() == 4 && fluidSource.isEmpty()
                             && terminal.getInventorySlots(null).getFirst().getCount() == 9
                             && terminal.stagedFluid().getFluid().is(Fluids.LAVA) && terminal.stagedFluid().getFluidAmount() == 700,
                     "The native lines must dispose of thirteen iron and 2500 mB water, keeping rejected gold and staged emeralds and lava");

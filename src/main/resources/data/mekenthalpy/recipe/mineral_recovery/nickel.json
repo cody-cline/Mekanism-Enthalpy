@@ -8,8 +8,14 @@
     "id": "mekenthalpy:nickel_ingot",
     "count": 1
   },
-  "ticks": 80,
-  "energy_per_tick": 80,
+  "ticks": 160,
+  "energy_per_tick": 50,
+  "mekenthalpy:previous_material_fields": [
+    {
+      "ticks": 80,
+      "energy_per_tick": 80
+    }
+  ],
   "byproduct": {
     "stack": {
       "id": "minecraft:copper_ingot",

@@ -134,7 +134,7 @@ public final class RockMelterTile extends EnthalpyConfigurableTile implements Ma
             outputContainer.transferContainer();
         }
         energyUsed = 0;
-        processWithCooling(this::processWork, () -> energyUsed);
+        processLanes(this::processWork);
         setActive(energyUsed > 0);
         return sendUpdate;
     }
@@ -150,8 +150,10 @@ public final class RockMelterTile extends EnthalpyConfigurableTile implements Ma
         var stats = MachineUpgrades.stats(this);
         boolean enabled = canFunction();
         for (int offset = 0; offset < lineCount(); offset++) {
-            var line = lines.get((firstLine + offset) % lineCount());
-            energyUsed += ProcessingRounds.process(this, rounds -> process(level, line, indexed, stats, enabled, rounds));
+            int index = (firstLine + offset) % lineCount();
+            var line = lines.get(index);
+            var laneStats = stats.forLane(this, index);
+            energyUsed += ProcessingRounds.process(rounds -> process(level, line, indexed, laneStats, enabled, rounds));
         }
         firstLine = (firstLine + 1) % lineCount();
     }
@@ -191,6 +193,7 @@ public final class RockMelterTile extends EnthalpyConfigurableTile implements Ma
             cost = Math.max(floor, warm ? stats.warmEnergyPerTick(nominal) : nominal);
             recovered = warm && cost < Math.max(floor, nominal);
         }
+        rounds.wants(this, cost);
         if (energy.extract(cost, Action.SIMULATE, AutomationType.INTERNAL) != cost) {
             return 0;
         }
@@ -288,6 +291,15 @@ public final class RockMelterTile extends EnthalpyConfigurableTile implements Ma
     @Override
     public int upgradeTailStart() {
         return outputContainerIndex(lineCount());
+    }
+
+    @Override
+    public void changePace(int lane, MachineUpgrades.PaceChange change) {
+        var line = lines.get(lane);
+        line.progress = change.progress(line.progress);
+        int duration = change.duration(line.duration, line.progress);
+        line.cost = change.fee(line.cost, line.duration, duration);
+        line.duration = duration;
     }
 
     public int progressTicks(int line) {

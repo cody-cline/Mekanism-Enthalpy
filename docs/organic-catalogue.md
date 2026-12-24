@@ -1,6 +1,6 @@
 # 1.21.1 有机灌注固定产量目录
 
-对照 Thermal Expansion `11.0.1.29` 发行包中的 66 条植生定义。这份记录覆盖全部 43 条整数单产物路线。20 条抽样路线和 3 条催化定义另有验收记录。 [抽样与催化剂](organic-catalysts.md) · [热力膨胀发行构件](https://www.curseforge.com/minecraft/mc-mods/thermal-expansion/files/5372749)
+对照 Thermal Expansion `11.0.1.29` 发行包中的 66 条植生定义。这份记录覆盖全部 43 条整数单产物路线。19 条抽样路线和 3 条催化定义另有验收记录。 [抽样与催化剂](organic-catalysts.md) · [热力膨胀发行构件](https://www.curseforge.com/minecraft/mc-mods/thermal-expansion/files/5372749)
 
 | 培育对象 | 路线数 | 每批产量 | 耗水 | 耗电 |
 | --- | ---: | ---: | ---: | ---: |

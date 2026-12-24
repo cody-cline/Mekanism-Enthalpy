@@ -11,7 +11,7 @@ public record SolidRecipeLink<T>(T target, SolidProcessingRecipe products) {
     @Nullable
     public static <T> SolidRecipeLink<T> find(List<T> recipes, T source, Function<T, SolidProcessingRecipe> value) {
         var first = value.apply(source);
-        if (!first.kind().hasExtraOutput() || first.resumeOnly() || first.itemYields().isPresent()
+        if (!first.kind().hasSecondary() || first.resumeOnly() || first.itemYields().isPresent()
                 || first.primary().isEmpty() || first.primary().getCount() != 1) return null;
         for (var target : recipes) {
             var second = value.apply(target);

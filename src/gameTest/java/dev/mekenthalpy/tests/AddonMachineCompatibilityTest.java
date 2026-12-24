@@ -63,9 +63,9 @@ public final class AddonMachineCompatibilityTest {
         test.assertTrue(MekanismMachineSupport.supports(tile) && !MekanismMachineSupport.isFactory(tile)
                         && energy instanceof AugmentableEnergyBuffer,
                 "Arbitrary registration IDs must still have compatible single-machine energy and components");
-        install(test, tile, -1, EnthalpyItems.ANTIMATTER_INTEGRAL_COMPONENT.toStack());
+        install(test, tile, -1, EnthalpyItems.ABYSSAL_INTEGRAL_COMPONENT.toStack());
         test.assertTrue(energy.getMaxEnergy() == nativeCapacity * 6, "Integral storage must be applied");
-        install(test, tile, 0, EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT.toStack());
+        install(test, tile, 0, EnthalpyItems.ENERGY_COIL_AUGMENT.toStack());
         var speed = EnthalpyItems.MACHINE_SPEED_AUGMENT.toStack();
         if (tile instanceof TileEntityProgressMachine<?> timed) {
             install(test, tile, 1, speed);
@@ -124,8 +124,8 @@ public final class AddonMachineCompatibilityTest {
                             && fluids.getLast().getFluidAmount() == 75, "The custom fluid recipe must conserve the requested input and output volumes");
         }
         var restored = readBack(test, tile);
-        test.assertTrue(MachineUpgrades.component(restored).is(EnthalpyItems.ANTIMATTER_INTEGRAL_COMPONENT.get())
-                        && MachineUpgrades.augment(restored, 0).is(EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT.get())
+        test.assertTrue(MachineUpgrades.component(restored).is(EnthalpyItems.ABYSSAL_INTEGRAL_COMPONENT.get())
+                        && MachineUpgrades.augment(restored, 0).is(EnthalpyItems.ENERGY_COIL_AUGMENT.get())
                         && MekanismMachineSupport.energy(restored).getEnergy() == 101, "Every shape must read back its parts and remaining energy");
         LogUtils.getLogger().info("MKE_CUSTOM_MACHINE_OK {} ticks={} energy={} chemical={} fluid={}", fixture.id(), ticks, charged,
                 fixture.chemicalInput() || fixture.chemicalOutput(), fixture.fluid());
@@ -145,16 +145,16 @@ public final class AddonMachineCompatibilityTest {
         billing.setAccessible(true);
         long plain = (long) billing.invoke(machine, (Object) null);
         install(test, machine, -1, EnthalpyItems.REINFORCED_INTEGRAL_COMPONENT.toStack());
-        install(test, machine, 0, EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT.toStack());
         long adjusted = (long) billing.invoke(machine, (Object) null);
-        test.assertTrue(plain > 0 && adjusted == Math.ceilDiv(plain * 4, 5), "Magic's own recipe billing must apply efficiency exactly once");
+        test.assertTrue(plain > 0 && adjusted == MachineUpgrades.stats(machine).energyPerTick(plain),
+                "Magic's own recipe billing must apply the installed parts exactly once");
 
         var factory = place(test, "mekanism_magic:basic_universal_conversion_factory");
         var energy = MekanismMachineSupport.energy(factory);
         long plainCapacity = energy.getMaxEnergy();
         test.assertTrue(MekanismMachineSupport.isFactory(factory) && energy instanceof AugmentableEnergyBuffer,
                 "The real Magic workbench factory must expose factory capacity");
-        install(test, factory, -1, EnthalpyItems.ANTIMATTER_INTEGRAL_COMPONENT.toStack());
+        install(test, factory, -1, EnthalpyItems.ABYSSAL_INTEGRAL_COMPONENT.toStack());
         install(test, factory, 0, EnthalpyItems.FACTORY_ENERGY_CAPACITY_AUGMENT.toStack());
         long expanded = energy.getMaxEnergy();
         energy.setEnergy(expanded - 1);

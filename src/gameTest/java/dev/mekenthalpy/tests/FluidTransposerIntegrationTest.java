@@ -5,8 +5,6 @@ import com.mojang.serialization.JsonOps;
 import dev.mekenthalpy.fluid.EnthalpyFluids;
 import dev.mekenthalpy.fluid.ExperienceFluid;
 import dev.mekenthalpy.item.EnthalpyItems;
-import dev.mekenthalpy.item.portable.FlorbItem;
-import dev.mekenthalpy.item.portable.PortableEquipment;
 import dev.mekenthalpy.machine.FluidTransposerBlocks;
 import dev.mekenthalpy.machine.FluidTransposerBlocks.Variant;
 import dev.mekenthalpy.machine.FluidTransposerTile;
@@ -68,12 +66,12 @@ public final class FluidTransposerIntegrationTest {
     private static final BlockPos MACHINE = new BlockPos(0, 1, 0);
 
     @GameTest(template = "phase2", timeoutTicks = 180)
-    public static void nativePipeFeedsBucketsAndFlorbsWithoutCrossingFactoryTanks(GameTestHelper test) {
+    public static void nativePipeFeedsBucketsWithoutCrossingFactoryTanks(GameTestHelper test) {
         test.setBlock(MACHINE, Variant.BASIC.block());
         FluidTransposerTile tile = test.getBlockEntity(MACHINE);
         installMetering(test, tile);
         putFactoryInput(test, tile, 0, new ItemStack(Items.BUCKET, 16));
-        putFactoryInput(test, tile, 1, PortableEquipment.FLORB.toStack());
+        putFactoryInput(test, tile, 1, new ItemStack(Items.BUCKET));
         lineSlot(tile, 1, 1).setStack(new ItemStack(Items.STONE, 64));
         var rear = RelativeSide.BACK.getDirection(tile.getDirection());
         var pipePos = tile.getBlockPos().relative(rear);
@@ -95,10 +93,9 @@ public final class FluidTransposerIntegrationTest {
                     "The pipe must deliver two complete doses, and only the unblocked line may pay for one bucket");
             lineSlot(tile, 1, 1).setStack(ItemStack.EMPTY);
             test.runAfterDelay(45, () -> {
-                var florb = lineSlot(tile, 1, 1).getStack();
-                test.assertTrue(florb.is(PortableEquipment.FLORB.get()) && isFluid(FlorbItem.contents(florb), Fluids.WATER, 1_000)
+                test.assertTrue(lineSlot(tile, 1, 1).getStack().is(Items.WATER_BUCKET)
                                 && tile.inputTank(1).isEmpty() && lineSlot(tile, 1, 0).isEmpty() && tile.energy().getEnergy() == 0,
-                        "The unblocked florb must take exactly its own full dose without consuming another empty bucket");
+                        "The unblocked line must take exactly its own full dose without consuming another empty bucket");
                 test.succeed();
             });
         });
@@ -115,9 +112,9 @@ public final class FluidTransposerIntegrationTest {
                                 .acceptsInputFluid(new FluidStack(ExperienceFluid.SOURCE.get(), 1_000))),
                 "Generated IDs must be unique and a fluid without a supported container must not acquire a default route");
         putInput(test, tile, new ItemStack(Items.BUCKET));
-        var dose = new FluidStack(EnthalpyFluids.RESIN.get(), 1_000);
+        var dose = new FluidStack(EnthalpyFluids.HONEY.get(), 1_000);
         var inlet = port(test, tile, RelativeSide.BACK);
-        test.assertTrue(inlet.fill(dose.copyWithAmount(999), FluidAction.EXECUTE) == 999, "Accept a partial resin dose");
+        test.assertTrue(inlet.fill(dose.copyWithAmount(999), FluidAction.EXECUTE) == 999, "Accept a partial honey dose");
         power(test, tile, 1_000);
         test.runAfterDelay(6, () -> {
             test.assertTrue(tile.energy().getEnergy() == 1_000 && tile.progressTicks() == 0
@@ -135,11 +132,11 @@ public final class FluidTransposerIntegrationTest {
                     test.assertTrue(restored.progressTicks(0) == paid && restored.energy().getEnergy() == 1_000 - 25L * paid
                                     && FluidStack.matches(restored.inputTank(0).getFluid(), dose)
                                     && restored.saveWithoutMetadata(registry).getList("mekenthalpy_fluid_transposing_lines", Tag.TAG_COMPOUND)
-                                            .getCompound(0).getString("recipe").endsWith("/bucket/mekenthalpy/resin"),
+                                            .getCompound(0).getString("recipe").endsWith("/bucket/mekenthalpy/honey"),
                             "Paid work and its registry-based ID must survive a real installer and region read");
                     test.getLevel().setBlockEntity(restored);
                     test.runAfterDelay(45, () -> {
-                        takeOutput(test, restored, EnthalpyFluids.RESIN.getBucket().asStack());
+                        takeOutput(test, restored, EnthalpyFluids.HONEY.getBucket().asStack());
                         test.assertTrue(restored.energy().getEnergy() == 0 && restored.inputTank(0).isEmpty()
                                         && lineSlot(restored, 0, 0).isEmpty() && restored.outputTank(0).isEmpty(),
                                 "The restored batch must settle once with only the unpaid power");
@@ -169,11 +166,9 @@ public final class FluidTransposerIntegrationTest {
                 && holder.value().input().test(new ItemStack(Items.BUCKET))).toList();
         test.assertTrue(waterBucket.size() == 1 && waterBucket.getFirst().id().equals(id)
                         && !waterBucket.getFirst().value().fluidInput().orElseThrow().test(water)
-                        && recipes.stream().anyMatch(holder -> holder.value().acceptsInputFluid(water)
-                                && holder.value().input().test(PortableEquipment.FLORB.toStack()))
                         && recipes.stream().anyMatch(holder -> holder.value().acceptsInputFluid(lava)
                                 && holder.value().input().test(new ItemStack(Items.BUCKET))),
-                "A pack can replace the default dose, with other registered fluids and containers still available");
+                "A pack can replace the default dose, with other registered fluids still available");
         test.succeed();
     }
 

@@ -5,14 +5,13 @@ import dev.mekenthalpy.integration.mekanism.AugmentableChemicalTank;
 import dev.mekenthalpy.integration.mekanism.AugmentableMachineEnergy;
 import dev.mekenthalpy.item.EnthalpyItems;
 import dev.mekenthalpy.integration.mekanism.ForeignFactoryTiming;
+import dev.mekenthalpy.integration.mekanism.LaneStats;
 import dev.mekenthalpy.integration.mekanism.MekanismMachineSupport;
-import dev.mekenthalpy.machine.FractionatorBlocks;
-import dev.mekenthalpy.machine.FractionatorTile;
+import dev.mekenthalpy.machine.FluidTransposerBlocks;
+import dev.mekenthalpy.machine.FluidTransposerTile;
 import dev.mekenthalpy.machine.SolidProcessorBlocks;
 import dev.mekenthalpy.machine.SolidProcessorTile;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.List;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
@@ -24,7 +23,6 @@ import mekanism.common.inventory.slot.InputInventorySlot;
 import mekanism.common.inventory.slot.OutputInventorySlot;
 import mekanism.common.item.interfaces.IUpgradeItem;
 import mekanism.common.registries.MekanismBlocks;
-import mekanism.common.registries.MekanismFluids;
 import mekanism.common.registries.MekanismChemicals;
 import mekanism.common.registries.MekanismItems;
 import mekanism.common.tier.FactoryTier;
@@ -64,16 +62,12 @@ public final class ProcessingThroughputTest {
     @GameTest(template = "phase2", batch = "linkedThroughput")
     public static void linkedStacksPayTheSameAsTwoIndependentStages(GameTestHelper test) {
         checkLinkedStack(test, SolidProcessorBlocks.Variant.CENTRIFUGE, new ItemStack(Items.MUDDY_MANGROVE_ROOTS),
-                new ItemStack(Items.MUD), new ItemStack(Items.DIRT), 125);
-        checkLinkedStack(test, SolidProcessorBlocks.Variant.PYROLYZER,
-                new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("mekenthalpy:oil_sand"))),
-                new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("mekenthalpy:bitumen"))),
-                new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("mekenthalpy:coal_coke"))), 75);
+                new ItemStack(Items.MUD), new ItemStack(Items.DIRT), 125, 2);
         test.succeed();
     }
 
     private static void checkLinkedStack(GameTestHelper test, SolidProcessorBlocks.Variant machine, ItemStack raw,
-            ItemStack intermediate, ItemStack product, int liquid) {
+            ItemStack intermediate, ItemStack product, int liquid, int pairsPerTick) {
         var pos = new BlockPos(1, 1, 1);
         long separate = 0;
         for (int step = 0; step < 3; step++) {
@@ -82,7 +76,7 @@ public final class ProcessingThroughputTest {
             SolidProcessorTile tile = test.getBlockEntity(pos);
             upgrade(test, tile, 8);
             installComponent(test, tile);
-            for (int i = 0; i < 4; i++) installAmplifier(test, tile, i);
+            for (int i = 0; i < MachineUpgrades.SPEED_SOCKETS; i++) installAmplifier(test, tile, i);
             var slots = tile.getInventorySlots(null);
             long start = tile.energy().getMaxEnergy();
             tile.energy().setEnergy(start);
@@ -98,18 +92,20 @@ public final class ProcessingThroughputTest {
                     == MachineUpgrades.InstallResult.INSTALLED, "Install the cycle in the fifth socket");
             slots.getFirst().setStack(raw.copyWithCount(64));
             tick(test, tile);
-            int batches = 64 - slots.getFirst().getCount();
-            test.assertTrue(batches > 1 && slots.get(1).getCount() == batches, "Cycle multiple pairs per tick");
+            test.assertTrue(slots.getFirst().getCount() == 64 - pairsPerTick && slots.get(1).getCount() == pairsPerTick,
+                    "At x120 the first tick must finish " + pairsPerTick + " pairs");
+            long paid = start - tile.energy().getEnergy();
             int ticks = 1;
             while (!slots.getFirst().isEmpty() && ticks < 64) {
+                tile.energy().setEnergy(start);
                 tick(test, tile);
+                paid += start - tile.energy().getEnergy();
                 ticks++;
             }
-            long paid = start - tile.energy().getEnergy();
             test.assertTrue(slots.getFirst().isEmpty() && ItemStack.matches(slots.get(1).getStack(), product.copyWithCount(64))
                     && tile.liquid().getFluidAmount() == liquid * 64 && separate > 0 && paid == separate * 64,
                     "A full stack must match 64 single pairs on " + machine + ", cost " + paid + " vs " + separate * 64);
-            LogUtils.getLogger().info("MKE_LINKED_STACK_OK {} batches={} ticks={} paid={} separate={}", machine, batches, ticks, paid, separate);
+            LogUtils.getLogger().info("MKE_LINKED_STACK_OK {} pairs={} ticks={} paid={} separate={}", machine, pairsPerTick, ticks, paid, separate);
         }
     }
 
@@ -122,104 +118,49 @@ public final class ProcessingThroughputTest {
         TileEntityEnergizedSmelter single = test.getBlockEntity(pos);
         TileEntityFactory<?> factory = test.getBlockEntity(factoryPos);
 
-        int[] ticks = {2, 1, 1, 1};
-        int[] ops = {1, 1, 2, 3};
+        // The dragonsteel component gives x5 and each amplifier adds that again: x10, x15 and x20. Fractions of a tick can round either way.
+        double[] ticks = {20, 200 / 15.0, 10};
         for (var tile : List.of(single, factory)) {
             upgrade(test, tile, 8);
-            installComponent(test, tile);
-            for (int i = 0; i < 4; i++) {
-                installAmplifier(test, tile, i);
-                int duration = tile == single ? single.getTicksRequired() : factory.getTicksRequired();
-                int operations = tile == single ? single.getOperationsPerTick() : factory.getOperationsPerTick();
-                test.assertTrue(duration == ticks[i] && operations == ops[i],
-                        "Expected " + ticks[i] + " ticks and " + ops[i] + " batches for " + (i + 1) + " amplifier(s)");
+            test.assertTrue(MachineUpgrades.installComponent(tile, EnthalpyItems.DRAGONSTEEL_INTEGRAL_COMPONENT.toStack(MachineUpgrades.lanes(tile)))
+                    == MachineUpgrades.InstallResult.INSTALLED, "Expected a working dragonsteel integral");
+            for (int i = 0; i < ticks.length; i++) {
+                AddonPowerTest.amplify(test, tile, i, EnthalpyItems.MACHINE_SPEED_AUGMENT.toStack(MachineUpgrades.lanes(tile)));
+                int duration = tile == single ? single.getTicksRequired() : LaneStats.of(tile).ticks(0);
+                test.assertTrue(Math.abs(duration - ticks[i]) < 1, "Expected " + ticks[i] + " ticks for " + (i + 1) + " amplifier(s), got " + duration);
             }
         }
 
         long fee = single.getEnergyContainer().getEnergyPerTick();
+        test.assertTrue(fee == 2_662, "One smelt at x20 must cost 26.62 times its 1,000 J, got " + fee + " J per tick");
         boolean stackProcessor = ModList.get().isLoaded("mekanismstackprocessor");
-        int singleBatches = stackProcessor ? 12 : 3;
+        int singleBatches = stackProcessor ? 4 : 1;
         var singleInput = slots(single, InputInventorySlot.class).getFirst();
         var singleOutput = slots(single, OutputInventorySlot.class).getFirst();
         singleInput.setStack(new ItemStack(Items.RAW_IRON, 20));
-        single.getEnergyContainer().setEnergy(20 * fee);
-        tick(test, single);
+        single.getEnergyContainer().setEnergy(20 * 10 * fee);
+        for (int i = 0; i < 10; i++) tick(test, single);
         test.assertTrue(singleInput.getCount() == 20 - singleBatches && singleOutput.getCount() == singleBatches
-                        && single.getEnergyContainer().getEnergy() == (20 - singleBatches) * fee,
-                "A single server tick must consume and produce each paid batch. Output=" + singleOutput.getCount()
+                        && single.getEnergyContainer().getEnergy() == (20 - singleBatches) * 10 * fee,
+                "Ten ticks must consume and produce each paid batch. Output=" + singleOutput.getCount()
                         + ", input=" + singleInput.getCount() + ", remaining energy=" + single.getEnergyContainer().getEnergy());
 
         var inputs = slots(factory, InputInventorySlot.class);
         var outputs = slots(factory, OutputInventorySlot.class);
         inputs.forEach(input -> input.setStack(new ItemStack(Items.RAW_IRON, 40)));
         int outputLimit = outputs.getFirst().getLimit(new ItemStack(Items.IRON_INGOT));
-        outputs.get(0).setStack(new ItemStack(Items.IRON_INGOT, outputLimit - 2));
+        outputs.get(0).setStack(new ItemStack(Items.IRON_INGOT, outputLimit - 1));
         outputs.get(1).setStack(new ItemStack(Items.IRON_INGOT, outputLimit));
-        int openLaneBatches = stackProcessor ? 24 : 3;
-        long factoryFee = factory.getEnergyContainer().getEnergyPerTick();
-        factory.getEnergyContainer().setEnergy(40 * factoryFee);
-        tick(test, factory);
-        test.assertTrue(outputs.get(0).getCount() == outputLimit && inputs.get(0).getCount() == 38
+        int openLaneBatches = stackProcessor ? 16 : 2;
+        long factoryFee = LaneStats.recipeEnergy(factory, 0);
+        factory.getEnergyContainer().setEnergy(40 * 10 * factoryFee);
+        for (int i = 0; i < 20; i++) tick(test, factory);
+        test.assertTrue(outputs.get(0).getCount() == outputLimit && inputs.get(0).getCount() == 39
                         && outputs.get(1).getCount() == outputLimit && inputs.get(1).getCount() == 40
                         && outputs.get(2).getCount() == openLaneBatches && inputs.get(2).getCount() == 40 - openLaneBatches
-                        && factory.getEnergyContainer().getEnergy() == (40 - 2 - openLaneBatches) * factoryFee,
+                        && factory.getEnergyContainer().getEnergy() == (40 - 1 - openLaneBatches) * 10 * factoryFee,
                 "Partial and full lanes must conserve their inputs and fees while another lane continues");
-        LogUtils.getLogger().info("MKE_BATCH_NATIVE_OK single {} batches at {} J/batch; factory 2+0+{}", singleBatches, fee, openLaneBatches);
-        test.succeed();
-    }
-
-    @GameTest(template = "phase2", batch = "multiBatchProcessing")
-    public static void nativeSpeedAddonCanPushBeyondEightWithoutDiscardingItsExistingThroughput(GameTestHelper test) {
-        var mods = ModList.get();
-        String addon = mods.isLoaded("mekanismtweaks") ? "Tweaks" : mods.isLoaded("mekanism_unleashed") ? "Unleashed" : "";
-        if (addon.isEmpty()) {
-            test.succeed();
-            return;
-        }
-        var pos = new BlockPos(0, 1, 0);
-        test.setBlock(pos, MekanismBlocks.ENERGIZED_SMELTER.get());
-        TileEntityEnergizedSmelter tile = test.getBlockEntity(pos);
-        upgrade(test, tile, 16);
-        long nativeFee = tile.getEnergyContainer().getEnergyPerTick();
-        int nativeDuration = tile.getTicksRequired();
-        test.assertTrue(nativeDuration == 2, "The addon must supply the sixteen-upgrade timing");
-        installComponent(test, tile);
-        for (int slot = 0; slot < 4; slot++) {
-            installAmplifier(test, tile, slot);
-        }
-        long fee = BigDecimal.valueOf(nativeFee * nativeDuration).multiply(new BigDecimal("1.4641"))
-                .setScale(0, RoundingMode.UP).longValueExact();
-        test.assertTrue(tile.getTicksRequired() == 1 && tile.getOperationsPerTick() == 39
-                        && tile.getEnergyContainer().getEnergyPerTick() == fee,
-                "The combined sixteen-upgrade throughput must reach 39 and charge one batch budget per output");
-        var input = slots(tile, InputInventorySlot.class).getFirst();
-        var output = slots(tile, OutputInventorySlot.class).getFirst();
-        input.setStack(new ItemStack(Items.RAW_IRON, 64));
-        tile.getEnergyContainer().setEnergy(52 * fee);
-        tick(test, tile);
-        test.assertTrue(input.getCount() == 25 && output.getCount() == 39 && tile.getEnergyContainer().getEnergy() == 13 * fee,
-                "The real addon and Enthalpy must settle 39 paid batches in the same server tick");
-        upgrade(test, tile, 8);
-        long cappedFee = tile.getEnergyContainer().getEnergyPerTick();
-        test.assertTrue(tile.getOperationsPerTick() == 393, "The native cache must receive all 393 potential operations at 24 speed upgrades");
-        int available = Math.min(128, Math.min(input.getLimit(new ItemStack(Items.RAW_IRON)), output.getLimit(new ItemStack(Items.IRON_INGOT))));
-        if (mods.isLoaded("bigstacks")) {
-            test.assertTrue(available == 128, "Both standard MEK recipe slots must honor the configured 128-item maximum. Actual=" + available);
-        }
-        input.setStack(new ItemStack(Items.RAW_IRON, available));
-        output.setStack(ItemStack.EMPTY);
-        tile.getEnergyContainer().setEnergy((available + 1L) * cappedFee);
-        tick(test, tile);
-        test.assertTrue(input.isEmpty() && output.getCount() == available && tile.getEnergyContainer().getEnergy() == cappedFee,
-                "Every batch that fits the actual slot limit must be paid, without a sixty-four batch cap");
-        if (addon.equals("Tweaks")) {
-            upgrade(test, tile, 16);
-            int nativeOperations = MekanismUtils.getOperationsPerTick(tile, 200, 1);
-            test.assertTrue(nativeOperations > 64 && tile.getOperationsPerTick() > nativeOperations,
-                    "Enthalpy must still accelerate a native addon rate already above 64 batches");
-        }
-        LogUtils.getLogger().info("MKE_BATCH_ADDON_OK {}: 16 speed upgrades yielded 39 batches at {} J each; 24 offered 393 and settled {} at {} J each",
-                addon, fee, available, cappedFee);
+        LogUtils.getLogger().info("MKE_BATCH_NATIVE_OK single {} batches at {} J/t; factory 1+0+{}", singleBatches, fee, openLaneBatches);
         test.succeed();
     }
 
@@ -246,7 +187,7 @@ public final class ProcessingThroughputTest {
         test.assertTrue(tile.getComponent().addUpgrades(type, 3) == 3 && MekanismUtils.getTicksD(tile, 200) < nativeTiming,
                 "The addon must install its own upgrade and shorten the actual theoretical processing time");
         installComponent(test, tile);
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < MachineUpgrades.SPEED_SOCKETS; i++) {
             installAmplifier(test, tile, i);
         }
         int operations = tile.getOperationsPerTick();
@@ -265,33 +206,38 @@ public final class ProcessingThroughputTest {
     }
 
     @GameTest(template = "phase2", batch = "multiBatchProcessing")
-    public static void fractionationBatchesConserveBothFluidsAndStopAtFullOutput(GameTestHelper test) {
+    public static void transposingBatchesConserveFluidAndStopAtFullOutput(GameTestHelper test) {
         var pos = new BlockPos(0, 1, 0);
-        test.setBlock(pos, FractionatorBlocks.Variant.BASIC.block());
-        FractionatorTile tile = test.getBlockEntity(pos);
+        test.setBlock(pos, FluidTransposerBlocks.Variant.BASIC.block());
+        FluidTransposerTile tile = test.getBlockEntity(pos);
+        tile.setSorting(false);
         upgrade(test, tile, 8);
         installComponent(test, tile);
-        for (int slot = 0; slot < 4; slot++) {
+        for (int slot = 0; slot < MachineUpgrades.SPEED_SOCKETS; slot++) {
             installAmplifier(test, tile, slot);
         }
         var stats = MachineUpgrades.stats(tile);
         int rounds = stats.processingOperations(tile, 80);
-        long fee = stats.processingEnergyPerTick(tile, 80, MekanismUtils.getEnergyPerTick(tile, 40));
-        test.assertTrue(rounds == 9 && fee == 4686, "The brine recipe must have nine paid batches and the expected rate");
-        int capacity = tile.fluidPort(1).getCapacity();
-        tile.fluidPort(1).setStack(new FluidStack(Fluids.WATER, capacity - 750));
-        tile.fluidPort(0).setStack(MekanismFluids.BRINE.asStack(14_000));
+        long fee = stats.processingEnergyPerTick(tile, 80, MekanismUtils.getEnergyPerTick(tile, 30));
+        test.assertTrue((rounds == 1 || rounds == 2) && fee == 3 * 80 * 405, "Each lane must finish 1.5 sponge batches per tick on average at 405 times its cost");
+        var sponges = tile.getInventorySlots(null).get(0);
+        var dried = tile.getInventorySlots(null).get(1);
+        int capacity = tile.outputTank(0).getCapacity();
+        tile.outputTank(0).setStack(new FluidStack(Fluids.WATER, capacity - 1_000));
+        sponges.setStack(new ItemStack(Items.WET_SPONGE, 14));
         tile.energy().setEnergy(12 * fee);
         tick(test, tile);
-        test.assertTrue(tile.fluidPort(0).getFluidAmount() == 13_000 && tile.fluidPort(1).getFluidAmount() == capacity
-                        && tile.fluidPort(2).getFluidAmount() == 250 && tile.energy().getEnergy() == 11 * fee,
-                "Only the single batch that fits the shared light output may pay or consume input");
-        tile.fluidPort(1).extract(6_750, Action.EXECUTE, AutomationType.INTERNAL);
+        test.assertTrue(sponges.getCount() == 13 && tile.outputTank(0).getFluidAmount() == capacity
+                        && dried.getCount() == 1 && tile.energy().getEnergy() == 11 * fee,
+                "Only the single batch that fits the output tank may pay or consume input");
         tick(test, tile);
-        test.assertTrue(tile.fluidPort(0).getFluidAmount() == 4_000 && tile.fluidPort(1).getFluidAmount() == capacity
-                        && tile.fluidPort(2).getFluidAmount() == 2_500 && tile.energy().getEnergy() == 2 * fee,
-                "Releasing space must resume exactly nine further batches in the shared outlet");
-        LogUtils.getLogger().info("MKE_BATCH_FRACTIONATOR_OK 1+9 paid batches at {} J each across two ticks", fee);
+        test.assertTrue(sponges.getCount() == 13 && tile.energy().getEnergy() == 11 * fee, "A full outlet must not charge anything");
+        tile.outputTank(0).extract(9_000, Action.EXECUTE, AutomationType.INTERNAL);
+        for (int i = 0; i < 10; i++) tick(test, tile);
+        test.assertTrue(sponges.getCount() == 4 && tile.outputTank(0).getFluidAmount() == capacity
+                        && dried.getCount() == 10 && tile.energy().getEnergy() == 2 * fee,
+                "Releasing space must resume exactly nine further batches");
+        LogUtils.getLogger().info("MKE_BATCH_TRANSPOSER_OK 1+9 paid batches at {} J each", fee);
         test.succeed();
     }
 
@@ -331,13 +277,12 @@ public final class ProcessingThroughputTest {
         long nativeCapacity = energy.getMaxEnergy();
         long nativeFee = energy.getEnergyPerTick();
         installComponent(test, factory);
-        test.assertTrue(MachineUpgrades.installAugment(factory, 0, EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT.toStack())
-                        == MachineUpgrades.InstallResult.INSTALLED
-                        && MachineUpgrades.installAugment(factory, 1, EnthalpyItems.FACTORY_ENERGY_CAPACITY_AUGMENT.toStack())
-                        == MachineUpgrades.InstallResult.INSTALLED && energy.getMaxEnergy() == nativeCapacity * 9,
-                "The chemical factory must accept efficiency and factory energy capacity");
+        test.assertTrue(MachineUpgrades.installAugment(factory, 0, EnthalpyItems.FACTORY_ENERGY_CAPACITY_AUGMENT.toStack())
+                        == MachineUpgrades.InstallResult.INSTALLED && energy.getMaxEnergy() == nativeCapacity * 18,
+                "The chemical factory must accept factory energy capacity");
+        upgrade(test, factory, 8);
         long discounted = energy.getEnergyPerTick();
-        test.assertTrue(discounted > 0 && discounted < nativeFee, "Efficiency must affect the real addon energy container");
+        test.assertTrue(discounted > 0 && discounted < nativeFee, "Energy upgrades must affect the real addon energy container");
 
         var slotInfo = (InventorySlotInfo) ((ISideConfiguration) factory).getConfig().getConfig(TransmissionType.ITEM).getSlotInfo(DataType.INPUT);
         var input = slotInfo.getSlots().getFirst();
@@ -400,7 +345,7 @@ public final class ProcessingThroughputTest {
             }
             var mill = checkAddonSingle(test, "mekmm:cnc_rolling_mill");
             upgrade(test, mill, 8);
-            for (int slot = 1; slot < 4; slot++) {
+            for (int slot = 1; slot < MachineUpgrades.SPEED_SOCKETS; slot++) {
                 installAmplifier(test, mill, slot);
             }
             var input = slots(mill, InputInventorySlot.class).getFirst();
@@ -408,12 +353,12 @@ public final class ProcessingThroughputTest {
             input.setStack(new ItemStack(Items.GOLD_INGOT, 10));
             var energy = (MachineEnergyContainer<?>) MekanismMachineSupport.energy(mill);
             long fee = energy.getEnergyPerTick();
-            int batches = mill.getOperationsPerTick();
-            energy.setEnergy((batches + 1L) * fee);
-            tick(test, mill);
-            test.assertTrue(batches == 3 && output.getStack().is(Items.GOLD_NUGGET) && output.getCount() == batches
-                            && input.getCount() == 10 - batches && energy.getEnergy() == fee,
-                    "The rolling mill must settle exactly the addon recipe batches and fees");
+            int ticks = mill.getTicksRequired();
+            energy.setEnergy(2 * ticks * fee);
+            for (int i = 0; i < ticks; i++) tick(test, mill);
+            test.assertTrue(output.getStack().is(Items.GOLD_NUGGET) && output.getCount() == 1
+                            && input.getCount() == 9 && energy.getEnergy() == ticks * fee,
+                    "The rolling mill must settle exactly one addon recipe batch and its fees");
         }
         test.succeed();
     }
@@ -487,7 +432,7 @@ public final class ProcessingThroughputTest {
         test.assertTrue(target != source && blockId.getNamespace().equals(targetNamespace) && factoryInputs(target).size() > 9
                         && factoryInputs(target).getFirst().getCount() == 12 && saved.getIntArray("progress")[0] == progress
                         && MekanismMachineSupport.energy(target).getEnergy() == stored
-                        && MachineUpgrades.component(target).is(EnthalpyItems.ANTIMATTER_INTEGRAL_COMPONENT.get()),
+                        && MachineUpgrades.component(target).is(EnthalpyItems.STELLAR_INTEGRAL_COMPONENT.get()),
                 "The real installer must preserve the paid progress, ingredients, integral and exact energy: " + blockId
                         + " lanes=" + factoryInputs(target).size() + " ingredients=" + factoryInputs(target).getFirst().getCount()
                         + " progress=" + saved.getIntArray("progress")[0] + "/" + progress
@@ -499,7 +444,7 @@ public final class ProcessingThroughputTest {
                             && MachineUpgrades.augment(target, 0).is(EnthalpyItems.CHEMICAL_CAPACITY_AUGMENT.get()),
                     "Extras must retain the extra chemical capacity, augment, and stored chemical");
         } else {
-            test.assertTrue(MachineUpgrades.augment(target, 0).is(EnthalpyItems.MACHINE_SPEED_AUGMENT.get()), "Evolved must retain the amplifier");
+            test.assertTrue(MachineUpgrades.speedAmplifier(target, 0).is(EnthalpyItems.STELLAR_FLUX_LINKAGE_AMPLIFIER.get()), "Evolved must retain the amplifier");
         }
         LogUtils.getLogger().info("MKE_ADDON_TIER_OK {} target={} progress={} energy={} chemical={}", installerId, blockId, progress, stored, chemical);
     }
@@ -520,7 +465,7 @@ public final class ProcessingThroughputTest {
             test.assertTrue(tile.getComponent().addUpgrades(upgrade, 2) == 2, "The Extras stack upgrade must retain its own four-batch effect");
         }
         installComponent(test, tile);
-        for (int slot = 0; slot < 4; slot++) {
+        for (int slot = 0; slot < MachineUpgrades.SPEED_SOCKETS; slot++) {
             installAmplifier(test, tile, slot);
         }
         var slots = factoryInputs(tile);
@@ -528,30 +473,31 @@ public final class ProcessingThroughputTest {
         test.assertTrue(slots.size() > 3 && slots.size() == outputs.size(), "Expected the real external factory's independent inputs and outputs");
         int baseTicks = MekanismMachineSupport.nativeProcessingBaseTicks(tile);
         int expected = MachineUpgrades.stats(tile).processingOperations(MekanismUtils.getTicksD(tile, baseTicks), nativeBatches, nativeBatches);
-        test.assertTrue(expected > 1 && expected < 64, "Expected multiple one-tick recipe operations for " + id);
+        int duration = MachineUpgrades.stats(tile).processingTicks(MekanismUtils.getTicks(tile, baseTicks));
         slots.getFirst().setStack(new ItemStack(inputItem, 64));
         slots.getLast().setStack(new ItemStack(inputItem, 64));
         int outputLimit = outputs.getFirst().getLimit(new ItemStack(outputItem));
         outputs.getFirst().setStack(new ItemStack(outputItem, outputLimit));
         var energy = (MachineEnergyContainer<?>) MekanismMachineSupport.energy(tile);
         long fee = energy.getEnergyPerTick();
-        energy.setEnergy((expected + 1L) * fee);
-        test.assertTrue(energy.getEnergy() == (expected + 1L) * fee, "The external buffer must accept the measured batch budget");
+        long budget = (expected + 1L) * duration * fee;
+        energy.setEnergy(budget);
+        test.assertTrue(energy.getEnergy() == budget, "The external buffer must accept the measured batch budget");
         var saved = tile.saveWithFullMetadata(level.registryAccess());
         var restored = (TileEntityMekanism) BlockEntity.loadStatic(tile.getBlockPos(), tile.getBlockState(), saved, level.registryAccess());
         level.setBlockEntity(restored);
-        test.assertTrue(MachineUpgrades.augment(restored, 3).is(EnthalpyItems.MACHINE_SPEED_AUGMENT.get()),
+        test.assertTrue(MachineUpgrades.speedAmplifier(restored, 3).is(EnthalpyItems.STELLAR_FLUX_LINKAGE_AMPLIFIER.get()),
                 "The external factory must read back all four installed parts");
         var restoredEnergy = (MachineEnergyContainer<?>) MekanismMachineSupport.energy(restored);
         long storedBeforeTick = restoredEnergy.getEnergy();
         int restoredOperations = restored instanceof ForeignFactoryTiming foreign ? foreign.mekenthalpy$operationsPerTick()
                 : ((TileEntityFactory<?>) restored).getOperationsPerTick();
-        tick(test, restored);
+        for (int i = 0; i < duration; i++) tick(test, restored);
         var restoredInputs = factoryInputs(restored);
         var restoredOutputs = factoryOutputs(restored);
         test.assertTrue(restoredOutputs.getFirst().getCount() == outputLimit && restoredInputs.getFirst().getCount() == 64
                         && restoredOutputs.getLast().getCount() == expected && restoredInputs.getLast().getCount() == 64 - expected
-                        && MekanismMachineSupport.energy(restored).getEnergy() == fee,
+                        && MekanismMachineSupport.energy(restored).getEnergy() == duration * fee,
                 "External paid output mismatch for " + id + " actual=" + restoredOutputs.getLast().getCount() + " expected=" + expected
                         + ", restored rate=" + restoredOperations + ", input left=" + restoredInputs.getLast().getCount()
                         + ", stored before=" + storedBeforeTick + ", stored after=" + restoredEnergy.getEnergy()
@@ -569,20 +515,16 @@ public final class ProcessingThroughputTest {
     }
 
     private static void upgrade(GameTestHelper test, TileEntityMekanism tile, int amount) {
-        int before = tile.getComponent().getUpgrades(Upgrade.SPEED);
-        tile.getComponent().addUpgrades(Upgrade.SPEED, amount);
-        tile.getComponent().addUpgrades(Upgrade.ENERGY, amount);
-        test.assertTrue(tile.getComponent().getUpgrades(Upgrade.SPEED) == before + amount, "Expected to install " + (before + amount) + " MEK speed upgrades");
+        test.assertTrue(tile.getComponent().addUpgrades(Upgrade.ENERGY, amount) == amount, "Expected to install " + amount + " MEK energy upgrades");
     }
 
     private static void installComponent(GameTestHelper test, TileEntityMekanism tile) {
-        test.assertTrue(MachineUpgrades.installComponent(tile, EnthalpyItems.ANTIMATTER_INTEGRAL_COMPONENT.toStack())
-                == MachineUpgrades.InstallResult.INSTALLED, "Expected a working antimatter integral");
+        test.assertTrue(MachineUpgrades.installComponent(tile, EnthalpyItems.STELLAR_INTEGRAL_COMPONENT.toStack(MachineUpgrades.lanes(tile)))
+                == MachineUpgrades.InstallResult.INSTALLED, "Expected a working stellar integral");
     }
 
     private static void installAmplifier(GameTestHelper test, TileEntityMekanism tile, int slot) {
-        test.assertTrue(MachineUpgrades.installAugment(tile, slot, EnthalpyItems.MACHINE_SPEED_AUGMENT.toStack())
-                == MachineUpgrades.InstallResult.INSTALLED, "Expected an amplifier in socket " + slot);
+        AddonPowerTest.amplify(test, tile, slot, EnthalpyItems.STELLAR_FLUX_LINKAGE_AMPLIFIER.toStack(MachineUpgrades.lanes(tile)));
     }
 
     private static List<? extends IInventorySlot> slots(TileEntityMekanism tile, Class<? extends IInventorySlot> type) {

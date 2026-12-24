@@ -2,7 +2,6 @@
   "parent": "minecraft:block/block",
   "render_type": "minecraft:cutout",
   "textures": {
-    "front": "mekenthalpy:block/machine/fractionator",
     "particle": "#side",
     "side": "mekanism:block/enrichment_chamber/left",
     "back": "mekanism:block/enrichment_chamber/back",

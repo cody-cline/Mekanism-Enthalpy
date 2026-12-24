@@ -1,7 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "mekenthalpy:item/watering_can",
-    "layer1": "mekenthalpy:item/watering_can_dye"
-  }
-}

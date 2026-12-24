@@ -42,15 +42,17 @@ public final class DryMillingTest {
     private static final String XP = "mekenthalpy_device_experience";
     private static final String FRACTION = "mekenthalpy_device_experience_hundredths";
 
-    @GameTest(template = "phase2", templateNamespace = "mekenthalpycreateqa", batch = "dryMillingCatalog", timeoutTicks = 125)
+    @GameTest(template = "phase2", templateNamespace = "mekenthalpycreateqa", batch = "dryMillingCatalog", timeoutTicks = 245)
     public static void allOriginalCatalogueRulesFireAndMatchTheirPaidSample(GameTestHelper test) {
         var level = test.getLevel();
         var manager = level.getRecipeManager();
         var recipes = manager.getAllRecipesFor(MetalReclaimingRecipe.MILLING_TYPE.get()).stream()
                 .filter(holder -> holder.id().getNamespace().equals("mekenthalpy")
                         && holder.id().getPath().startsWith("dry_milling/")
-                        && !holder.id().getPath().startsWith("dry_milling/fixed/")).toList();
-        int expected = ModList.get().isLoaded("ae2") ? 42 : 43;
+                        && !holder.id().getPath().startsWith("dry_milling/fixed/")
+                        // Alloy ingredients added later, 2,500 ticks each.
+                        && !List.of("dry_milling/dragon_head", "dry_milling/soul_sand").contains(holder.id().getPath())).toList();
+        int expected = ModList.get().isLoaded("ae2") ? 38 : 39;
         test.assertTrue(recipes.size() == expected && manager.byKey(id("pulverizer")).isPresent(),
                 "The complete powder catalogue must resolve for the actual material providers");
         var origin = origin(test, 338);
@@ -80,7 +82,7 @@ public final class DryMillingTest {
                 samples.add(sampled);
                 tile.energy().setEnergy((recipe.value().ticks() - 10L) * recipe.value().energyPerTick());
             }
-            test.runAfterDelay(75, () -> {
+            test.runAfterDelay(195, () -> {
                 for (int i = 0; i < staged.size(); i++) {
                     var entry = staged.get(i);
                     var tile = entry.tile();
@@ -109,7 +111,7 @@ public final class DryMillingTest {
         var origin = origin(test, 352);
         var recipes = level.getRecipeManager().getAllRecipesFor(MekanismRecipeType.CRUSHING.get()).stream()
                 .filter(holder -> holder.id().getNamespace().equals("mekenthalpy") && holder.id().getPath().startsWith("native_crushing/")).toList();
-        test.assertTrue(recipes.size() == 19, "All nineteen fixed rules must be registered directly with Mekanism");
+        test.assertTrue(recipes.size() == 17, "All fixed rules must be registered directly with Mekanism");
         var tiles = new ArrayList<TileEntityCrusher>();
         var results = new ArrayList<ItemStack>();
         int max = 0;
@@ -148,14 +150,14 @@ public final class DryMillingTest {
         var pos = origin(test, 362);
         var tile = place(test, pos, Variant.PULVERIZER);
         var furnace = place(test, pos.south(3), Variant.MACHINE);
-        var powder = itemFromRecipe(test, "basalz_powder");
+        var powder = itemFromRecipe(test, "flint");
         test.assertTrue(!port(test, furnace, RelativeSide.BACK).insertItem(0, powder.copy(), true).isEmpty()
                         && !port(test, tile, RelativeSide.BACK).insertItem(0, itemFromRecipe(test, "calcite"), true).isEmpty(),
                 "Dry and induction catalysts must stay independent");
         put(test, tile, RelativeSide.LEFT, 0, new ItemStack(Items.GOLD_ORE));
         put(test, tile, RelativeSide.BACK, 0, powder);
         tile.getInventorySlots(null).get(4 * tile.lineCount() + 1).setStack(new ItemStack(Items.GRAVEL, 4));
-        tile.energy().setEnergy(200);
+        tile.energy().setEnergy(880);
         var tierBlocks = List.of(Variant.BASIC_PULVERIZING, Variant.ADVANCED_PULVERIZING, Variant.ELITE_PULVERIZING, Variant.ULTIMATE_PULVERIZING);
         var installers = List.of(MekanismItems.BASIC_TIER_INSTALLER.asStack(), MekanismItems.ADVANCED_TIER_INSTALLER.asStack(),
                 MekanismItems.ELITE_TIER_INSTALLER.asStack(), MekanismItems.ULTIMATE_TIER_INSTALLER.asStack());
@@ -163,8 +165,8 @@ public final class DryMillingTest {
             var recorded = work(test, tile, 0);
             var sample = recorded.getCompound("mineral");
             test.assertTrue(tile.progressTicks() == 10 && tile.energy().getEnergy() == 0 && tile.byproductChance() == 500
-                            && sample.getString("catalyst").equals("mekenthalpy:dry_milling_catalyst/basalz_powder"),
-                    "Basalz must apply quarter energy without changing locked cinnabar rolls");
+                            && sample.getString("catalyst").equals("mekenthalpy:dry_milling_catalyst/flint"),
+                    "Flint must apply its energy surcharge without changing locked cinnabar rolls");
             var player = InnovationEquipmentTest.player(test);
             var upgraded = tile;
             try {
@@ -186,15 +188,15 @@ public final class DryMillingTest {
                 }
                 test.assertTrue(MachineUpgrades.installComponent(upgraded, EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.toStack())
                                 == MachineUpgrades.InstallResult.INSTALLED
-                                && MachineUpgrades.installAugment(upgraded, 0, EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT.toStack())
+                                && MachineUpgrades.installAugment(upgraded, 0, EnthalpyItems.ENERGY_COIL_AUGMENT.toStack())
                                 == MachineUpgrades.InstallResult.INSTALLED,
-                        "The dry factory must accept its MEK-compatible component and efficiency augment");
+                        "The dry factory must accept its MEK-compatible component and energy coil");
                 MachineUpgrades.removeAugment(upgraded, 0);
             } finally {
                 level.getServer().getPlayerList().remove(player);
             }
             var finalTile = upgraded;
-            finalTile.energy().setEnergy(1_400);
+            finalTile.energy().setEnergy(6_160);
             test.runAfterDelay(75, () -> {
                 var waste = port(test, finalTile, RelativeSide.RIGHT);
                 test.assertTrue(ItemStack.matches(port(test, finalTile, RelativeSide.FRONT).extractItem(0, 64, false),

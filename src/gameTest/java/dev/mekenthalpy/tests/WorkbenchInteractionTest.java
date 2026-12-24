@@ -41,7 +41,7 @@ public final class WorkbenchInteractionTest {
                     && menu.getCarried().getCount() == 1, "Stone must not offer any upgrade slot");
             input.setStack(new ItemStack(BuiltInRegistries.BLOCK.get(ResourceLocation.parse("mekanism:ultimate_smelting_factory"))));
             test.assertTrue(menu.socketVisible(-1) && menu.socketCount() == 0, "A bare factory only accepts the integral");
-            menu.setCarried(EnthalpyItems.ANTIMATTER_INTEGRAL_COMPONENT.toStack());
+            menu.setCarried(EnthalpyItems.ABYSSAL_INTEGRAL_COMPONENT.toStack());
             test.assertTrue(menu.clickMenuButton(player, WorkbenchMenu.SOCKET_CLICK) && menu.getCarried().isEmpty()
                     && menu.socketCount() == 6 && menu.socketVisible(4) && !menu.socketVisible(5)
                     && menu.socketVisible(MachineUpgrades.EJECTION_SOCKET), "Five regular slots plus a sparse ejection socket");
@@ -50,7 +50,7 @@ public final class WorkbenchInteractionTest {
             test.assertTrue(menu.clickMenuButton(player, eject) && menu.getCarried().isEmpty()
                     && !bench.installedPart(MachineUpgrades.EJECTION_SOCKET).isEmpty(), "Compressed display retains ejection index");
             test.assertTrue(menu.clickMenuButton(player, WorkbenchMenu.SOCKET_CLICK)
-                    && menu.getCarried().is(EnthalpyItems.ANTIMATTER_INTEGRAL_COMPONENT.get())
+                    && menu.getCarried().is(EnthalpyItems.ABYSSAL_INTEGRAL_COMPONENT.get())
                     && menu.socketCount() == 1 && menu.socketVisible(MachineUpgrades.EJECTION_SOCKET),
                     "Removing a component must keep a recovery path for an occupied socket");
             menu.setCarried(ItemStack.EMPTY);

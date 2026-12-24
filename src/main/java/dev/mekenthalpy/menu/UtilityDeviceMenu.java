@@ -77,9 +77,6 @@ public final class UtilityDeviceMenu<TILE extends FilteredDeviceTile> extends Me
             if (button >= FLOW_RATE && button < FLOW_PULL) {
                 int action = button - FLOW_RATE;
                 boolean input = action < RATE_ACTIONS;
-                if (!regulator.variant().adjustableRate(input)) {
-                    return false;
-                }
                 int step = switch ((action % RATE_ACTIONS) / 2) {
                     case 0 -> 1;
                     case 1 -> 100;
@@ -91,15 +88,15 @@ public final class UtilityDeviceMenu<TILE extends FilteredDeviceTile> extends Me
             if (!regulator.hasFluidFilters()) {
                 return false;
             }
-            if (button == FLOW_PULL && !regulator.variant().servo()) {
+            if (button == FLOW_PULL) {
                 regulator.togglePull();
                 return true;
             }
-            if (button == FLOW_FILTER_DIRECTION && !regulator.variant().servo()) {
+            if (button == FLOW_FILTER_DIRECTION) {
                 regulator.cycleFilterDirection();
                 return true;
             }
-            if (button == FLOW_FILTER_BYPASS && regulator.variant() == FlowRegulatorBlocks.Variant.FLUID) {
+            if (button == FLOW_FILTER_BYPASS) {
                 regulator.toggleRedstoneBypass();
                 return true;
             }

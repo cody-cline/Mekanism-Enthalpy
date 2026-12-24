@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:blasting",
+  "category": "misc",
+  "ingredient": {
+    "tag": "c:dusts/prismalium"
+  },
+  "result": {
+    "id": "mekenthalpy:prismalium_ingot"
+  },
+  "experience": 0.35,
+  "cookingtime": 100
+}

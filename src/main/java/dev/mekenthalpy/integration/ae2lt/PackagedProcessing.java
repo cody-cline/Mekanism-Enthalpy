@@ -21,14 +21,11 @@ import com.moakiee.ae2lt.packaged.logic.multiblock.binding.BindingMode;
 import com.moakiee.ae2lt.packaged.logic.multiblock.binding.BindingResult;
 import com.moakiee.ae2lt.packaged.patternprovider.AllowedOutputFilter;
 import dev.mekenthalpy.Enthalpy;
-import dev.mekenthalpy.machine.ColdFormerTile;
 import dev.mekenthalpy.machine.FluidTransposerTile;
-import dev.mekenthalpy.machine.FractionatorTile;
 import dev.mekenthalpy.machine.InductionReclaimerTile;
 import dev.mekenthalpy.machine.OrganicInfuserTile;
 import dev.mekenthalpy.machine.RockMelterTile;
 import dev.mekenthalpy.machine.SolidProcessorTile;
-import dev.mekenthalpy.machine.WetSieveTile;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -82,8 +79,7 @@ public final class PackagedProcessing implements MultiblockAdapter {
     @Override
     public boolean recognizesMain(ServerLevel level, BlockPos pos, BlockEntity tile) {
         return tile instanceof SolidProcessorTile || tile instanceof InductionReclaimerTile || tile instanceof OrganicInfuserTile
-                || tile instanceof RockMelterTile || tile instanceof ColdFormerTile || tile instanceof WetSieveTile
-                || tile instanceof FluidTransposerTile || tile instanceof FractionatorTile
+                || tile instanceof RockMelterTile || tile instanceof FluidTransposerTile
                 || tile instanceof dev.mekenthalpy.machine.AutomationTile automation
                     && switch (automation.variant()) {
                         case ARCANE, FABRICATOR -> true;

@@ -63,10 +63,10 @@ public final class ServerUpgradeConfigTest {
         test.setBlock(infuserPos, OrganicInfuserBlocks.BLOCK.get());
         var smelter = (TileEntityEnergizedSmelter) test.getBlockEntity(nativePos);
         var infuser = test.getBlockEntity(infuserPos);
-        var efficiency = new ItemStack(EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT.get());
+        var coil = new ItemStack(EnthalpyItems.ENERGY_COIL_AUGMENT.get());
         var seed = new ItemStack(EnthalpyItems.SEED_RECOVERY_AUGMENT.get());
         test.assertTrue(MachineUpgrades.installComponent(smelter, component()) == InstallResult.INSTALLED
-                        && MachineUpgrades.installAugment(smelter, 0, efficiency) == InstallResult.INSTALLED
+                        && MachineUpgrades.installAugment(smelter, 0, coil) == InstallResult.INSTALLED
                         && MachineUpgrades.installComponent(infuser, component()) == InstallResult.INSTALLED
                         && MachineUpgrades.installAugment(infuser, 0, seed) == InstallResult.INSTALLED,
                 "Both a native machine and an Enthalpy machine must obey the default rules");
@@ -74,11 +74,11 @@ public final class ServerUpgradeConfigTest {
         long baseCapacity = energy.getBaseMaxEnergy();
         long stored = energy.getMaxEnergy();
         energy.setEnergy(stored);
-        reload(Map.of("maxCapacityMultiplier", 1.25, "minEnergyUsageMultiplier", 0.9));
+        reload(Map.of("maxCapacityMultiplier", 1.25));
         var stats = MachineUpgrades.stats(smelter);
-        test.assertTrue(stats.slots() == 1 && stats.activeAugmentMask() == 1 && stats.energyPerTick(100) == 90
+        test.assertTrue(stats.slots() == 1 && stats.activeAugmentMask() == 1
                         && energy.getMaxEnergy() == baseCapacity * 5 / 4 && energy.getEnergy() == stored && energy.getNeeded() == 0,
-                "Server settings must cap capacity and aggregate efficiency without erasing existing energy");
+                "Server settings must cap capacity without erasing existing energy");
         test.assertTrue(energy.insert(1, Action.EXECUTE, AutomationType.EXTERNAL) == 1
                         && energy.extract(1, Action.EXECUTE, AutomationType.INTERNAL) == 1 && energy.getEnergy() == stored - 1,
                 "Above-capacity storage must reject charge and still allow work");
@@ -89,10 +89,10 @@ public final class ServerUpgradeConfigTest {
                         && ejector.getCount() == 1 && MachineUpgrades.bulkEjection(smelter).isPresent(),
                 "The dedicated ejection socket must be available with a full regular row");
         reload(Map.of("maxSlots", 0));
-        var newEfficiency = new ItemStack(EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT.get());
+        var newCoil = new ItemStack(EnthalpyItems.ENERGY_COIL_AUGMENT.get());
         test.assertTrue(MachineUpgrades.stats(smelter).slots() == 0 && MachineUpgrades.stats(smelter).activeAugmentMask() == 0
-                        && MachineUpgrades.installAugment(smelter, 0, newEfficiency) == InstallResult.INVALID_SLOT
-                        && newEfficiency.getCount() == 1 && !MachineUpgrades.augment(smelter, 0).isEmpty(),
+                        && MachineUpgrades.installAugment(smelter, 0, newCoil) == InstallResult.INVALID_SLOT
+                        && newCoil.getCount() == 1 && !MachineUpgrades.augment(smelter, 0).isEmpty(),
                 "A lowered socket limit must pause existing parts and leave rejected items in the cursor");
         test.assertTrue(!MachineUpgrades.ejectionSocketUsable(smelter) && MachineUpgrades.bulkEjection(smelter).isEmpty()
                         && MachineUpgrades.installAugment(smelter, socket, ejector) == InstallResult.INVALID_SLOT
@@ -101,7 +101,7 @@ public final class ServerUpgradeConfigTest {
 
         reload(Map.of("maxSlots", 8, "allowNativeMekanism", false));
         test.assertTrue(!MachineUpgrades.canInstall(smelter) && MachineUpgrades.stats(smelter).energyCapacity(100) == 100
-                        && MachineUpgrades.installAugment(smelter, 0, newEfficiency) == InstallResult.DISABLED_BY_SERVER
+                        && MachineUpgrades.installAugment(smelter, 0, newCoil) == InstallResult.DISABLED_BY_SERVER
                         && MachineUpgrades.stats(infuser).seedRecovery(),
                 "The native-Mekanism switch must only deactivate that namespace");
 
@@ -120,7 +120,7 @@ public final class ServerUpgradeConfigTest {
                         && replacement.getCount() == 1 && energy.getEnergy() == stored - 1,
                 "Master switch must protect both cursor items and energy");
         reload(DEFAULTS);
-        test.assertTrue(MachineUpgrades.stats(smelter).activeAugmentMask() == (1 | 1 << socket) && MachineUpgrades.stats(smelter).energyPerTick(100) == 80
+        test.assertTrue(MachineUpgrades.stats(smelter).activeAugmentMask() == (1 | 1 << socket)
                         && MachineUpgrades.bulkEjection(smelter).isPresent()
                         && energy.getMaxEnergy() == stored && energy.getEnergy() == stored - 1,
                 "Restoring defaults must reactivate the original part without adding energy");

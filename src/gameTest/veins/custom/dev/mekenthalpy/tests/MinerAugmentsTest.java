@@ -83,10 +83,10 @@ public final class MinerAugmentsTest {
     @GameTest(template = "phase2", batch = "minerAugments")
     public static void prerequisitesMachineGateAndRecovery(GameTestHelper test) {
         var player = MinerOwner.create(test);
-        var tile = place(test, POS, player, ATOMIC_INTEGRAL_COMPONENT.toStack());
+        var tile = place(test, POS, player, DRAGONSTEEL_INTEGRAL_COMPONENT.toStack());
         var options = new MachineUpgrades.AugmentCatalogue(tile);
         test.assertTrue(options.entries().size() >= 8, "Two resonators, five specialties and the existing ejection augment");
-        test.assertTrue(parallelEntry(options).limit() == 3, "Atomic has room for a resonator and three copies");
+        test.assertTrue(parallelEntry(options).limit() == 3, "Dragonsteel has room for a resonator and three copies");
         var remote = REMOTE_EFFICIENCY_AUGMENT.toStack();
         var parallel = PARALLEL_MINING_AUGMENT.toStack();
         var fortune = MINING_FORTUNE_AUGMENT.toStack();
@@ -115,7 +115,7 @@ public final class MinerAugmentsTest {
         var other = POS.above(4);
         test.setBlock(other, MekanismBlocks.ENERGIZED_SMELTER.get());
         var smelter = test.getBlockEntity(other);
-        test.assertTrue(MachineUpgrades.installComponent(smelter, ANTIMATTER_INTEGRAL_COMPONENT.toStack()) == INSTALLED, "Smelter fixture");
+        test.assertTrue(MachineUpgrades.installComponent(smelter, ABYSSAL_INTEGRAL_COMPONENT.toStack()) == INSTALLED, "Smelter fixture");
         for (var part : List.of(MINING_FORTUNE_AUGMENT, SILK_EFFICIENCY_AUGMENT, REMOTE_EFFICIENCY_AUGMENT,
                 PARALLEL_MINING_AUGMENT, VEIN_CONSERVATION_AUGMENT)) {
             var stack = part.toStack();
@@ -134,7 +134,7 @@ public final class MinerAugmentsTest {
     @GameTest(template = "phase2", batch = "minerAugments", timeoutTicks = 120)
     public static void eachParallelSocketAddsOnePaidBatch(GameTestHelper test) {
         var owner = MinerOwner.create(test);
-        var tile = place(test, POS, owner, ANTIMATTER_INTEGRAL_COMPONENT.toStack());
+        var tile = place(test, POS, owner, ABYSSAL_INTEGRAL_COMPONENT.toStack());
         var state = MinerBridge.of(tile);
         var options = new MachineUpgrades.AugmentCatalogue(tile);
         install(test, tile, 0, VEIN_RESONATOR.toStack());
@@ -152,8 +152,8 @@ public final class MinerAugmentsTest {
                 var option = parallelEntry(options);
                 var view = state.snapshot();
                 test.assertTrue(option.installed() == copies && option.limit() == 4
-                        && option.availability() == (copies < 4 ? INSTALLED : NO_FREE_SOCKET), "Antimatter catalogue " + option);
-                test.assertTrue(view.effects().batches() == copies + 1 && view.energy() == 4000L * (copies + 1)
+                        && option.availability() == (copies < 4 ? INSTALLED : NO_FREE_SOCKET), "Abyssal catalogue " + option);
+                test.assertTrue(view.effects().batches() == copies + 1 && view.energy() == 24_000L * (copies + 1)
                         && view.ticks() == duration, "Linear batches at fixed duration: " + view);
                 if (copies == 4) {
                     test.assertTrue(MachineUpgrades.installMachinePart(tile, supply, -1) == NO_FREE_SOCKET
@@ -170,7 +170,7 @@ public final class MinerAugmentsTest {
                 test.assertTrue(power.isEmpty() && state.paid() == 0 && count(tile, Items.RAW_IRON) == expected,
                         "Charge and deliver exactly " + (copies + 1) + " batches with " + copies + " copies");
                 LogUtils.getLogger().info("MKE_MINER_LINEAR_OK copies={} batches={} ticks={} cost={}J totalIron={}",
-                        copies, copies + 1, duration, 4000L * (copies + 1), expected);
+                        copies, copies + 1, duration, 24_000L * (copies + 1), expected);
             });
         }
         test.runAtTickTime(52, () -> {
@@ -192,7 +192,7 @@ public final class MinerAugmentsTest {
     @GameTest(template = "phase2", batch = "minerAugments", timeoutTicks = 100)
     public static void paidParallelCycleUsesOnlyTheRequiredSockets(GameTestHelper test) {
         var owner = MinerOwner.create(test);
-        var tile = place(test, POS, owner, ATOMIC_INTEGRAL_COMPONENT.toStack());
+        var tile = place(test, POS, owner, DRAGONSTEEL_INTEGRAL_COMPONENT.toStack());
         var state = MinerBridge.of(tile);
         install(test, tile, 0, VEIN_RESONATOR.toStack());
         for (int i = 1; i <= 3; i++) install(test, tile, i, PARALLEL_MINING_AUGMENT.toStack());
@@ -202,19 +202,19 @@ public final class MinerAugmentsTest {
         for (int i = 0; i < 27; i++) slots.get(i).setStack(new ItemStack(Items.STONE, 64));
         slots.getFirst().setStack(new ItemStack(Items.RAW_IRON, 58));
         var power = tile.getEnergyContainer();
-        power.setEnergy(5000);
+        power.setEnergy(25_000);
         tile.start();
         test.runAtTickTime(9, () -> {
             var view = state.snapshot();
-            test.assertTrue(view.effects().batches() == 3 && view.energy() == 12_000 && state.paid() == 5000
+            test.assertTrue(view.effects().batches() == 3 && view.energy() == 60_000 && state.paid() == 25_000
                     && MachineAugmentPreview.capture(tile).activeMask() == 0b0111, "Stock fits three batches. Leave one socket idle.");
             slots.get(1).setStack(ItemStack.EMPTY);
             MachineUpgrades.removeAugment(tile, 3);
             MachineUpgrades.removeAugment(tile, 2);
-            power.setEnergy(7000);
+            power.setEnergy(35_000);
         });
         test.runAtTickTime(17, () -> {
-            test.assertTrue(state.status().equals("locked_job") && state.paid() == 5000 && power.getEnergy() == 7000
+            test.assertTrue(state.status().equals("locked_job") && state.paid() == 25_000 && power.getEnergy() == 35_000
                     && count(tile, Items.RAW_IRON) == 58, "A two-batch limit cannot complete three paid batches");
             install(test, tile, 2, PARALLEL_MINING_AUGMENT.toStack());
             install(test, tile, 3, PARALLEL_MINING_AUGMENT.toStack());
@@ -231,7 +231,7 @@ public final class MinerAugmentsTest {
     @GameTest(template = "phase2", batch = "minerAugments", timeoutTicks = 120)
     public static void lastCreditAndSampledMaterialsAreCountedPerBatch(GameTestHelper test) {
         var owner = MinerOwner.create(test);
-        var tile = place(test, POS, owner, ANTIMATTER_INTEGRAL_COMPONENT.toStack());
+        var tile = place(test, POS, owner, ABYSSAL_INTEGRAL_COMPONENT.toStack());
         var state = MinerBridge.of(tile);
         var site = tile.getBlockPos().offset(320, 0, 0);
         install(test, tile, 0, record(test, test.getLevel(), owner, site));
@@ -245,8 +245,8 @@ public final class MinerAugmentsTest {
         tile.toggleSilkTouch();
         var view = state.snapshot();
         test.assertTrue(view.effects().batches() == 2 && view.balance() == 1 && view.effectiveSilk() == 6
-                && view.effects().remoteCost() == 1.25 && view.energy() == 60000, "4000 x 1.25 x 6 x 2: " + view);
-        tile.getEnergyContainer().setEnergy(60000);
+                && view.effects().remoteCost() == 1.25 && view.energy() == 360_000, "The x6 component: 4000 x 6 x 1.25 x 6 x 2: " + view);
+        tile.getEnergyContainer().setEnergy(360_000);
         tile.start();
         test.runAtTickTime(12, () -> {
             var done = state.snapshot();
@@ -255,7 +255,7 @@ public final class MinerAugmentsTest {
                     "One 3x rich batch plus one normal, calibrated material never boosted: " + done);
             test.assertTrue(count(tile, Items.RAW_IRON) == 0 && count(tile, Items.RAW_COPPER) == 0, "Never give both forms");
             tile.stop();
-            LogUtils.getLogger().info("MKE_MINER_MIXED_OK fee=60000J rich=1 normal=1 iron=12 copper=4 credit=25");
+            LogUtils.getLogger().info("MKE_MINER_MIXED_OK fee=360000J rich=1 normal=1 iron=12 copper=4 credit=25");
             test.succeed();
         });
     }
@@ -263,7 +263,7 @@ public final class MinerAugmentsTest {
     @GameTest(template = "phase2", batch = "minerAugments", timeoutTicks = 100)
     public static void tightOutputFallsBackBeforePaymentOnly(GameTestHelper test) {
         var owner = MinerOwner.create(test);
-        var tile = place(test, POS, owner, ATOMIC_INTEGRAL_COMPONENT.toStack());
+        var tile = place(test, POS, owner, DRAGONSTEEL_INTEGRAL_COMPONENT.toStack());
         var state = MinerBridge.of(tile);
         install(test, tile, 0, VEIN_RESONATOR.toStack());
         install(test, tile, 1, PARALLEL_MINING_AUGMENT.toStack());
@@ -275,33 +275,33 @@ public final class MinerAugmentsTest {
         for (int i = 0; i < 27; i++) slots.get(i).setStack(new ItemStack(Items.COBBLESTONE, 64));
         slots.getFirst().setStack(new ItemStack(Items.RAW_IRON, 62));
         var energy = tile.getEnergyContainer();
-        energy.setEnergy(1500);
+        energy.setEnergy(7_500);
         tile.start();
         test.runAtTickTime(7, () -> {
-            test.assertTrue(state.snapshot().effects().batches() == 1 && state.paid() == 1500, "Only one batch fits");
+            test.assertTrue(state.snapshot().effects().batches() == 1 && state.paid() == 7_500, "Only one batch fits");
             slots.get(1).setStack(ItemStack.EMPTY);
             var saved = tile.saveWithFullMetadata(test.getLevel().registryAccess());
             tile.reset();
             tile.loadWithComponents(saved, test.getLevel().registryAccess());
-            energy.setEnergy(2500);
+            energy.setEnergy(12_500);
         });
         test.runAtTickTime(16, () -> {
             test.assertTrue(count(tile, Items.RAW_IRON) == 64 && state.paid() == 0 && energy.isEmpty(), "Do not enlarge a paid order");
             tile.toggleSilkTouch();
-            energy.setEnergy(1500);
+            energy.setEnergy(7_500);
         });
         test.runAtTickTime(23, () -> {
             var view = state.snapshot();
-            test.assertTrue(view.effects().batches() == 2 && view.effectiveSilk() == 1.5 && view.energy() == 12000
+            test.assertTrue(view.effects().batches() == 2 && view.effectiveSilk() == 1.5 && view.energy() == 60_000
                     && view.effects().conservation() == 0, "Pack override 3x becomes 1.5x on the base layer: " + view);
             var saved = tile.saveWithFullMetadata(test.getLevel().registryAccess());
             tile.reset();
             tile.loadWithComponents(saved, test.getLevel().registryAccess());
             MachineUpgrades.removeAugment(tile, 1);
-            energy.setEnergy(10500);
+            energy.setEnergy(52_500);
         });
         test.runAtTickTime(31, () -> {
-            test.assertTrue(state.paid() == 1500 && energy.getEnergy() == 10500 && state.status().equals("locked_job"),
+            test.assertTrue(state.paid() == 7_500 && energy.getEnergy() == 52_500 && state.status().equals("locked_job"),
                     "An unsupported paid job cannot be delivered or re-priced");
             install(test, tile, 1, PARALLEL_MINING_AUGMENT.toStack());
         });
@@ -340,25 +340,25 @@ public final class MinerAugmentsTest {
         var reserve = VeinLedger.get(end).region(end, pos, rules, zone, true);
         long now = test.getLevel().getGameTime();
         for (int i = 0; i < zone.richCapacity(); i++) test.assertTrue(reserve.spend(now, zone), "Prepare depleted zone");
-        var tile = place(test, POS, owner, ATOMIC_INTEGRAL_COMPONENT.toStack());
+        var tile = place(test, POS, owner, DRAGONSTEEL_INTEGRAL_COMPONENT.toStack());
         var state = MinerBridge.of(tile);
         install(test, tile, 0, record(test, end, owner, pos));
         install(test, tile, 1, PARALLEL_MINING_AUGMENT.toStack());
         test.assertTrue(state.virtual() && state.snapshot().remote(), "Activate test layer on install");
-        tile.getEnergyContainer().setEnergy(4000);
+        tile.getEnergyContainer().setEnergy(20_000);
         tile.start();
         test.runAtTickTime(8, () -> {
             var view = state.snapshot();
-            test.assertTrue(view.balance() == 0 && view.effects().batches() == 1 && view.energy() == 8000 && state.paid() == 4000,
+            test.assertTrue(view.balance() == 0 && view.effects().batches() == 1 && view.energy() == 40_000 && state.paid() == 20_000,
                     "20 normal stacks fit now, but 40 rich stacks could never fit after recharge: " + view);
             test.assertTrue(reserve.balance(now + zone.rechargeTicks(), zone) == 1, "One credit recovered while short of power");
-            tile.getEnergyContainer().setEnergy(4000);
+            tile.getEnergyContainer().setEnergy(20_000);
         });
         test.runAtTickTime(18, () -> {
             test.assertTrue(count(tile, Items.RAW_IRON) == 1280 && state.paid() == 0 && tile.getEnergyContainer().isEmpty()
                     && reserve.balance(now + zone.rechargeTicks(), zone) == 0, "Deliver all 20 rich stacks once");
             tile.stop();
-            LogUtils.getLogger().info("MKE_MINER_REFILL_OK normal=640 rich=1280 fee=8000J");
+            LogUtils.getLogger().info("MKE_MINER_REFILL_OK normal=640 rich=1280 fee=40000J");
             test.succeed();
         });
     }
@@ -368,8 +368,8 @@ public final class MinerAugmentsTest {
         var owner = MinerOwner.create(test);
         var end = test.getLevel().getServer().getLevel(Level.END);
         var pos = findDeposit(end, "end_conservation");
-        var a = place(test, POS, owner, ATOMIC_INTEGRAL_COMPONENT.toStack());
-        var b = place(test, POS.above(4), owner, ATOMIC_INTEGRAL_COMPONENT.toStack());
+        var a = place(test, POS, owner, DRAGONSTEEL_INTEGRAL_COMPONENT.toStack());
+        var b = place(test, POS.above(4), owner, DRAGONSTEEL_INTEGRAL_COMPONENT.toStack());
         for (var tile : List.of(a, b)) {
             install(test, tile, 0, record(test, end, owner, pos));
             install(test, tile, 1, REMOTE_EFFICIENCY_AUGMENT.toStack());
@@ -377,17 +377,17 @@ public final class MinerAugmentsTest {
             install(test, tile, 3, VEIN_CONSERVATION_AUGMENT.toStack());
             var state = MinerBridge.of(tile);
             test.assertTrue(state.virtual(), "The new resonator activated the miner");
-            test.assertTrue(state.snapshot().energy() == 12000 && state.snapshot().effects().remoteCost() == 1.5,
-                    "Cross-dimensional surcharge only: 4000 x 1.5 x 2");
+            test.assertTrue(state.snapshot().energy() == 60_000 && state.snapshot().effects().remoteCost() == 1.5,
+                    "Cross-dimensional surcharge only: 4000 x 5 x 1.5 x 2");
         }
-        a.getEnergyContainer().setEnergy(12000);
+        a.getEnergyContainer().setEnergy(60_000);
         a.start();
         test.runAtTickTime(10, () -> {
             a.stop();
             var first = MinerBridge.of(a).snapshot();
             test.assertTrue(first.balance() == 4094 && first.effects().credit() == 50 && count(a, Items.RAW_GOLD) == 4,
                     "Two eligible batches accrue half a credit");
-            b.getEnergyContainer().setEnergy(12000);
+            b.getEnergyContainer().setEnergy(60_000);
             b.start();
         });
         test.runAtTickTime(22, () -> {
@@ -396,7 +396,7 @@ public final class MinerAugmentsTest {
             test.assertTrue(result.balance() == 4093 && result.effects().credit() == 0 && count(b, Items.RAW_GOLD) == 4,
                     "Four shared rich batches must cost three credits: " + result);
             test.assertTrue(a.getEnergyContainer().isEmpty() && b.getEnergyContainer().isEmpty(), "Charge both machines independently");
-            LogUtils.getLogger().info("MKE_MINER_SHARED_REBATE_OK balance=4093 total=8 cost=24000J");
+            LogUtils.getLogger().info("MKE_MINER_SHARED_REBATE_OK balance=4093 total=8 cost=120000J");
             test.runAfterDelay(45, test::succeed);
         });
     }
@@ -404,8 +404,8 @@ public final class MinerAugmentsTest {
     @GameTest(template = "phase2", batch = "minerAugments", timeoutTicks = 90)
     public static void stackedLinksDiscountOnlyTheSurcharge(GameTestHelper test) {
         var owner = MinerOwner.create(test);
-        var local = place(test, POS, owner, ANTIMATTER_INTEGRAL_COMPONENT.toStack());
-        var cross = place(test, POS.above(4), owner, ANTIMATTER_INTEGRAL_COMPONENT.toStack());
+        var local = place(test, POS, owner, ABYSSAL_INTEGRAL_COMPONENT.toStack());
+        var cross = place(test, POS.above(4), owner, ABYSSAL_INTEGRAL_COMPONENT.toStack());
         var nether = test.getLevel().getServer().getLevel(Level.NETHER);
         install(test, local, 0, record(test, test.getLevel(), owner, local.getBlockPos().offset(-512, 0, 0)));
         install(test, cross, 0, record(test, nether, owner, new BlockPos(-624, 70, 624)));
@@ -413,8 +413,8 @@ public final class MinerAugmentsTest {
             test.assertTrue(MinerBridge.of(tile).virtual() && !tile.isRunning(), "Enter remote mode without starting");
         }
         MinerBridge.of(local).control(owner, VirtualMining.Action.LAYER);
-        int[] sameFees = {6000, 5000, 4500, 4250, 4125};
-        int[] crossFees = {8000, 6000, 5000, 4500, 4250};
+        int[] sameFees = {36_000, 30_000, 27_000, 25_500, 24_750};
+        int[] crossFees = {48_000, 36_000, 30_000, 27_000, 25_500};
         for (int n = 0; n <= 4; n++) {
             int copies = n;
             test.runAtTickTime(1 + n * 12, () -> {
@@ -422,7 +422,7 @@ public final class MinerAugmentsTest {
                     if (copies > 0) install(test, tile, copies, REMOTE_EFFICIENCY_AUGMENT.toStack());
                     int price = tile == local ? sameFees[copies] : crossFees[copies];
                     var view = MinerBridge.of(tile).snapshot();
-                    test.assertTrue(view.energy() == price && view.effects().remoteCost() == price / 4000D,
+                    test.assertTrue(view.energy() == price && view.effects().remoteCost() == price / 24_000D,
                             "Stacked link quote " + copies + ": " + view);
                     tile.getEnergyContainer().setEnergy(price);
                     tile.start();
@@ -446,7 +446,7 @@ public final class MinerAugmentsTest {
     public static void stackedConservationRoundsOnceAndSharesTheRemainder(GameTestHelper test) {
         var owner = MinerOwner.create(test);
         var end = test.getLevel().getServer().getLevel(Level.END);
-        var tile = place(test, POS, owner, ANTIMATTER_INTEGRAL_COMPONENT.toStack());
+        var tile = place(test, POS, owner, ABYSSAL_INTEGRAL_COMPONENT.toStack());
         var state = MinerBridge.of(tile);
         install(test, tile, 0, record(test, end, owner, findDeposit(end, "end_conservation", 132)));
         test.assertTrue(state.virtual(), "Select a fresh rich deposit on installation");
@@ -463,7 +463,7 @@ public final class MinerAugmentsTest {
                     install(test, tile, 4, PARALLEL_MINING_AUGMENT.toStack());
                 }
                 test.assertTrue(state.snapshot().effects().conservation() == rate[cycle], "Rebate for cycle " + cycle);
-                tile.getEnergyContainer().setEnergy(cycle == 4 ? 16000 : 8000);
+                tile.getEnergyContainer().setEnergy(cycle == 4 ? 96_000 : 48_000);
                 tile.start();
             });
             test.runAtTickTime(10 + 12 * cycle, () -> {
@@ -482,7 +482,7 @@ public final class MinerAugmentsTest {
     @GameTest(template = "phase2", batch = "minerAugments", timeoutTicks = 60)
     public static void silkFloorDoesNotPinRedundantCopies(GameTestHelper test) {
         var owner = MinerOwner.create(test);
-        var tile = place(test, POS, owner, ANTIMATTER_INTEGRAL_COMPONENT.toStack());
+        var tile = place(test, POS, owner, ABYSSAL_INTEGRAL_COMPONENT.toStack());
         var state = MinerBridge.of(tile);
         install(test, tile, 0, VEIN_RESONATOR.toStack());
         for (int i = 1; i <= 4; i++) install(test, tile, i, SILK_EFFICIENCY_AUGMENT.toStack());
@@ -490,21 +490,21 @@ public final class MinerAugmentsTest {
         state.control(owner, VirtualMining.Action.LAYER);
         tile.toggleSilkTouch();
         var power = tile.getEnergyContainer();
-        power.setEnergy(1500);
+        power.setEnergy(9_000);
         tile.start();
         test.runAtTickTime(8, () -> {
-            test.assertTrue(state.paid() == 1500 && state.snapshot().energy() == 4000 && state.snapshot().effectiveSilk() == 1
+            test.assertTrue(state.paid() == 9_000 && state.snapshot().energy() == 24_000 && state.snapshot().effectiveSilk() == 1
                     && MachineAugmentPreview.capture(tile).activeMask() == 0b00111, "A 3x pack price only needs two copies");
             MachineUpgrades.removeAugment(tile, 4);
             MachineUpgrades.removeAugment(tile, 3);
-            power.setEnergy(2500);
+            power.setEnergy(15_000);
         });
         test.runAtTickTime(17, () -> {
             test.assertTrue(count(tile, Items.DEEPSLATE_IRON_ORE) == 1 && power.isEmpty() && state.paid() == 0,
                     "Removing unused copies at the floor cannot lock payment");
             tile.stop();
             MachineUpgrades.removeAugment(tile, 2);
-            test.assertTrue(state.snapshot().energy() == 6000 && state.snapshot().effectiveSilk() == 1.5, "Remove one effective copy");
+            test.assertTrue(state.snapshot().energy() == 36_000 && state.snapshot().effectiveSilk() == 1.5, "Remove one effective copy");
             test.succeed();
         });
     }
@@ -550,8 +550,8 @@ public final class MinerAugmentsTest {
     public static void physicalLootUsesOneRealToolAndHonorsSilkPriority(GameTestHelper test) {
         var world = test.getLevel();
         var owner = MinerOwner.create(test);
-        var tile = place(test, POS, owner, ANTIMATTER_INTEGRAL_COMPONENT.toStack());
-        tile.getComponent().addUpgrades(Upgrade.SPEED, 8);
+        var tile = place(test, POS, owner, ABYSSAL_INTEGRAL_COMPONENT.toStack());
+        AddonPowerTest.fillSpeedSlots(test, tile);
         tile.getComponent().addUpgrades(Upgrade.ENERGY, 8);
         var pos = tile.getBlockPos().above(4);
         tile.setRadiusFromPacket(1);

@@ -3,7 +3,7 @@
   "criteria": {
     "has_ingredient": {
       "trigger": "minecraft:inventory_changed",
-      "conditions": { "items": [ { "items": "mekanism:basic_control_circuit" } ] }
+      "conditions": { "items": [ { "items": "#c:ingots/invar" } ] }
     },
     "has_recipe": {
       "trigger": "minecraft:recipe_unlocked",

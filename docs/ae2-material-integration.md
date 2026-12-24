@@ -10,5 +10,3 @@
 | 卸下 AE2 | 同一世界再次启动，分选粉碎机用此前保留的 6,400 J 将待加工珍珠变回一份 MKE 末影粉。两炉合计四枚末影合金锭均读回 |
 
 切换沿用已有的可选条件、Mekanism 配方和通用标签。MKE 的旧物品 ID 继续用于存档与合金配方。卸下 AE2 时，Mekanism 记录一条 `ae2:ender_dust` 注册项缺失。服务端随后成功启动并完成上述 MKE 加工。联动记录位于 `run/ae2-integration-qa/` 下的 `server-without-ae2.log`、`server-with-ae2.log` 和 `server-after-ae2-removal.log`。
-
-`alpha.116` 的地元素充能弹工作台配方也使用可选末影粉。按 `ae2:ender_dust` 是否注册启用一种产物，原料仍为一颗珍珠和一枚充能弹。有无 AE2 的两个 GameTest 环境均实际匹配过这条路线。打包独立服进一步从 Minecraft 原版合成器取得一份 AE2 末影粉。 [充能弹加工](foundation-field-tools.md#充能弹工作台加工)

@@ -6,7 +6,6 @@ import dev.mekenthalpy.machine.InductionReclaimerTile;
 import dev.mekenthalpy.machine.SingleMachineLayout;
 import java.math.BigDecimal;
 import mekanism.api.inventory.IInventorySlot;
-import mekanism.client.gui.element.gauge.GaugeType;
 import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.IProgressInfoHandler;
 import mekanism.client.gui.element.progress.ProgressType;
@@ -37,9 +36,6 @@ public final class InductionReclaimerScreen
     protected void addGuiElements() {
         super.addGuiElements();
         addRenderableWidget(new GuiEnergyTab(this, tile.energy(), tile::energyUsed));
-        int tankX = factory ? tile.factoryLayout().rightSlotX(tile.lineCount()) - 1 : 8;
-        addRenderableWidget(new FluidTankGauge(tile::elementalTank, () -> tile.getFluidTanks(null), GaugeType.SMALL_MED,
-                this, tankX, SingleMachineLayout.TANK_Y).setLabel(Component.translatable("menu.mekenthalpy.element_tank")));
         if (factory) {
             addFactoryPower(tile.energy());
         } else {

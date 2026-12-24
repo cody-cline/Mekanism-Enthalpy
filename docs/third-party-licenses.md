@@ -2,7 +2,7 @@
 
 ## 1.21.1 设备材质
 
-当前加工机、发电机、辅助设备和四档工厂使用本项目绘制的 16 像素工作面、线圈和对应模型。分馏窗、压头、离心转子和熔岩炉窗使用本项目的逐帧动画。贴图在 `assets/mekenthalpy/textures/block/machine/`，模型从原有方块和物品资源 ID 载入。
+当前加工机、辅助设备和四档工厂使用本项目绘制的 16 像素工作面、线圈和对应模型。分馏窗、压头、离心转子和熔岩炉窗使用本项目的逐帧动画。贴图在 `assets/mekenthalpy/textures/block/machine/`，模型从原有方块和物品资源 ID 载入。
 
 四档工厂直接引用 Mekanism 的 `block/factory/front_led/` 模型和对应的 `active/` 变体。正面上沿沿用原灯的位置、尺寸和颜色，设备堆叠时仍能从正面辨认等级。运行态沿用原灯的发光设置。
 
@@ -16,9 +16,9 @@
 
 九种自有金属锭和五档整体组件也使用本项目绘制的 16×16 贴图。金属锭的斜面与厚侧壁参考热力合金锭的外形。整体组件参考热力组件的夹壳和绕组，高阶核心按配方中的原子合金、钋与反物质设计。
 
-信素、流明和末影合金的粒、粉、钱币和储存块使用本项目绘制的 16×16 贴图，各自从对应的金属锭取色。
+信素、流明和末影合金的粒、粉和储存块使用本项目绘制的 16×16 贴图，各自从对应的金属锭取色。
 
-其余十一种金属也按各自的锭取色，覆盖焓能学注册的八种粒、六种粉、六种钱币和六种储存块。铜币和金币使用独立的物品贴图。原版与 Mekanism 的金属形态继续使用其各自提供的资源。
+其余十一种金属也按各自的锭取色，覆盖焓能学注册的八种粒、六种粉和六种储存块。原版与 Mekanism 的金属形态继续使用其各自提供的资源。
 
 银、镍的粗矿、团块、碎片与晶体由本项目重新绘制。四种轮廓参照 Mekanism 10.7.19 的锇加工物品，每种材料都从本项目对应的锭取色。
 
@@ -32,13 +32,11 @@
 
 便携经验水晶使用本项目绘制的斜切单晶柱图标。三个储量状态的贴图均位于 `assets/mekenthalpy/textures/item/experience_crystal*.png`。
 
-16 种流体桶的物品模型引用 `minecraft:item/bucket`，在桶身上叠加本项目绘制的液面。液面图存放在 `assets/mekenthalpy/textures/item/bucket_fill/`，按各流体的注册色绘制。充能荧石、不稳定红石和谐振末影保留发光液面的显示效果。
+流体桶的物品模型引用 `minecraft:item/bucket`，在桶身上叠加本项目绘制的液面。液面图存放在 `assets/mekenthalpy/textures/item/bucket_fill/`，按各流体的注册色绘制。充能荧石、不稳定红石和谐振末影保留发光液面的显示效果。
 
-养蜂服、潜水服和环境防护服的织物、装备图标及穿戴贴图由本项目绘制。物品图标为 16×16 像素，穿戴贴图为 128×64 像素，位于 `assets/mekenthalpy/textures/models/armor/`。套装外形参考 Thermal Foundation，穿戴使用 Minecraft 原生护甲模型。 [Thermal Foundation 参考版本](https://modrinth.com/mod/thermal-foundation/version/44ilyZbi)
+本轮九组 276 件物品的确认稿包含 331 张贴图及 58 份模型，均位于 `assets/mekenthalpy/`。原版及其他模组的物品通过所属注册 ID 加载各自的模型、贴图和资源包覆盖。联动铜、银和镍的产物归属见 [Create 工业联动](create-integration.md)。
 
-本轮九组 276 件物品的确认稿包含 331 张贴图及 58 份模型，均位于 `assets/mekenthalpy/`。原版及其他模组的物品通过所属注册 ID 加载各自的模型、贴图和资源包覆盖。农夫乐事作物与焓能学作物沿用各自的种子和产出。联动铜、银和镍的产物归属见 [Create 工业联动](create-integration.md)。
-
-`alpha.133` 补齐了两种流体伺服的工作面、八种金属钱币、十种齿轮与板材，以及机械钻头、机械锯片、催化回收增幅和辅助反应室增幅。钱币和金属零件按对应锭取色，宝石齿轮按原版材料取色。净化与清明各有一张独立的状态效果图标。以上贴图和模型均位于 `assets/mekenthalpy/`。
+`alpha.133` 补齐了齿轮与板材，以及机械钻头、机械锯片、催化回收增幅和辅助反应室增幅。金属零件按对应锭取色，宝石齿轮按原版材料取色。以上贴图和模型均位于 `assets/mekenthalpy/`。
 
 ## 历次来源记录
 
@@ -63,61 +61,33 @@ MKE 自有代码和文档暂按仓库根目录的 [MIT 许可](../LICENSE) 提�
 | NeoForge 1.21.1 MDK | 模板的 `TEMPLATE_LICENSE.txt` 为 MIT，权利人记录为 NeoForged project。 | 参考版本与启动配置，Wrapper 配置以模板为起点。保留 [MDK 原许可](../gradle/wrapper/NEOFORGE-MDK-LICENSE.txt)。[上游模板许可](https://github.com/NeoForgeMDKs/MDK-1.21.1-ModDevGradle/blob/d69737d705926b200c23769f0a674ff6379badb4/TEMPLATE_LICENSE.txt) |
 | Gradle Wrapper | Gradle 9.2.1，Apache-2.0。 | 仓库的 `gradlew`、`gradlew.bat`、`gradle/wrapper/gradle-wrapper.jar` 为 Gradle 生成文件，保留脚本声明及 [Gradle 许可文本](../gradle/wrapper/GRADLE-LICENSE.txt)。[Gradle 校验值](https://gradle.org/release-checksums/) |
 | ModDevGradle、NeoForge、Minecraft | ModDevGradle 和 NeoForge 仓库声明 LGPL-2.1。Minecraft 游戏与映射受其上游条款约束。 | 由开发工具与运行环境解析，项目分发文件中仅包含 MKE 产物。 [ModDevGradle](https://github.com/NeoForged/ModDevGradle) · [NeoForge](https://github.com/NeoForged/NeoForge) · [Mojang 映射说明](https://github.com/NeoForged/NeoForm/blob/main/Mojang.md) |
-| Minecraft 模型和声画资源 | Minecraft 游戏资源。 | 组件物品引用原版物品贴图。分馏机、有机灌注器、流体转置机和助熔回收炉自建几何引用原版贴图，岩石熔融炉复用 MKE 几何并引用原版高炉及黑石贴图，浓卤引用原版水贴图。Mekanism 转换机、营养液化器和电力熔炼炉音效通过上游注册项引用。发行包中保存模型和引用。 |
-
-湿式筛分机复用 MKE 自有的助熔回收炉几何，模型引用 Minecraft 的深板岩、切制铜、海晶石、发射器正面和海晶灯贴图。洗水回用增幅引用海洋之心贴图。
+| Minecraft 模型和声画资源 | Minecraft 游戏资源。 | 组件物品引用原版物品贴图。有机灌注器、流体转置机和助熔回收炉自建几何引用原版贴图，岩石熔融炉复用 MKE 几何并引用原版高炉及黑石贴图。Mekanism 转换机、营养液化器和电力熔炼炉音效通过上游注册项引用。发行包中保存模型和引用。 |
 
 锯末回收增幅引用 Minecraft 的刷子贴图。精密锯木机和锯切工厂通过 MEK 的缓存、输入与产物处理接口接入，使用原生界面。
 
-冷却成型机复用 MKE 自有机架几何，引用 Minecraft 的石材、铁块、蓝冰、海晶灯和各档陶瓦贴图。成型模具引用原版下界合金碎片贴图。
+成型模具引用原版下界合金碎片贴图。
 
-离心分离机和热解炉复用 MKE 自有机架几何，引用原版磨制石材、铜、海晶灯、岩浆块、高炉正面与陶瓦贴图。
+离心分离机复用 MKE 自有机架几何，引用原版磨制石材、铜、海晶灯、岩浆块、高炉正面与陶瓦贴图。
 
 压制机、盐水结晶机和自动酿造机使用同一 MKE 机架及原版活塞、方解石、紫水晶块、下界砖和玻璃等贴图。铁板、铁齿轮和齿轮模具引用原版铁块、铁粒和燧石贴图。自动合成调用 MEK 原生机器，药水配方通过 NeoForge 的物品组件条件匹配。
 
-燃烧发电机使用 MKE 机架，模型引用原版磨制黑石、铜、煤炭块、岩浆块和熔炉正面。能源容器、线缆接口和火焰控件使用 MEK 运行依赖。
-
-岩浆发电机沿用 MKE 机架，模型引用原版磨制黑石、黑曜石、铜和岩浆块图块。流体能力、能源输出及客户端仪表使用 Mekanism 运行依赖。
-
-液体燃料发电机同样使用 MKE 机架，模型引用原版深板岩、铁、铜和蜂蜜块贴图。生物质油引用原版水材质并使用自定颜色，油桶由 NeoForge 原生流体容器模型渲染。
-
-食物和宝石发电机复用 MKE 机架，分别引用原版泥砖、干草块、南瓜、烟熏炉以及玄武岩、紫水晶和熔炉贴图。能源与物品端口使用 Mekanism 运行依赖，萤石燃料读取通用 `c:gems/fluorite` 标签。
-
-钱币、铸币模具使用 MKE 自有物品模型，引用原版铜块、铁块、金块与安山岩贴图。钱币发电机和附魔发电机沿用 MKE 机架并引用原版铜、金、紫水晶及黑曜石。附魔值通过 Minecraft 的物品组件接口读取。
-
 分区储柜使用 MKE 机架及原版木桶、原木、铁块、玻璃和铜纹理。两种发电增幅的物品模型引用原版火焰弹与红石比较器。侧面配置、红石控制及容量组件使用 Mekanism 运行依赖。
-
-大麦使用 MKE 绘制的生长阶段、穗粒和种子纹理，方块模型引用 Minecraft 原生作物结构。热力作物登记用于核对品种及年生习性。掉落、培育和堆肥使用本项目数据与 NeoForge 运行接口。 [热力农业许可说明](https://github.com/CoFH/ThermalCultivation/blob/e24f3d5454c7258b2ec9cddbe1e8f3658d34b913/README.md)
-
-玉米使用 MKE 绘制的茎叶、穗粒、种子和烤制纹理。热力作物登记用于核对高秆品种，烤玉米用途参考热力更新记录。两半定位、采收、培育和烹饪使用本项目代码与 Minecraft、NeoForge 运行接口。
-
-水稻、苋菜和三种新食物使用本项目绘制的像素纹理。水稻沿用原生作物结构，苋菜复用 MKE 双格作物行为。热力作物源码用于核对品种及高度。 [热力农业许可说明](https://github.com/CoFH/ThermalCultivation/blob/e24f3d5454c7258b2ec9cddbe1e8f3658d34b913/README.md)
 
 农业扩展按 Thermal Cultivation `11.0.1.24` 的发行内容和公开登记确定条目。MKE 的 Java 实现、配方参数、双语本地化及植物、食品、块体和工具纹理均独立编写。交互使用 Minecraft、NeoForge 和现有 MKE 机器接口。 [发行包](https://modrinth.com/mod/thermal-cultivation/version/A2jLUXFB) · [上游许可说明](https://github.com/CoFH/ThermalCultivation/blob/e24f3d5454c7258b2ec9cddbe1e8f3658d34b913/README.md)
 
 热力创新器具依据 `thermal_innovation-1.20.1-11.0.1.23.jar` 的注册表核对。该构件的许可证由其 `META-INF/mods.toml` 标为 CoFH 的专用许可证。MKE 的器具行为、图标、配方和本地化独立制作。 [发行包及其元数据](https://modrinth.com/mod/thermal-innovation/version/pzbezfsE)
 
-铁路运输按 Thermal Locomotion `11.0.1.19` 的发行登记核对。MKE 独立编写轨道、矿车、装卸站和配方，并绘制各类轨面及物品图标。车辆渲染使用 Minecraft 原生矿车模型，货箱取 Mekanism 已加载的方块状态。 [发行包](https://modrinth.com/mod/thermal-locomotion/version/nkfnQtdO)
-
 热力基础矿物按 `thermal_foundation-1.20.1-11.0.6.70.jar` 核对。该构件的模组元数据标明 CoFH 专用许可。MKE 的矿物配方、生成分布和图标独立编写，原生矿物加工使用 Mekanism 的公开配方类型。 [发行包](https://modrinth.com/mod/thermal-foundation/version/44ilyZbi)
 
-工程装药核对了上述热力基础构件内的 Thermal Core 登记和手册，以及 Thermal Locomotion `11.0.1.19` 的矿车登记。MKE 独立编写效果、配方和界面文字并绘制纹理。载体调用原生实体、渲染器、轨道和发射器。 [热力基础](https://modrinth.com/mod/thermal-foundation/version/44ilyZbi) · [热力机动](https://modrinth.com/mod/thermal-locomotion/version/nkfnQtdO)
-
-橡胶木和油砂使用上述热力基础构件、内嵌核心及 Thermal Expansion `11.0.1.29` 校对物品和加工用途。MKE 独立编写采液与分馏逻辑、配方、生成设置和纹理。木制块使用原生模型模板及状态约定，船和告示牌使用原生渲染器及本项目纹理。 [热力膨胀](https://modrinth.com/mod/thermal-expansion/version/Ux2Z0ow1)
-
-元素生物核对了热力基础发行构件内 Thermal Core 的登记、手册、掉落和生物群系配置。MKE 生物、弹体、战斗代码、状态图标、模型和纹理由项目独立制作。 [热力基础](https://modrinth.com/mod/thermal-foundation/version/44ilyZbi)
-
-工业流体、糖浆瓶与流体球参考热力基础内嵌 Thermal Core 的登记和热力膨胀的加工用途。MKE 独立制作行为、配方定义、物品纹理与本地化。液体引用 Minecraft 原生水纹理，桶使用 NeoForge 流体容器模型，流体球弹体使用 Minecraft 投掷物渲染器。 [热力基础](https://modrinth.com/mod/thermal-foundation/version/44ilyZbi) · [热力膨胀](https://modrinth.com/mod/thermal-expansion/version/Ux2Z0ow1)
+工业流体与流体球参考热力基础内嵌 Thermal Core 的登记和热力膨胀的加工用途。MKE 独立制作行为、配方定义、物品纹理与本地化。液体引用 Minecraft 原生水纹理，桶使用 NeoForge 流体容器模型，流体球弹体使用 Minecraft 投掷物渲染器。 [热力基础](https://modrinth.com/mod/thermal-foundation/version/44ilyZbi) · [热力膨胀](https://modrinth.com/mod/thermal-expansion/version/Ux2Z0ow1)
 
 便携储物袋、信素安全锁及 16 色岩棉依据同一 Thermal Core 发行构件核对。MKE 独立编写过滤、物品结算和配方功能，绘制物品及岩棉纹理。储物菜单引用 Minecraft 原生库存底图，物品权限由 Mekanism 运行依赖提供。 [热力基础](https://modrinth.com/mod/thermal-foundation/version/44ilyZbi)
-
-红图参考热力基础发行包中的操作说明。MKE 独立编写交互和放置逻辑并绘制空白与已写两种物品图标。配置能力、访问权限和物品配置组件由 Mekanism 运行依赖提供。 [热力基础](https://modrinth.com/mod/thermal-foundation/version/44ilyZbi)
 
 水源蓄水器和火成挤出机按热力基础发行构件内的手册及配方核对玩法。MKE 的方块检测、配方类型和产出结算独立编写。方块模型使用本项目机架并引用原版海晶石、铜、活塞和高炉贴图。侧面配置和容器沿用 Mekanism。 [热力基础](https://modrinth.com/mod/thermal-foundation/version/44ilyZbi)
 
 蜂巢提取器、水生诱捕器和鱼饵参考热力基础发行构件的手册及配方目标。MKE 独立制作加工逻辑、深水战利品表、鱼饵纹理和设备模型。普通鱼与杂物通过 Minecraft 原生战利品表引用，蜂巢状态与侧面输出分别使用 Minecraft 和 Mekanism 运行接口。 [热力基础](https://modrinth.com/mod/thermal-foundation/version/44ilyZbi)
 
-批量堆肥器、营养土灌注器和范围增强参考热力基础发行构件内的设备说明。MKE 独立编写贡献点、田间结算、范围和配方。方块模型引用本项目机架及 Minecraft 的木板、铜、堆肥桶、苔藓和侦测器贴图。增幅图标引用原版末影之眼，库存和电力输入使用 Mekanism 运行依赖。 [热力基础](https://modrinth.com/mod/thermal-foundation/version/44ilyZbi)
+范围增强参考热力基础发行构件内的设备说明。MKE 独立编写范围和配方。增幅图标引用原版末影之眼。 [热力基础](https://modrinth.com/mod/thermal-foundation/version/44ilyZbi)
 
 掉落物拾取器、销毁器和知识集中增幅参考热力基础发行构件的设备行为。MKE 独立编写过滤、暂存、销毁和经验单位计量。模型引用本项目机架及原版漏斗、铜、红石灯和高炉纹理。经验球合并计数通过 Minecraft 1.21.1 的窄范围 Mixin 访问器读写。 [热力基础](https://modrinth.com/mod/thermal-foundation/version/44ilyZbi)
 
@@ -131,7 +101,7 @@ MKE 自有代码和文档暂按仓库根目录的 [MIT 许可](../LICENSE) 提�
 
 矿物与催化剂对照 Thermal Expansion `11.0.1.29` 发行包中的感应炉配方。MKE 独立编写整数概率结算、工厂迁移、配方格式与富矿渣、朱砂粉、铜粒图标。运行层使用 Mekanism 现有能源、库存和侧面配置。 [热力膨胀发行包](https://www.curseforge.com/minecraft/mc-mods/thermal-expansion/files/5372749)
 
-感应后处理参考 Thermal Expansion `11.0.1.29` 的粉末、压板、装备与橡胶配方，以及 Thermal Core `11.0.6.24` 的装备回收经验用途。MKE 独立编写配方、定点经验结算、权限检查和三种压板图标。领取经验按钮使用 Minecraft 原版经验瓶物品模型。 [热力膨胀发行包](https://www.curseforge.com/minecraft/mc-mods/thermal-expansion/files/5372749) · [热力基础](https://modrinth.com/mod/thermal-foundation/version/44ilyZbi)
+感应后处理参考 Thermal Expansion `11.0.1.29` 的粉末、压板与装备配方，以及 Thermal Core `11.0.6.24` 的装备回收经验用途。MKE 独立编写配方、定点经验结算、权限检查和三种压板图标。领取经验按钮使用 Minecraft 原版经验瓶物品模型。 [热力膨胀发行包](https://www.curseforge.com/minecraft/mc-mods/thermal-expansion/files/5372749) · [热力基础](https://modrinth.com/mod/thermal-foundation/version/44ilyZbi)
 
 腐肉制皮、十种木材和西瓜锯切参考 Thermal Expansion `11.0.1.29` 的发行行为。MKE 独立编写适配、配方和经验组件。锯切木屑、原生机器及其配方缓存由 Mekanism 运行依赖提供，领取按钮引用 Minecraft 经验瓶。 [热力膨胀发行包](https://www.curseforge.com/minecraft/mc-mods/thermal-expansion/files/5372749)
 
@@ -139,27 +109,25 @@ MKE 自有代码和文档暂按仓库根目录的 [MIT 许可](../LICENSE) 提�
 
 压制目录依据 Thermal Expansion `11.0.1.29` 的 155 条配方及 Thermal Core `11.0.6.24` 的钱币燃料和包装用途。MKE 独立编写加工定义、流体提交、包装块模型及模具、钱币和齿轮图标。木屑和木炭块复用 Mekanism 已有注册项，乳胶沿用 MKE 流体。 [热力膨胀发行包](https://www.curseforge.com/minecraft/mc-mods/thermal-expansion/files/5372749) · [热力基础](https://modrinth.com/mod/thermal-foundation/version/44ilyZbi)
 
-流体装填与精炼对照 Thermal Expansion `11.0.1.29` 发行包的 23 条装填与 5 条精炼定义。MKE 独立编写加工数据、经验结算和汇总液槽界面。水瓶、混凝土和苔石使用 Minecraft 物品及组件；流体管道和机器界面通过 Mekanism 运行依赖实现。 [热力膨胀发行包](https://www.curseforge.com/minecraft/mc-mods/thermal-expansion/files/5372749)
+流体装填对照 Thermal Expansion `11.0.1.29` 发行包的装填定义。MKE 独立编写加工数据、经验结算和汇总液槽界面。水瓶、混凝土和苔石使用 Minecraft 物品及组件；流体管道和机器界面通过 Mekanism 运行依赖实现。 [热力膨胀发行包](https://www.curseforge.com/minecraft/mc-mods/thermal-expansion/files/5372749)
 
 冷却和结晶比对 Thermal Expansion `11.0.1.29` 的发行配方及 Thermal Core `11.0.6.24` 的默认结晶费用。MKE 独立编写可选模具和加工数据，原创绘制球形成型模具与硫晶体。使用 Minecraft 和 Mekanism 已有流体、矿物粉、工厂安装器与管网。 [热力膨胀发行包](https://www.curseforge.com/minecraft/mc-mods/thermal-expansion/files/5372749)
 
-离心与热解核对 Thermal Expansion `11.0.1.29` 的发行数据和 Thermal Core `11.0.6.24` 的默认费用。MKE 独立编写加工数据、整数抽样、共用余料槽及存档兼容。沿用 MKE 岩棉和流体，并引用 Minecraft 与 Mekanism 已有材料。 [热力膨胀发行包](https://www.curseforge.com/minecraft/mc-mods/thermal-expansion/files/5372749)
+离心核对 Thermal Expansion `11.0.1.29` 的发行数据和 Thermal Core `11.0.6.24` 的默认费用。MKE 独立编写加工数据、整数抽样、共用余料槽及存档兼容。沿用 MKE 岩棉和流体，并引用 Minecraft 与 Mekanism 已有材料。 [热力膨胀发行包](https://www.curseforge.com/minecraft/mc-mods/thermal-expansion/files/5372749)
 
 岩石熔融补充目录核对 Thermal Expansion `11.0.1.29` 的 14 条发行配方。MKE 独立编写配方与余热下限，使用 Minecraft 和 MKE 已有的方块、物品与流体，以及 Mekanism 管网。 [热力膨胀发行包](https://www.curseforge.com/minecraft/mc-mods/thermal-expansion/files/5372749)
 
 固定产量植生参考 Thermal Expansion `11.0.1.29` 的发行定义中的培育对象和批量。MKE 独立编写生长和水耗数据，沿用自己的有机灌注器和种源回收机制。输入与产物由 Minecraft 已有注册项提供。 [热力膨胀发行包](https://www.curseforge.com/minecraft/mc-mods/thermal-expansion/files/5372749)
 
-植生抽样与催化参考 Thermal Expansion `11.0.1.29` 的作物产物及催化倍率。MKE 独立编写概率抽样、工厂存档、公共余料槽、配方格式和经验结算。材料沿用 Minecraft 原有物品与 MKE 橡胶木、堆肥和植生肥。 [热力膨胀发行包](https://www.curseforge.com/minecraft/mc-mods/thermal-expansion/files/5372749)
+植生抽样与催化参考 Thermal Expansion `11.0.1.29` 的作物产物及催化倍率。MKE 独立编写概率抽样、工厂存档、公共余料槽、配方格式和经验结算。材料沿用 Minecraft 原有物品与 MKE 植生肥。 [热力膨胀发行包](https://www.curseforge.com/minecraft/mc-mods/thermal-expansion/files/5372749)
 
 批量药液参考 Thermal Core `11.0.6.24` 手册记载的整桶酿造与四瓶分装。MKE 独立编写两罐结算、数据包定义、工厂布局与物流链，使用 Minecraft 和 NeoForge 的世界酿造注册与 Mekanism 的能源、液罐和机械管道。 [热力手册所在构件](https://modrinth.com/mod/thermal-foundation/version/44ilyZbi)
 
 铜装备回收通过数据包可选引用 Copper Equipment `1.3.5` 与 Copper Tools & Armor `1.0.0` 的物品注册 ID。发行构件供独立服和 GameTest 验收。MKE 使用自身的标签与配方，铜锭由 Minecraft 注册提供。 [Copper Equipment](https://modrinth.com/mod/copper-equipment/version/9p4nSJEO) · [Copper Tools & Armor](https://modrinth.com/mod/copper-tools-and-armour/version/y8cySGC0)
 
-红蓝宝石核对 Thermal Foundation `11.0.6.70` 的注册项、Thermal Expansion `11.0.1.29` 的助熔产物和 Thermal Core `11.0.6.24` 的宝石燃料。MKE 独立编写配方、矿脉和十二张像素纹理，使用现有 MEK 与 MKE 机器。 [Foundation 与内嵌 Core](https://modrinth.com/mod/thermal-foundation/version/44ilyZbi) · [Expansion](https://www.curseforge.com/minecraft/mc-mods/thermal-expansion/files/5372749)
-
 Mekanism 材料压制、萤石结晶与矿石副产品对照 Thermal Integration `11.0.1.27` 的发行定义。MKE 使用项目自己的配方格式和原有模具，使用 Mekanism 注册项及其原生萤石粉碎。 [Integration 发行构件](https://modrinth.com/mod/thermal-integration/version/hFWGuy24)
 
-钢与玫瑰金参考 Thermal Integration `11.0.1.27` 的材料和工业配方。MKE 沿用自身的零件纹理形状并新编配色，通过可选标签引用经核查的 Mekanism Tools 钢装备注册 ID。原生钢的储存、粉碎与烧炼由 Mekanism 运行依赖提供。 [Integration 发行构件](https://modrinth.com/mod/thermal-integration/version/hFWGuy24) · [Mekanism Tools](https://modrinth.com/mod/mekanism-tools/version/v5zlSE9s)
+钢参考 Thermal Integration `11.0.1.27` 的材料和工业配方。MKE 沿用自身的零件纹理形状并新编配色，通过可选标签引用经核查的 Mekanism Tools 钢装备注册 ID。原生钢的储存、粉碎与烧炼由 Mekanism 运行依赖提供。 [Integration 发行构件](https://modrinth.com/mod/thermal-integration/version/hFWGuy24) · [Mekanism Tools](https://modrinth.com/mod/mekanism-tools/version/v5zlSE9s)
 
 农夫乐事配方使用 Farmer’s Delight `1.21.1-1.3.4` 的作物及奶瓶注册 ID，根据 Thermal Integration 的配方作用独立编写。机器、催化、存档与抽样沿用 MKE 实现，牛奶流体使用 NeoForge 注册。 [农夫乐事](https://modrinth.com/mod/farmers-delight/version/XTVZDOol) · [Thermal Integration](https://modrinth.com/mod/thermal-integration/version/hFWGuy24)
 
@@ -175,7 +143,7 @@ Biomes O’ Plenty `21.1.0.14` 发行构件声明 All Rights Reserved。MKE 独�
 
 Quark `4.1-489` 的发行元数据指向项目许可证。MKE 通过可选注册 ID 接入木材和包装物，配方、耗能、存档续做和材料守恒测试由 MKE 独立编写。Quark 和 Zeta 构件用于本地验收。 [Quark](https://modrinth.com/mod/quark/version/PVhkl2hW) · [Quark 许可证](https://github.com/VazkiiMods/Quark/blob/master/LICENSE.md) · [Zeta](https://modrinth.com/mod/zeta/version/K1ud4eOu)
 
-神秘农业 `8.0.29` 和 Cucumber `8.0.16` 的发行元数据声明 MIT。MKE 仅引用注册 ID、调用原生配方条件，并为橡胶提供通用标签。种源保留、配方计量、条件兼容和测试由 MKE 独立编写，发行构件用于本地验证。 [神秘农业](https://modrinth.com/mod/mystical-agriculture/version/4Wc9oVPI) · [Cucumber](https://modrinth.com/mod/cucumber/version/8421rqFF)
+神秘农业 `8.0.29` 和 Cucumber `8.0.16` 的发行元数据声明 MIT。MKE 仅引用注册 ID、调用原生配方条件。种源保留、配方计量、条件兼容和测试由 MKE 独立编写，发行构件用于本地验证。 [神秘农业](https://modrinth.com/mod/mystical-agriculture/version/4Wc9oVPI) · [Cucumber](https://modrinth.com/mod/cucumber/version/8421rqFF)
 
 电能限流与流体过滤核对 Thermal Dynamics `11.0.1.23` 的发行构件及对应源码。MKE 独立编写装置、计量、过滤规则和分页界面。工业模型沿用仓库已有外壳，纹理引用 Minecraft 资源。运行时通过 Mekanism 的能源、流体、配置、容器和管网接口工作。 [Thermal Dynamics 发行构件](https://www.curseforge.com/minecraft/mc-mods/thermal-dynamics/files/5372747)
 
@@ -203,27 +171,21 @@ Quark `4.1-489` 的发行元数据指向项目许可证。MKE 通过可选注册
 
 工业材料对照 Thermal Core `11.0.6.24` 的炉渣加工、材料块交互与基础燃料用途。MKE 独立编写方块、配方和验收。新炉渣建材的开发模型引用 Minecraft 方块纹理，木炭块直接复用运行依赖 Mekanism `10.7.19.85` 的注册项。 [Thermal Foundation](https://modrinth.com/mod/thermal-foundation/version/44ilyZbi) · [Mekanism](https://github.com/mekanism/Mekanism/releases/tag/v1.21.1-10.7.19.85)
 
-车载容器对照 Thermal Locomotion `11.0.1.19` 的运输矿车和装配入口。MKE 独立实现装卸、状态迁移及界面，采用 Mekanism 的容器、物品槽和仪表，以及 Minecraft 与 NeoForge 的实体、物品组件和储液接口。 [Thermal Locomotion 发行包](https://modrinth.com/mod/thermal-locomotion/version/nkfnQtdO)
-
-分区整批放行对照 Thermal Dynamics `11.0.1.23` 物流缓冲的放空与重启规则。MKE 独立编写双分区阶段、槽级权限、搬运记录和界面按钮，实际传输复用 Mekanism 的运输机与自动弹出。 [Thermal Dynamics 发行包](https://www.curseforge.com/minecraft/mc-mods/thermal-dynamics/files/5372747)
-
 便携储液、范围和炼金增幅对照 Thermal Innovation `11.0.1.23` 发布构件中的适用器具。MKE 独立编写装备判定、储量、药效和范围结算，使用项目既有物品资产、Mekanism 容器以及 Minecraft 和 NeoForge 的原生接口。 [Thermal Innovation 发行包](https://modrinth.com/mod/thermal-innovation/version/pzbezfsE)
 
 野外工具和防护装备对照 Thermal Core `11.0.6.24` 及 CoFH Core `11.0.2.56` 的发行注册、手册及公开源码。MKE 独立编写防护、配方和属性，使用 Minecraft 临时模型、NeoForge 伤害与效果接口以及 Mekanism 的原生充放电槽。 [Thermal Foundation 发行包](https://modrinth.com/mod/thermal-foundation/version/44ilyZbi) · [NeoForge 能力](https://docs.neoforged.net/docs/1.21.1/inventories/capabilities/)
 
-储料柜逐槽补货、组件匹配开关及物料齐套对照 Thermal Dynamics `11.0.1.23` 的发行源码。配额模型、存档迁移、界面控件和验收由 MKE 独立编写，沿用 Mekanism `10.7.19.85` 槽位、同步和物流预判机制。 [Thermal Dynamics 发行包](https://www.curseforge.com/minecraft/mc-mods/thermal-dynamics/files/5372747) · [Mekanism 版本](https://github.com/mekanism/Mekanism/releases/tag/v1.21.1-10.7.19.85)
-
 JEI 查询接入依赖 MIT 许可的 `19.20.0.239` 公共 API。分类绘制、机器配方适配及联调由 MKE 独立编写。JEI 仅作为可选客户端依赖，未打包其代码或资产。 [JEI 源码与许可](https://github.com/mezz/JustEnoughItems) · [JEI 插件文档](https://github.com/mezz/JustEnoughItems/wiki/Creating-Plugins)
 
-基础设备及催化剂的查询对照 Thermal Core `11.0.6.24` 的发行分类。MKE 独立编写环境条件、堆肥优先级、试剂倍率和余料展示，调用 Minecraft 配方接口及 JEI 公共 API。原生锯切分类的衔接依据 Mekanism `10.7.19.85` 的真实配方 ID。 [CoFH 版本记录](https://github.com/CoFH/Version/blob/main/thermal/changelog.md) · [Mekanism 版本](https://github.com/mekanism/Mekanism/releases/tag/v1.21.1-10.7.19.85)
+EMI 查询接入使用 Emi 的 EMI `1.1.24+1.21.1` 公共 API，其模组元数据声明 MIT。`libs/emi-api-1.1.24+1.21.1.jar` 只含该发行包的 `dev/emi/emi/api/` 类和许可文本，仅供编译，不打入成品。发行包内没有许可文件，附带的 MIT 文本取自上游仓库，版权行为 `Copyright (c) 2022 Emi`。 [EMI 源码](https://github.com/emilyploszaj/emi)
 
-地、冰、雷元素工具和信素锁对照 Thermal Core `11.0.6.24` 的发行注册与操作说明。MKE 独立编写交互、配方与凝结计时，复用 MKE 已有元素投射物、Minecraft 临时模型、NeoForge 事件和 Mekanism 安全能力。 [Thermal Foundation 发行构件](https://modrinth.com/mod/thermal-foundation/version/44ilyZbi) · [Mekanism 版本](https://github.com/mekanism/Mekanism/releases/tag/v1.21.1-10.7.19.85)
+基础设备及催化剂的查询对照 Thermal Core `11.0.6.24` 的发行分类。MKE 独立编写环境条件、试剂倍率和余料展示，调用 Minecraft 配方接口及 JEI 公共 API。原生锯切分类的衔接依据 Mekanism `10.7.19.85` 的真实配方 ID。 [CoFH 版本记录](https://github.com/CoFH/Version/blob/main/thermal/changelog.md) · [Mekanism 版本](https://github.com/mekanism/Mekanism/releases/tag/v1.21.1-10.7.19.85)
 
 物品和流体过滤增幅对照 Thermal Core `11.0.6.24` 的发行注册与手册。MKE 独立编写样品数据组件、菜单和能力接入，引用 Minecraft 临时物品图标，以及 Mekanism `10.7.19.85` 的输入能力代理。 [Thermal Foundation 发行构件](https://modrinth.com/mod/thermal-foundation/version/44ilyZbi) · [Mekanism 版本](https://github.com/mekanism/Mekanism/releases/tag/v1.21.1-10.7.19.85)
 
 便携和车载过滤独立编写，沿用 MKE 改装结构与 NeoForge 的物品、实体流体能力。临时物品模型使用既有过滤增幅资源。 [NeoForge 1.21.1 能力文档](https://docs.neoforged.net/docs/1.21.1/inventories/capabilities/)
 
-两种流体伺服及红石筛选旁通对照 Thermal Dynamics `11.0.1.23` 的发行源码。独立编写配额、保存、菜单和合成，使用 Mekanism 原生侧面配置及 MKE 机身模型。前面板临时引用 Minecraft 铜块及金块贴图。 [Thermal Dynamics 发行包](https://www.curseforge.com/minecraft/mc-mods/thermal-dynamics/files/5372747)
+红石筛选旁通对照 Thermal Dynamics `11.0.1.23` 的发行源码，由 MKE 独立编写。 [Thermal Dynamics 发行包](https://www.curseforge.com/minecraft/mc-mods/thermal-dynamics/files/5372747)
 
 扩容附魔对照 CoFH Core `11.0.2.56` 的公开注册、Thermal Core `11.0.6.24` 发行手册及 Thermal Locomotion `11.0.1.19` 的运输矿车。MKE 独立编写附魔规则、容量适配及验收，使用 Minecraft 与 NeoForge 的动态附魔组件和原版菜单。 [Holding 源码](https://github.com/CoFH/CoFHCore/blob/1.20.x/src/main/java/cofh/core/common/enchantment/HoldingEnchantment.java) · [Thermal Locomotion 发行包](https://modrinth.com/mod/thermal-locomotion/version/nkfnQtdO)
 
@@ -241,8 +203,6 @@ Forgebound 合金输送验收调用铸魂本体和奥术附属 `0.1.0-dev` 本�
 
 器具的多档倍率以 Thermal Innovation `11.0.1.23` 与 Thermal Core `11.0.6.24` 发行手册中的整体组件说明为参考。数据定义、装卸逻辑及边界验收由 MKE 独立编写，充放电使用 NeoForge 能源能力与 Mekanism 现有充电槽。 [Thermal Innovation 发行构件](https://modrinth.com/mod/thermal-innovation/version/pzbezfsE)
 
-货运矿车的多档整体组件复用 MKE 自有的器具倍率。车体和物品的存档迁移、车载部件控件与装卸验收均由 MKE 编写，沿用 Mekanism 容器及 NeoForge 数据组件。对照的 Thermal Locomotion 发行构件为 `11.0.1.19`。 [Thermal Locomotion 发行构件](https://modrinth.com/mod/thermal-locomotion/version/nkfnQtdO)
-
 基础燃料与铸币依据 Thermal Core `11.0.6.24`、Thermal Foundation `11.0.6.70` 的发行数据核对。钱币模型引用 MKE 已有币形和 MKE、Mekanism、Minecraft 的运行纹理。通用燃料通过 NeoForge 的物品属性查询与 MKE 原有发电结算独立实现。熔融钢联动验证 Productive Metalworks `1.21.1-1.15.1` 的注册流体和每锭液量，沉浸工程提供实际模具和产物。 [Thermal Foundation](https://modrinth.com/mod/thermal-foundation/version/44ilyZbi) · [Productive Metalworks](https://github.com/JDKDigital/productivemetalworks/tree/dev-1.21.1)
 
 辅助反应室的默认功率和效率依据 Thermal Core `11.0.6.24` 的发行手册和注册值核对。MKE 独立实现规则、准确的燃烧末刻、原有档案兼容及验收用例。临时物品模型引用 MKE 的既有发电增幅纹理。 [Thermal Foundation](https://modrinth.com/mod/thermal-foundation/version/44ilyZbi)
@@ -253,15 +213,7 @@ Forgebound 合金输送验收调用铸魂本体和奥术附属 `0.1.0-dev` 本�
 
 原版宝石齿轮与充能弹加工行为对照 Thermal Core `11.0.6.24` 的宝石组注册、发行配方及 Thermal Expansion `11.0.1.29` 的齿轮模具配方。MKE 配方与验收独立编写，齿轮开发图标引用 MKE 自有纹理。粉末由 Mekanism、MKE 或 AE2 的现有注册项提供。 [Thermal Foundation](https://modrinth.com/mod/thermal-foundation/version/44ilyZbi) · [Thermal Expansion](https://www.curseforge.com/minecraft/mc-mods/thermal-expansion/files/5372749)
 
-水下矿车的储气上限、恢复速率和水下呼吸效果通过 Thermal Locomotion `11.0.1.19` 发行构件核对。MKE 独立实现供气、存档和装卸站信号隔离，附魔使用 NeoForge 的物品扩展接口。 [Thermal Locomotion](https://modrinth.com/mod/thermal-locomotion/version/nkfnQtdO)
-
 通量钻锯的范围选择、矿用附魔和电锯右键功能对照 Thermal Innovation `11.0.1.23` 发行构件。范围存档、扣费、标签和验收由 MKE 独立编写，右键转换调用 Minecraft 原生斧类交互。 [Thermal Innovation](https://modrinth.com/mod/thermal-innovation/version/pzbezfsE)
-
-洒水壶改装、非耕地植物及四种餐食的原生效果通过 Thermal Cultivation `11.0.1.24` 发行构件核对。MKE 独立实现现有组件兼容、容量保护、浇地和验收，使用 NeoForge 流体能力及 Minecraft 生长、食用和药效接口。 [Thermal Cultivation](https://modrinth.com/mod/thermal-cultivation/version/A2jLUXFB)
-
-净化和清明的效果与持续时间对照 CoFH Core `11.0.2.56` 源码和 Thermal Cultivation `11.0.1.24` 发行构件。MKE 独立实现效果、储存返还和经验球来源。临时效果图标使用项目已有的植生肥和经验水晶纹理。 [CoFH Core](https://www.curseforge.com/minecraft/mc-mods/cofh-core) · [Thermal Cultivation](https://modrinth.com/mod/thermal-cultivation/version/A2jLUXFB)
-
-便携药剂流体能力、自动小剂量注射和药箭用量通过 Thermal Innovation `11.0.1.23` 发行构件与 Thermal Core 的手册核对。MKE 独立实现定点药量、存档兼容、流体能力、原生弹药结算和验收。储液接口使用 NeoForge 与 Mekanism 的现有能力。 [Thermal Innovation](https://modrinth.com/mod/thermal-innovation/version/pzbezfsE)
 
 Forgebound 部件成型在运行时读取本地 `0.1.0-dev` 依赖的原生配方和材料目录，并调用其公开的成型结果和回炉计量方法。MKE 独立编写适配、逐线预算、保存与验收。部件定义、源配方和模型仍由 Forgebound 依赖提供。
 
@@ -275,15 +227,14 @@ Forgebound 部件成型在运行时读取本地 `0.1.0-dev` 依赖的原生配�
 
 经验图标使用 Minecraft 的经验瓶，领取使用项目现有经验账本。能量显示调用运行时 Mekanism 的单位设置和格式化接口。 [Thermal Core 模块](https://github.com/CoFH/ThermalCore/tree/1.20.x) · [Mekanism](https://github.com/mekanism/Mekanism/tree/1.21.x)
 
-流体精炼的副产物增幅延用 MKE 已有的配方、样本保存和机床增幅能力。富集与溢出的玩法参考 Thermal Core 的机器增幅目录，MKE 的逐线双液结算和适用范围独立实现。 [Thermal Core 增幅规则](https://github.com/CoFH/ThermalCore/blob/1.20.x/src/main/java/cofh/thermal/lib/util/ThermalAugmentRules.java)
+副产物增幅延用 MKE 已有的配方、样本保存和机床增幅能力。富集与溢出的玩法参考 Thermal Core 的机器增幅目录，MKE 的适用范围独立实现。 [Thermal Core 增幅规则](https://github.com/CoFH/ThermalCore/blob/1.20.x/src/main/java/cofh/thermal/lib/util/ThermalAugmentRules.java)
 
 锡、铅、镍、银的矿物副产配比及八种基础金属的粉板回收对照 Thermal Foundation `11.0.6.70` 发行目录。MKE 配方使用现有类型和原生通用标签。青铜工具与护甲来自运行时可选的 Mekanism Tools `10.7.19.85`。 [Thermal Foundation](https://modrinth.com/mod/thermal-foundation/version/44ilyZbi) · [Mekanism Tools](https://www.curseforge.com/minecraft/mc-mods/mekanism-tools/files/all)
 
-种源植被范围、亚麻纺线、菌菇基底及两种蛋糕的相对产能对照 Thermal Cultivation `11.0.1.24` 和基础发电配方。MKE 使用自己的种子战利品表、服务器谓词、原生剪切能力及基础能量计量。 [Thermal Cultivation](https://modrinth.com/mod/thermal-cultivation/version/A2jLUXFB)
+菌菇基底对照 Thermal Cultivation `11.0.1.24`。 [Thermal Cultivation](https://modrinth.com/mod/thermal-cultivation/version/A2jLUXFB)
 
 便携器具的佩戴槽、供电范围及磁铁主动吸取参考 Thermal Innovation `11.0.1.23`。MKE 独立编写槽位标签、暂停状态、过滤与结算。饰品槽访问使用 Curios 发行包的公开 NeoForge 能力，兼容性测试使用 `9.6.1+1.21.1`，其发行元数据标记 `LGPL-3.0-or-later`。测试仅在本地额外加载该构件。 [Thermal Innovation](https://github.com/CoFH/ThermalInnovation/tree/1.20.x) · [Curios API](https://docs.illusivesoulworks.com/curios/inventory/basic-inventory) · [Curios 发行包](https://modrinth.com/mod/curios/version/8lywiRts)
 
-能源炉端口使用 MKE 自有炉体、线圈和 `charge_surface` 材质。新模型的接口面使用 Minecraft 的铜、金、青色混凝土纹理及运行依赖 Mekanism 的 `ports` 和 `ports_led` 指示纹理。旋转规则和模型结构由 MKE 编写。 [Mekanism 运行依赖](https://github.com/mekanism/Mekanism/releases/tag/v1.21.1-10.7.19.85)
 
 以后有复用时，在此按文件记录路径、作者、上游 URL、固定版本、许可和修改情况。MKE 模型、图标和 GUI 以原创资源立项，使用现有素材前按其文件级来源确认授权。
 
@@ -297,7 +248,7 @@ Forgebound 部件成型在运行时读取本地 `0.1.0-dev` 依赖的原生配�
 
 ## 0.1.3-rc.2 本地开发记录
 
-`multi_source_augment.png` 与 `bulk_ejection_augment.png` 为本项目独立绘制的 16×16 像素图案，沿用自有组件外框与配色。未提取 Thermal 或其他模组的美术素材。离心、热解两步路线和额外源方块加速由焓能学实现。设备形态和适用能力参考 Thermal Foundation 11.0.6.70 内嵌的 Thermal Core 11.0.6.24。
+`multi_source_augment.png` 与 `bulk_ejection_augment.png` 为本项目独立绘制的 16×16 像素图案，沿用自有组件外框与配色。未提取 Thermal 或其他模组的美术素材。离心两步路线和额外源方块加速由焓能学实现。设备形态和适用能力参考 Thermal Foundation 11.0.6.70 内嵌的 Thermal Core 11.0.6.24。
 
 紧凑型工业涡轮机按 Compact Mekanism Machines 0.2.0 发行构件的原生能量接口适配。Evolved Mekanism 1.3.0-fix3 的可选发电注册通过版本和资源来源核对。附属文件均只作独立运行依赖，焓能学未内置其二进制或修改其发行包。
 
@@ -431,7 +382,3 @@ Team CoFH 的 Thermal Expansion 1.12.2 5.5.7.1 仅作设备工作面和用途的
 ## 0.2.0-rc.14 Mekanism 运行版本
 
 Mekanism 团队的 10.7.19.85 与 10.7.20.86 核心模组按独立依赖加载。新版 Maven POM 标注 MIT。本项目调用原生传输类型过滤和锯切输出处理器，旧版的逐刀兼容逻辑由焓能学实现。同版 Mekanism Generators 作为外部模组参与验证。[10.7.20.86 Maven 元数据](https://modmaven.dev/mekanism/Mekanism/1.21.1-10.7.20.86/Mekanism-1.21.1-10.7.20.86.pom) · [接口与适配理由](architecture-decisions.md#adr-228同一发行包支持-mek-10719-和-10720)
-
-## 0.2.0-rc.15 蒸汽能源炉面板
-
-参考 Mekanism 团队 10.7.20.86 的气液转换机对储槽和转换方向的表达。面板布局、模式映射和中英文提示由焓能学编写。储槽、方向箭头和横向电量条直接调用已安装 Mekanism 的界面组件，水滴沿用焓能学已有绘制方式。[上游面板](https://github.com/mekanism/Mekanism/blob/v1.21.1-10.7.20.86/src/main/java/mekanism/client/gui/machine/GuiRotaryCondensentrator.java) · [Mekanism 许可证](https://github.com/mekanism/Mekanism/blob/v1.21.1-10.7.20.86/LICENSE)

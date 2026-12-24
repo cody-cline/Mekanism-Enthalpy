@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "tag": "c:dusts/soul_sand"
+    },
+    {
+      "tag": "c:dusts/soul_sand"
+    },
+    {
+      "tag": "c:dusts/iron"
+    },
+    {
+      "tag": "c:dusts/copper"
+    }
+  ],
+  "result": {
+    "id": "mekenthalpy:soul_infused_dust",
+    "count": 2
+  }
+}

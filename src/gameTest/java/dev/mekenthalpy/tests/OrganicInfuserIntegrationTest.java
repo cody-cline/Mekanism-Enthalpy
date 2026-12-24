@@ -1,10 +1,10 @@
 package dev.mekenthalpy.tests;
 
 import dev.mekenthalpy.item.EnthalpyItems;
-import dev.mekenthalpy.machine.FractionatorBlocks;
 import dev.mekenthalpy.machine.OrganicInfuserBlocks;
 import dev.mekenthalpy.machine.OrganicInfuserBlocks.Variant;
 import dev.mekenthalpy.machine.OrganicInfuserTile;
+import dev.mekenthalpy.machine.RockMelterBlocks;
 import dev.mekenthalpy.menu.MachineAugmentControl;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
@@ -63,7 +63,7 @@ public final class OrganicInfuserIntegrationTest {
         var plain = place(test, MACHINE);
         var equipped = place(test, new BlockPos(1, 1, 0));
         var incompatiblePos = new BlockPos(0, 1, 1);
-        test.setBlock(incompatiblePos, FractionatorBlocks.Variant.MACHINE.block());
+        test.setBlock(incompatiblePos, RockMelterBlocks.Variant.MACHINE.block());
         var incompatible = test.getBlockEntity(incompatiblePos);
         ItemStack probe = new ItemStack(EnthalpyItems.SEED_RECOVERY_AUGMENT.get());
         test.assertTrue(MachineUpgrades.installAugment(incompatible, 0, probe) == InstallResult.WRONG_MACHINE && probe.getCount() == 1,

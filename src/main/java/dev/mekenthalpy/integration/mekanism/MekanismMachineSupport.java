@@ -1,14 +1,13 @@
 package dev.mekenthalpy.integration.mekanism;
 
+import dev.mekenthalpy.mixin.UpgradeSupportAccessor;
+import mekanism.common.block.attribute.AttributeUpgradeSupport;
+import mekanism.api.Upgrade;
 import dev.mekenthalpy.machine.AquaticEntanglerTile;
-import dev.mekenthalpy.machine.BatchComposterTile;
-import dev.mekenthalpy.machine.ColdFormerTile;
 import dev.mekenthalpy.machine.CollectorTile;
-import dev.mekenthalpy.machine.CombustionDynamoTile;
-import dev.mekenthalpy.machine.ThermalMediatorTile;
+import dev.mekenthalpy.machine.EnthalpyConfigurableTile;
 import dev.mekenthalpy.machine.EnvironmentalGeneratorTile;
 import dev.mekenthalpy.machine.ExperienceCondenserTile;
-import dev.mekenthalpy.machine.FractionatorTile;
 import dev.mekenthalpy.machine.HigherFactories;
 import dev.mekenthalpy.machine.HiveHopperTile;
 import dev.mekenthalpy.machine.FluidTransposerTile;
@@ -17,8 +16,6 @@ import dev.mekenthalpy.machine.OrganicInfuserTile;
 import dev.mekenthalpy.machine.PotionDiffuserTile;
 import dev.mekenthalpy.machine.RockMelterTile;
 import dev.mekenthalpy.machine.SolidProcessorTile;
-import dev.mekenthalpy.machine.SoilInfuserTile;
-import dev.mekenthalpy.machine.WetSieveTile;
 import dev.mekenthalpy.machine.WorkbenchTile;
 import dev.mekenthalpy.mixin.NativeFactoryTimingAccessor;
 import dev.mekenthalpy.mixin.NativeProgressTimingAccessor;
@@ -69,6 +66,11 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class MekanismMachineSupport {
     private static final Set<String> NATIVE_FACTORY_FAMILIES = Set.of("smelting", "enriching", "crushing", "compressing", "combining",
             "purifying", "injecting", "infusing", "sawing");
+    // Mekanism's other machines with a speed upgrade. Their ME versions are covered by MeSingleMachine.
+    private static final Set<String> NATIVE_SINGLES = Set.of("pressurized_reaction_chamber", "chemical_crystallizer",
+            "chemical_dissolution_chamber", "chemical_oxidizer", "nutritional_liquifier", "pigment_extractor", "painting_machine",
+            "chemical_infuser", "chemical_washer", "rotary_condensentrator", "electrolytic_separator", "isotopic_centrifuge", "pigment_mixer",
+            "formulaic_assemblicator", "electric_pump", "fluidic_plenisher", "qio_importer", "qio_exporter");
     private static final TagKey<Block> ADDON_PROCESSING_MACHINES = TagKey.create(Registries.BLOCK,
             ResourceLocation.fromNamespaceAndPath("mekenthalpy", "addon_processing_machines"));
     private static final TagKey<Block> ADDON_PROCESSING_FACTORIES = TagKey.create(Registries.BLOCK,
@@ -83,11 +85,11 @@ public final class MekanismMachineSupport {
     }
 
     public static boolean supports(BlockEntity tile) {
-        return tile instanceof FractionatorTile || tile instanceof OrganicInfuserTile || tile instanceof FluidTransposerTile
-                || tile instanceof InductionReclaimerTile || tile instanceof RockMelterTile || tile instanceof WetSieveTile
-                || tile instanceof ColdFormerTile || tile instanceof SolidProcessorTile || tile instanceof CombustionDynamoTile
-                || tile instanceof ThermalMediatorTile || tile instanceof EnvironmentalGeneratorTile || tile instanceof HiveHopperTile
-                || tile instanceof AquaticEntanglerTile || tile instanceof BatchComposterTile || tile instanceof SoilInfuserTile
+        return tile instanceof OrganicInfuserTile || tile instanceof FluidTransposerTile
+                || tile instanceof InductionReclaimerTile || tile instanceof RockMelterTile
+                || tile instanceof SolidProcessorTile
+                || tile instanceof EnvironmentalGeneratorTile || tile instanceof HiveHopperTile
+                || tile instanceof AquaticEntanglerTile
                 || tile instanceof CollectorTile
                 || tile instanceof PotionDiffuserTile || tile instanceof ExperienceCondenserTile
                 || tile instanceof WorkbenchTile || tile instanceof dev.mekenthalpy.machine.AutomationTile
@@ -96,7 +98,7 @@ public final class MekanismMachineSupport {
 
     public static boolean isNativeUpgradeHost(BlockEntity tile) {
         return isNativeItemProcessor(tile) || tile instanceof TileEntityPrecisionSawmill
-                || tile instanceof TileEntityDigitalMiner
+                || tile instanceof TileEntityDigitalMiner || isNativeSingle(tile)
                 || isNativeFactory(tile) || tile instanceof ForeignFactoryTiming || isNativeChemicalMachine(tile) || NativeStorageHolding.supports(tile)
                 || MeSingleMachine.supports(tile) || isAddonProcessingMachine(tile) || tile instanceof AddonAdvancedFactory || tile instanceof MagicMachineHost
                 || tile instanceof NativeGenerator || tile instanceof MachineUpgrades.ReactorCoolantHost
@@ -110,6 +112,16 @@ public final class MekanismMachineSupport {
                     case "energized_smelter", "crusher", "enrichment_chamber", "combiner" -> true;
                     default -> false;
                 };
+    }
+
+    public static boolean isNativeSingle(BlockEntity tile) {
+        var id = BuiltInRegistries.BLOCK.getKey(tile.getBlockState().getBlock());
+        return id.getNamespace().equals(Mekanism.MODID) && NATIVE_SINGLES.contains(id.getPath());
+    }
+
+    /** Machines whose tanks grow with the component. */
+    public static boolean hasProcessTanks(BlockEntity tile) {
+        return MeSingleMachine.supports(tile) || isNativeSingle(tile);
     }
 
     public static boolean isAddonProcessingMachine(BlockEntity tile) {
@@ -137,7 +149,7 @@ public final class MekanismMachineSupport {
         return NativeStorageHolding.kind(tile) == NativeStorageHolding.Kind.CHEMICAL || isNativeChemicalMachine(tile)
                 || tile instanceof TileEntityItemStackChemicalToItemStackFactory && isNativeFactory(tile)
                 || (tile instanceof ForeignFactoryTiming || tile instanceof NativeGenerator || tile instanceof MachineUpgrades.ReactorCoolantHost
-                        || isAddonProcessingMachine(tile) || MeSingleMachine.supports(tile))
+                        || isAddonProcessingMachine(tile) || hasProcessTanks(tile))
                 && tile instanceof TileEntityMekanism machine
                 && machine.getChemicalTanks(null).stream().anyMatch(AugmentableChemicalTank.class::isInstance);
     }
@@ -289,24 +301,54 @@ public final class MekanismMachineSupport {
     }
 
     public static boolean supportsProcessingBoost(BlockEntity tile) {
-        if (tile instanceof MagicMachineHost) {
+        // Delayed machines read their live speed, there is no recipe that could have paid for a faster one.
+        if (tile instanceof MagicMachineHost || tile instanceof DelayedMachine) {
             return false;
         }
-        return tile instanceof FractionatorTile || tile instanceof OrganicInfuserTile || tile instanceof FluidTransposerTile
-                || tile instanceof InductionReclaimerTile || tile instanceof RockMelterTile || tile instanceof WetSieveTile
-                || tile instanceof ColdFormerTile || tile instanceof SolidProcessorTile || isNativeFactory(tile) || tile instanceof ForeignFactoryTiming
-                || MeSingleMachine.supports(tile) || tile instanceof TileEntityProgressMachine<?> && supports(tile);
+        return tile instanceof OrganicInfuserTile || tile instanceof FluidTransposerTile
+                || tile instanceof InductionReclaimerTile || tile instanceof RockMelterTile
+                || tile instanceof SolidProcessorTile || isNativeFactory(tile) || tile instanceof ForeignFactoryTiming
+                || MeSingleMachine.supports(tile) || MeSingleMachine.continuous(tile) || tile instanceof TileEntityProgressMachine<?> && supports(tile);
+    }
+
+    public static int lanes(BlockEntity tile) {
+        return switch (tile) {
+            case OrganicInfuserTile host -> host.lineCount();
+            case FluidTransposerTile host -> host.lineCount();
+            case InductionReclaimerTile host -> host.lineCount();
+            case RockMelterTile host -> host.lineCount();
+            case SolidProcessorTile host -> host.lineCount();
+            case ForeignFactoryTiming host -> host.mekenthalpy$inputs().size();
+            case TileEntityFactory<?> host -> host.tier.processes;
+            default -> 1;
+        };
+    }
+
+    /** Every supported machine that used to take Mekanism's speed upgrade takes speed amplifiers instead. */
+    public static boolean supportsSpeed(BlockEntity tile) {
+        if (tile instanceof MagicMachineHost || tile instanceof AddonAdvancedFactory || !supports(tile)) return false;
+        var upgrades = Attribute.get(tile.getBlockState(), AttributeUpgradeSupport.class);
+        return upgrades != null && ((UpgradeSupportAccessor) (Object) upgrades).mekenthalpy$declaredUpgrades().contains(Upgrade.SPEED);
+    }
+
+    public static boolean hasPaidProcessing(BlockEntity tile, int lane) {
+        return switch (tile) {
+            case OrganicInfuserTile host -> host.progressTicks(lane) > 0;
+            case FluidTransposerTile host -> host.progressTicks(lane) > 0;
+            case InductionReclaimerTile host -> host.progressTicks(lane) > 0;
+            case RockMelterTile host -> host.progressTicks(lane) > 0;
+            case SolidProcessorTile host -> host.progressTicks(lane) > 0;
+            case TileEntityFactory<?> host -> host.getProgress(lane) > 0;
+            default -> hasPaidProcessing(tile);
+        };
     }
 
     public static boolean hasPaidProcessing(BlockEntity tile) {
         return switch (tile) {
-            case FractionatorTile host -> anyPaid(host.lineCount(), host::progress);
             case OrganicInfuserTile host -> anyPaid(host.lineCount(), host::progressTicks);
             case FluidTransposerTile host -> anyPaid(host.lineCount(), host::progressTicks);
             case InductionReclaimerTile host -> anyPaid(host.lineCount(), host::progressTicks);
             case RockMelterTile host -> anyPaid(host.lineCount(), host::progressTicks);
-            case WetSieveTile host -> anyPaid(host.lineCount(), host::progressTicks);
-            case ColdFormerTile host -> anyPaid(host.lineCount(), host::progressTicks);
             case SolidProcessorTile host -> anyPaid(host.lineCount(), host::progressTicks);
             case ForeignFactoryTiming host -> host.mekenthalpy$hasPaidLine();
             case TileEntityFormulaicAssemblicator host -> host.getOperatingTicks() > 0;
@@ -314,6 +356,26 @@ public final class MekanismMachineSupport {
             case TileEntityFactory<?> host -> anyPaid(host.tier.processes, host::getProgress);
             default -> false;
         };
+    }
+
+    /** Keeps the finished share of a lane's item when the speed changes. */
+    public static void changePace(BlockEntity tile, int lane, MachineUpgrades.PaceChange change) {
+        switch (tile) {
+            case EnthalpyConfigurableTile host -> host.changePace(lane, change);
+            case ForeignFactoryTiming host -> {
+                // Its lanes share one duration, so the first one stands for all of them.
+                for (int line = 0; lane == 0 && line < host.mekenthalpy$progress().length; line++) {
+                    LaneStats.of((TileEntityMekanism) tile).changeProgress(host.mekenthalpy$progress(), line, change);
+                }
+            }
+            case NativeFactoryTimingAccessor host -> LaneStats.of((TileEntityMekanism) tile).changeProgress(host.mekenthalpy$laneProgress(), lane, change);
+            case TileEntityProgressMachine<?> host -> {
+                int[] progress = {host.getOperatingTicks()};
+                LaneStats.of(host).changeProgress(progress, 0, change);
+                ((NativeProgressTimingAccessor) host).mekenthalpy$restoreProgress(progress[0]);
+            }
+            default -> { }
+        }
     }
 
     private static boolean anyPaid(int lines, IntUnaryOperator progress) {

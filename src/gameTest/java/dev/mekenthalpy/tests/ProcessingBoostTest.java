@@ -1,155 +1,231 @@
 package dev.mekenthalpy.tests;
 
-import com.mojang.logging.LogUtils;
-import dev.mekenthalpy.item.EnthalpyItems;
-import dev.mekenthalpy.machine.FractionatorBlocks;
-import dev.mekenthalpy.machine.FractionatorTile;
+import dev.mekenthalpy.Enthalpy;
+import dev.mekenthalpy.machine.OrganicInfuserBlocks;
+import dev.mekenthalpy.machine.OrganicInfuserTile;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
 import dev.mekenthalpy.upgrade.MachineUpgrades.InstallResult;
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import mekanism.api.Upgrade;
+import java.util.List;
+import mekanism.api.energy.IEnergyContainer;
 import mekanism.common.content.blocktype.FactoryType;
 import mekanism.common.inventory.slot.InputInventorySlot;
 import mekanism.common.inventory.slot.OutputInventorySlot;
 import mekanism.common.registries.MekanismBlocks;
-import mekanism.common.registries.MekanismFluids;
 import mekanism.common.tier.FactoryTier;
+import mekanism.common.tile.base.TileEntityMekanism;
 import mekanism.common.tile.factory.TileEntityFactory;
 import mekanism.common.tile.machine.TileEntityEnergizedSmelter;
-import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 @GameTestHolder("mekenthalpyboostqa")
 @PrefixGameTestTemplate(false)
 public final class ProcessingBoostTest {
-    private static final BlockPos MACHINE = new BlockPos(0, 1, 0);
-    private static final BlockPos FACTORY = new BlockPos(2, 1, 0);
+    private static final BlockPos MACHINE = new BlockPos(1, 1, 1);
+    private static final String BASIC_AMPLIFIER = "machine_speed_augment";
 
-    @GameTest(template = "phase2", batch = "stackedProcessingBoost", timeoutTicks = 130)
-    public static void nativeSmeltersStackFourPartsAndKeepPaidBoostThroughReadback(GameTestHelper test) {
-        var level = test.getLevel();
-        test.setBlock(MACHINE, MekanismBlocks.ENERGIZED_SMELTER.get());
-        test.setBlock(FACTORY, MekanismBlocks.getFactory(FactoryTier.BASIC, FactoryType.SMELTING).get());
-        TileEntityEnergizedSmelter machine = test.getBlockEntity(MACHINE);
-        TileEntityFactory<?> factory = test.getBlockEntity(FACTORY);
-        nativeUpgrades(machine);
-        nativeUpgrades(factory);
-        int nativeTicks = machine.getTicksRequired();
-        int factoryTicks = factory.getTicksRequired();
-        long rawFee = machine.getEnergyContainer().getEnergyPerTick();
-        long rawFactoryFee = factory.getEnergyContainer().getEnergyPerTick();
-        installParts(test, machine);
-        installParts(test, factory);
-        int ticks = accelerated(nativeTicks);
-        long fee = scaled(rawFee, "4.8");
-        int factoryDuration = accelerated(factoryTicks);
-        long factoryFee = scaled(rawFactoryFee, "4.8");
-        test.assertTrue(machine.getTicksRequired() == ticks && factory.getTicksRequired() == factoryDuration
-                        && machine.getEnergyContainer().getEnergyPerTick() == fee && factory.getEnergyContainer().getEnergyPerTick() == factoryFee,
-                "Apply the integral ×3 processing rate, ×0.55 work time and ×2 fee, then ×0.8 energy efficiency after native upgrades");
-        machine.getInventorySlots(null).stream().filter(InputInventorySlot.class::isInstance).findFirst().orElseThrow()
-                .setStack(new ItemStack(Items.RAW_IRON));
-        factory.getInventorySlots(null).stream().filter(InputInventorySlot.class::isInstance).forEach(slot -> slot.setStack(new ItemStack(Items.RAW_IRON)));
-        machine.getEnergyContainer().setEnergy(ticks * fee);
-        factory.getEnergyContainer().setEnergy(factoryDuration * factoryFee * 3L);
-
-        test.runAfterDelay(6, () -> {
-            int paid = machine.getOperatingTicks();
-            test.assertTrue(paid > 0 && paid < ticks && machine.getEnergyContainer().getEnergy() == (ticks - paid) * fee,
-                    "The original machine must already have paid exactly for the work it has completed");
-            test.assertTrue(MachineUpgrades.removeAugment(machine, 1).is(EnthalpyItems.MACHINE_SPEED_AUGMENT.get()), "Retrieve the installed amplifier");
-            var pos = machine.getBlockPos();
-            var saved = machine.saveWithFullMetadata(level.registryAccess());
-            var restored = (TileEntityEnergizedSmelter) BlockEntity.loadStatic(pos, machine.getBlockState(), saved, level.registryAccess());
-            level.setBlockEntity(restored);
-            test.assertTrue(restored.getTicksRequired() == ticks && restored.getEnergyContainer().getEnergyPerTick() == fee
-                            && restored.getOperatingTicks() == paid && MachineUpgrades.augment(restored, 1).isEmpty(),
-                    "An in-flight profile must retain both its speed and surcharge after the amplifier is removed and the tile reloads");
-            test.runAfterDelay(Math.max(ticks, factoryDuration) + 4, () -> {
-                test.assertTrue(restored.getEnergyContainer().getEnergy() == 0 && restored.getOperatingTicks() == 0
-                                && restored.getInventorySlots(null).stream().anyMatch(slot -> slot.getStack().is(Items.IRON_INGOT) && slot.getCount() == 1)
-                                && restored.getTicksRequired() == Math.ceilDiv(nativeTicks, 3)
-                                && restored.getEnergyContainer().getEnergyPerTick() == scaled(rawFee, "2.4"),
-                        "The paid recipe must finish once, and the next recipe must honor only the remaining parts");
-                var outputs = factory.getInventorySlots(null).stream().filter(OutputInventorySlot.class::isInstance).toList();
-                test.assertTrue(factory.getEnergyContainer().getEnergy() == 0 && outputs.size() == 3
-                                && outputs.stream().allMatch(slot -> slot.getStack().is(Items.IRON_INGOT) && slot.getCount() == 1),
-                        "Every factory lane must debit exactly once at the same compounded native rate");
-                LogUtils.getLogger().info("MKE_PROCESSING_STACK_NATIVE_OK native={} fast={} fee={} three-line fee={}",nativeTicks,ticks,ticks * fee,factoryDuration * factoryFee * 3L);
-                test.succeed();
-            });
-        });
+    private record Tier(String component, String amplifier, double fullSpeed, double powerPerAmplifier) {
     }
 
-    @GameTest(template = "phase2", batch = "stackedFractionationBoost", timeoutTicks = 140)
-    public static void fractionatorKeepsTheProfileOfPaidJobsAndAppliesNewPartsToTheNextBatch(GameTestHelper test) {
-        test.setBlock(MACHINE, FractionatorBlocks.Variant.BASIC.block());
-        FractionatorTile machine = test.getBlockEntity(MACHINE);
-        nativeUpgrades(machine);
-        int nativeTicks = MekanismUtils.getTicks(machine, 80);
-        long nativeFee = MekanismUtils.getEnergyPerTick(machine, 40);
-        test.assertTrue(MachineUpgrades.installComponent(machine, EnthalpyItems.REINFORCED_INTEGRAL_COMPONENT.toStack()) == InstallResult.INSTALLED
-                        && MachineUpgrades.installAugment(machine, 0, EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT.toStack()) == InstallResult.INSTALLED,
-                "The integral rate and efficiency parts must work with native speed and energy upgrades");
-        int originalDuration = Math.ceilDiv(nativeTicks, 3);
-        long originalFee = scaled(nativeFee, "2.4");
-        machine.fluidPort(0).setStack(MekanismFluids.BRINE.asStack(3_000));
-        machine.energy().setEnergy(originalDuration * originalFee * 3L);
-        test.runAfterDelay(5, () -> {
-            test.assertTrue(machine.progress(0) > 0 && machine.progress(0) < originalDuration, "Begin three paid jobs at the integral-only rate");
-            test.assertTrue(MachineUpgrades.installAugment(machine, 1, EnthalpyItems.MACHINE_SPEED_AUGMENT.toStack()) == InstallResult.INSTALLED,
-                    "Install the amplifier without consuming any paid job or component slot");
-            test.assertTrue(MachineUpgrades.stats(machine).processingTicks(nativeTicks) == originalDuration,
-                    "Already paid jobs retain their original calculation until the three lanes finish");
-            test.runAfterDelay(originalDuration + 5, () -> {
-                assertProducts(test, machine, 750, 250);
-                int duration = accelerated(nativeTicks);
-                long fee = scaled(nativeFee, "4.8");
-                machine.fluidPort(0).setStack(MekanismFluids.BRINE.asStack(3_000));
-                machine.energy().setEnergy(duration * fee * 3L);
-                test.runAfterDelay(duration + 4, () -> {
-                    assertProducts(test, machine, 1500, 500);
-                    LogUtils.getLogger().info("MKE_PROCESSING_STACK_FRACTIONATOR_OK first_ticks={} second_ticks={} second_total_j={}", originalDuration, duration, duration * fee * 3L);
-                    test.succeed();
-                });
-            });
-        });
-    }
+    private static final List<Tier> TIERS = List.of(
+            new Tier("hardened", BASIC_AMPLIFIER, 8, 1.1),
+            new Tier("reinforced", "soul_infused_flux_linkage_amplifier", 12.9, 1),
+            new Tier("resonant", "twinite_flux_linkage_amplifier", 17.2, 0.9),
+            new Tier("dragonsteel", "shellite_flux_linkage_amplifier", 21.5, 0.8),
+            new Tier("abyssal", "dragonsteel_flux_linkage_amplifier", 25.8, 0.7),
+            new Tier("melodic", "abyssal_flux_linkage_amplifier", 36.55, 0.6),
+            new Tier("stellar", "stellar_flux_linkage_amplifier", 120, 1.5));
 
-    private static void assertProducts(GameTestHelper test, FractionatorTile machine, int water, int brine) {
-        test.assertTrue(machine.energy().getEnergy() == 0 && machine.fluidPort(0).isEmpty()
-                        && machine.fluidPort(1).getFluidAmount() == water * 3 && machine.fluidPort(2).getFluidAmount() == brine * 3,
-                "The shared fluid ports and energy balance must reflect every completed batch");
-        for (int line = 0; line < 3; line++) {
-            test.assertTrue(machine.progress(line) == 0, "Each line must clear its completed job");
+    @GameTest(template = "phase2", batch = "speedLadder")
+    public static void everyTierReachesItsSpeedAndPrice(GameTestHelper test) {
+        for (var tier : TIERS) {
+            test.setBlock(MACHINE, net.minecraft.world.level.block.Blocks.AIR);
+            test.setBlock(MACHINE, MekanismBlocks.ENERGIZED_SMELTER.get());
+            TileEntityEnergizedSmelter tile = test.getBlockEntity(MACHINE);
+            long perItem = tile.getTicksRequired() * tile.getEnergyContainer().getEnergyPerTick();
+            // Amplifiers add up and also work without a component.
+            for (int slot = 0; slot < MachineUpgrades.SPEED_SOCKETS; slot++) {
+                fit(test, tile, stack(tier.amplifier, 1));
+            }
+            var extra = stack(tier.amplifier, 1);
+            test.assertTrue(MachineUpgrades.installMachinePart(tile, extra, -1) == InstallResult.NO_FREE_SOCKET && extra.getCount() == 1,
+                    "A fourth amplifier must stay with the player");
+            fit(test, tile, stack(tier.component + "_integral_component", 1));
+            double speed = MachineUpgrades.speed(tile);
+            test.assertTrue(Math.abs(speed - tier.fullSpeed) < 1e-6, tier.component + " set runs at x" + speed + ", expected x" + tier.fullSpeed);
+            double cost = tile.getTicksRequired() * tile.getEnergyContainer().getEnergyPerTick() / (double) perItem;
+            double price = tier.fullSpeed * Math.pow(tier.powerPerAmplifier, MachineUpgrades.SPEED_SOCKETS);
+            test.assertTrue(Math.abs(cost / price - 1) < 0.01, tier.component + " set uses x" + cost + " energy per item, expected x" + price);
         }
+        test.setBlock(MACHINE, net.minecraft.world.level.block.Blocks.AIR);
+        test.setBlock(MACHINE, MekanismBlocks.ENERGIZED_SMELTER.get());
+        TileEntityEnergizedSmelter tile = test.getBlockEntity(MACHINE);
+        fit(test, tile, stack("abyssal_integral_component", 1));
+        int ticks = dev.mekenthalpy.integration.mekanism.LaneStats.of(tile).stats(0).processingTicks(60);
+        test.assertTrue(ticks == 10, "x6 must turn 60 ticks into 10, got " + ticks);
+        test.succeed();
     }
 
-    private static void nativeUpgrades(mekanism.common.tile.base.TileEntityMekanism tile) {
-        tile.getComponent().addUpgrades(Upgrade.SPEED, 1);
-        tile.getComponent().addUpgrades(Upgrade.ENERGY, 1);
+    @GameTest(template = "phase2", batch = "speedLanes", timeoutTicks = 160)
+    public static void factoryLanesShareTheirSpeedEvenlyAndSurviveReload(GameTestHelper test) {
+        test.setBlock(MACHINE, MekanismBlocks.getFactory(FactoryTier.BASIC, FactoryType.SMELTING).get());
+        TileEntityFactory<?> placed = test.getBlockEntity(MACHINE);
+        long perItem = placed.getTicksRequired() * placed.getEnergyContainer().getEnergyPerTick();
+        fit(test, placed, stack("reinforced_integral_component", 2));
+        fit(test, placed, stack(BASIC_AMPLIFIER, 1));
+        // The stacks are enough for x6, x3 and x1.
+        assertSpeed(test, placed, 10 / 3.0);
+
+        var tooMany = stack("reinforced_integral_component", 5);
+        test.assertTrue(MachineUpgrades.installComponent(placed, tooMany) == InstallResult.INSTALLED && tooMany.getCount() == 4
+                && MachineUpgrades.installComponent(placed, tooMany) == InstallResult.OCCUPIED_SLOT && tooMany.getCount() == 4,
+                "A three-lane factory takes three components in total");
+        assertSpeed(test, placed, 4);
+        var returned = MachineUpgrades.removeComponent(placed);
+        test.assertTrue(returned.getCount() == 3, "Removing the component must return the whole stack");
+        assertSpeed(test, placed, 4 / 3.0);
+        returned.setCount(2);
+        fit(test, placed, returned);
+
+        placed.getInventorySlots(null).stream().filter(InputInventorySlot.class::isInstance).forEach(slot -> slot.setStack(new ItemStack(Items.RAW_IRON)));
+        var meter = new long[1];
+        test.onEachTick(() -> {
+            var energy = energy(test);
+            meter[0] += energy.getMaxEnergy() - energy.getEnergy();
+            energy.setEnergy(energy.getMaxEnergy());
+        });
+        energy(test).setEnergy(energy(test).getMaxEnergy());
+        test.runAfterDelay(20, () -> {
+            var level = test.getLevel();
+            TileEntityFactory<?> before = test.getBlockEntity(MACHINE);
+            int paid = before.getProgress(0);
+            var restored = (TileEntityFactory<?>) BlockEntity.loadStatic(before.getBlockPos(), before.getBlockState(),
+                    before.saveWithFullMetadata(level.registryAccess()), level.registryAccess());
+            level.setBlockEntity(restored);
+            assertSpeed(test, restored, 10 / 3.0);
+            test.assertTrue(paid > 0 && restored.getProgress(0) == paid
+                            && MachineUpgrades.component(restored).getCount() == 2 && MachineUpgrades.speedAmplifier(restored, 0).getCount() == 1,
+                    "Counts, speeds and work in progress must survive a reload");
+        });
+        // 200 ticks at x3.33 are 60.
+        test.runAfterDelay(57, () -> test.assertTrue(finished(test) == 0, "No lane may be faster than the others, finished " + finished(test)));
+        test.runAfterDelay(65, () -> {
+            test.assertTrue(finished(test) == 3, "All three lanes must finish together, got " + finished(test));
+            // x6 at 1.1 times the power, x3 and x1.
+            double used = meter[0] / (double) perItem;
+            test.assertTrue(Math.abs(used - 10.6) < 0.3, "The three lanes must pay for 10.6 normal items in total, paid x" + used);
+            test.succeed();
+        });
     }
 
-    private static void installParts(GameTestHelper test, BlockEntity machine) {
-        test.assertTrue(MachineUpgrades.installComponent(machine, EnthalpyItems.REINFORCED_INTEGRAL_COMPONENT.toStack()) == InstallResult.INSTALLED
-                        && MachineUpgrades.installAugment(machine, 0, EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT.toStack()) == InstallResult.INSTALLED
-                        && MachineUpgrades.installAugment(machine, 1, EnthalpyItems.MACHINE_SPEED_AUGMENT.toStack()) == InstallResult.INSTALLED,
-                "The full integral, efficiency and amplifier combination must install through the registered rules");
+    @GameTest(template = "phase2", batch = "speedMigration")
+    public static void speedAugmentsFromOlderSavesMoveToTheSpeedSlots(GameTestHelper test) {
+        test.setBlock(MACHINE, MekanismBlocks.ENERGIZED_SMELTER.get());
+        TileEntityEnergizedSmelter tile = test.getBlockEntity(MACHINE);
+        fit(test, tile, stack("resonant_integral_component", 1));
+        fit(test, tile, stack(BASIC_AMPLIFIER, 1));
+        fit(test, tile, stack(BASIC_AMPLIFIER, 1));
+        var level = test.getLevel();
+        var saved = tile.saveWithFullMetadata(level.registryAccess());
+        CompoundTag installed = saved.getCompound("neoforge:attachments").getCompound("mekenthalpy:installed_upgrades");
+        installed.putInt("version", 2);
+        installed.put("augments", installed.get("speed"));
+        installed.remove("speed");
+        var restored = BlockEntity.loadStatic(tile.getBlockPos(), tile.getBlockState(), saved, level.registryAccess());
+        level.setBlockEntity(restored);
+        test.assertTrue(MachineUpgrades.speedAmplifier(restored, 0).is(item(BASIC_AMPLIFIER))
+                        && MachineUpgrades.speedAmplifier(restored, 1).is(item(BASIC_AMPLIFIER))
+                        && MachineUpgrades.augment(restored, 0).isEmpty() && MachineUpgrades.speed(restored) == 12,
+                "Both old speed augments must work from the speed slots");
+        test.succeed();
     }
 
-    private static int accelerated(int nativeTicks) {
-        return (int)Math.ceilDiv(55L * nativeTicks, 300L);
+    @GameTest(template = "phase2", batch = "speedMigration")
+    @SuppressWarnings("removal")
+    public static void theFormerFourthAmplifierGoesBackToThePlayer(GameTestHelper test) {
+        test.setBlock(MACHINE, MekanismBlocks.ENERGIZED_SMELTER.get());
+        TileEntityEnergizedSmelter tile = test.getBlockEntity(MACHINE);
+        for (int slot = 0; slot < MachineUpgrades.SPEED_SOCKETS; slot++) fit(test, tile, stack(BASIC_AMPLIFIER, 1));
+        var level = test.getLevel();
+        var saved = tile.saveWithFullMetadata(level.registryAccess());
+        var sockets = saved.getCompound("neoforge:attachments").getCompound("mekenthalpy:installed_upgrades").getList("speed", Tag.TAG_COMPOUND);
+        var fourth = sockets.getCompound(0).copy();
+        fourth.putInt("slot", 3);
+        sockets.add(fourth);
+        var restored = (TileEntityMekanism) BlockEntity.loadStatic(tile.getBlockPos(), tile.getBlockState(), saved, level.registryAccess());
+        level.setBlockEntity(restored);
+        assertSpeed(test, restored, 4);
+        var player = test.makeMockServerPlayerInLevel();
+        NetworkRegistry.configureMockConnection(player.connection.getConnection());
+        try {
+            for (int i = 0; i < 2; i++) {
+                restored.openGui(player);
+                test.assertTrue(player.getInventory().countItem(item(BASIC_AMPLIFIER)) == 1, "Opening the machine must hand back the fourth amplifier once");
+                player.closeContainer();
+            }
+            assertSpeed(test, restored, 4);
+        } finally {
+            level.getServer().getPlayerList().remove(player);
+        }
+        test.succeed();
     }
 
-    private static long scaled(long value, String factor) {
-        return BigDecimal.valueOf(value).multiply(new BigDecimal(factor)).setScale(0, RoundingMode.UP).longValueExact();
+    @GameTest(template = "phase2", batch = "growerWithoutFertilizer", timeoutTicks = 160)
+    public static void growerRunsOnSeedWaterAndPowerAlone(GameTestHelper test) {
+        test.setBlock(MACHINE, OrganicInfuserBlocks.BLOCK.get());
+        OrganicInfuserTile tile = test.getBlockEntity(MACHINE);
+        fit(test, tile, stack("resonant_integral_component", 1));
+        test.onEachTick(() -> tile.energy().setEnergy(tile.energy().getMaxEnergy()));
+        tile.liquid().setStack(new FluidStack(Fluids.WATER, 250));
+        tile.getInventorySlots(null).getFirst().setStack(new ItemStack(Items.WHEAT_SEEDS));
+        // 500 ticks at x4 speed.
+        test.runAfterDelay(135, () -> {
+            test.assertTrue(tile.getInventorySlots(null).stream().anyMatch(slot -> slot.getStack().is(Items.WHEAT)) && tile.liquid().isEmpty(),
+                    "The grower must harvest wheat without any fertilizer");
+            test.succeed();
+        });
+    }
+
+    private static IEnergyContainer energy(GameTestHelper test) {
+        return ((TileEntityMekanism) test.getBlockEntity(MACHINE)).getEnergyContainers(null).getFirst();
+    }
+
+    private static long finished(GameTestHelper test) {
+        return ((TileEntityMekanism) test.getBlockEntity(MACHINE)).getInventorySlots(null).stream()
+                .filter(slot -> slot instanceof OutputInventorySlot && slot.getStack().is(Items.IRON_INGOT)).count();
+    }
+
+    private static void assertSpeed(GameTestHelper test, BlockEntity tile, double expected) {
+        double speed = MachineUpgrades.speed(tile);
+        test.assertTrue(Math.abs(speed - expected) < 1e-6, "Runs at x" + speed + ", expected x" + expected);
+    }
+
+    private static void fit(GameTestHelper test, BlockEntity tile, ItemStack part) {
+        var name = part.toString();
+        var result = MachineUpgrades.installMachinePart(tile, part, -1);
+        test.assertTrue(result == InstallResult.INSTALLED && part.isEmpty(), "Could not install " + name + ": " + result);
+    }
+
+    private static Item item(String path) {
+        return BuiltInRegistries.ITEM.getOptional(ResourceLocation.fromNamespaceAndPath(Enthalpy.MOD_ID, path))
+                .orElseThrow(() -> new IllegalStateException("Missing item " + path));
+    }
+
+    private static ItemStack stack(String path, int count) {
+        return new ItemStack(item(path), count);
     }
 }

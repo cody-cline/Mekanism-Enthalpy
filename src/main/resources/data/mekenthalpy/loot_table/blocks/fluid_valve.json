@@ -23,6 +23,7 @@
                 "mekanism:redstone_control",
                 "mekanism:security",
                 "mekanism:side_config",
+                "mekanism:upgrades",
                 "mekanism:fluids",
                 "mekenthalpy:flow_settings",
                 "mekenthalpy:device_filters"

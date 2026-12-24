@@ -12,7 +12,6 @@ import mekanism.common.tile.prefab.TileEntityProgressMachine;
 import mekanism.common.tile.prefab.TileEntityRecipeMachine;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -52,39 +51,32 @@ public final class MeSingleMachine {
 
     public static boolean continuous(BlockEntity tile) {
         return tile instanceof TileEntityRecipeMachine<?> && !(tile instanceof TileEntityProgressMachine<?>)
-                && supports(tile) && !unpowered((TileEntityMekanism) tile);
+                && (supports(tile) && !unpowered((TileEntityMekanism) tile) || MekanismMachineSupport.isNativeSingle(tile));
     }
 
     public static int operations(TileEntityMekanism tile, int nativeOperations) {
-        if (nativeOperations <= 0 || !active(tile)) return nativeOperations;
-        var stats = MachineUpgrades.stats(tile);
+        if (nativeOperations <= 0 || !LaneStats.active(tile)) return nativeOperations;
+        double speed = LaneStats.of(tile).stats(0).processingBoost().speed();
+        // Mekanism's speed upgrades took these machines to 256 operations at 10 times the speed of other machines.
+        double rate = speed <= 10 ? Math.pow(speed, Math.log10(256)) : 25.6 * speed;
         int limit = UpgradeServerConfig.limits().maxProcessingOperationsPerTick();
-        return Math.max(nativeOperations, Math.min(limit, stats.processingOperations(1, nativeOperations)));
+        return Math.max(nativeOperations, (int) Math.min(limit, Math.round(nativeOperations * rate)));
     }
 
     public static long operationCost(BlockEntity tile, MachineUpgrades.Stats stats, long cost) {
         // CachedRecipe debits once per operation. Apply only the per-batch penalty, not the full power twice.
-        long adjusted = stats.processingOperationEnergy(cost);
+        // Electrolysis always pays the normal price, or burning its hydrogen could make free power.
         return tile instanceof TileEntityMekanism machine && MekanismMachineSupport.firstEnergy(machine) instanceof FixedUsageEnergyContainer<?>
-                ? Math.max(cost, adjusted) : adjusted;
+                ? cost : stats.processingOperationEnergy(cost);
     }
 
     public static float solarRate(TileEntityMekanism tile, float rate) {
-        if (rate <= 0 || !supports(tile) || !active(tile)) return rate;
+        if (rate <= 0 || !supports(tile) || !LaneStats.active(tile)) return rate;
         var boost = MachineUpgrades.stats(tile).processingBoost();
         return Math.max(rate, (float) Math.min(UpgradeServerConfig.limits().maxProcessingOperationsPerTick(), rate / boost.time().doubleValue()));
     }
 
-    public static int assemblyTicks(TileEntityMekanism tile, int ticks) {
-        return supports(tile) && active(tile) ? MachineUpgrades.stats(tile).processingTicks(ticks) : ticks;
-    }
-
     public static BigDecimal rate(MachineUpgrades.Stats stats) {
         return BigDecimal.ONE.divide(stats.processingBoost().time(), 6, RoundingMode.HALF_UP);
-    }
-
-    private static boolean active(TileEntityMekanism tile) {
-        return tile.getLevel() instanceof ServerLevel level && level.getServer().isSameThread() && !tile.isRemoved()
-                && (MachineUpgrades.hasInstalledParts(tile) || MachineUpgrades.carriesProcessingProfile(tile));
     }
 }

@@ -1,9 +1,0 @@
-{
-  "replace": false,
-  "values": [
-    "minecraft:poison",
-    "minecraft:wither",
-    "mekenthalpy:chilled",
-    "mekenthalpy:shocked"
-  ]
-}

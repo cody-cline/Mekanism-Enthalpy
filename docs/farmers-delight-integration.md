@@ -16,6 +16,6 @@
 
 ## 验收
 
-`0.1.0-alpha.68` 的默认环境和安装农夫乐事的环境均通过 244 项 GameTest。用例运行真实的四种作物，验证骨粉倍率、种源回收、读回原抽样、精确扣费和原有 MKE 番茄。真实奶桶经储液柜和 MEK 机械管道进入高级转置工厂，四线各消耗 250 mB，一桶产四瓶，总耗电 8,000 J。空桶正常返回，管道与机器均无余液。日志为 `run/farmers-delight-qa/gametest.log` 和 `gametest-present.log`。
+`0.1.0-alpha.68` 的默认环境和安装农夫乐事的环境均通过 244 项 GameTest。用例运行真实的四种作物，验证骨粉倍率、种源回收、读回原抽样、精确扣费和原有 MKE 番茄。真实奶桶经储液罐和 MEK 机械管道进入高级转置工厂，四线各消耗 250 mB，一桶产四瓶，总耗电 8,000 J。空桶正常返回，管道与机器均无余液。日志为 `run/farmers-delight-qa/gametest.log` 和 `gametest-present.log`。
 
 独立服用 `alpha.67` 保存已付十刻的 MKE 番茄批次和预存的农夫乐事番茄种子。升级后旧批次原签名准确读回，补 2,100 J 得到原 MKE 番茄。农夫乐事番茄在新版付完十刻后停服，重启读回相同的抽样，补 1,680 J 后得到三份番茄和两份种子。四瓶经实际 MEK 管道分装的农夫乐事牛奶亦在重启后读回。日志为 `run/farmers-delight-qa/server-alpha67.log`、`server-alpha68.log` 和 `server-restarted.log`。

@@ -23,6 +23,7 @@
                 "mekanism:redstone_control",
                 "mekanism:security",
                 "mekanism:side_config",
+                "mekanism:upgrades",
                 "mekanism:energy",
                 "mekenthalpy:flow_settings"
               ]

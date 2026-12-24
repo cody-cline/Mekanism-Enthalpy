@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": {
+    "item": "mekenthalpy:augment_smithing_template"
+  },
+  "base": {
+    "item": "mekenthalpy:machine_speed_augment"
+  },
+  "addition": {
+    "tag": "c:gears/soul_infused"
+  },
+  "result": {
+    "id": "mekenthalpy:soul_infused_flux_linkage_amplifier"
+  }
+}

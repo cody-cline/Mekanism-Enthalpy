@@ -3,8 +3,6 @@ package dev.mekenthalpy.tests;
 import com.mojang.logging.LogUtils;
 import dev.mekenthalpy.fluid.EnthalpyFluids;
 import dev.mekenthalpy.fluid.PotionFluid;
-import dev.mekenthalpy.machine.ColdFormerBlocks;
-import dev.mekenthalpy.machine.ColdFormerTile;
 import dev.mekenthalpy.machine.FluidTransposerBlocks;
 import dev.mekenthalpy.machine.FluidTransposerTile;
 import dev.mekenthalpy.machine.OrganicInfuserBlocks;
@@ -47,8 +45,6 @@ public final class CreateFluidIntegrationTest {
             test.assertTrue(recipeManager.byKey(recipe("bottling/" + name)).isPresent() == enabled,
                     "The infusion condition must follow actual Create availability");
         }
-        test.assertTrue(recipeManager.byKey(recipe("cold_forming/chocolate_bar")).isPresent() == enabled,
-                "The optional cooling entry must follow actual Create availability");
         if (!enabled) {
             test.succeed();
             return;
@@ -80,12 +76,6 @@ public final class CreateFluidIntegrationTest {
                         && liquid(test, wrong).fill(wrongPotion, FluidAction.EXECUTE) == 25,
                 "The fluid interface may store a potion that has no applicable cinder recipe");
         wrong.energy().setEnergy(2_000);
-        var coldPos = origin.south(6);
-        level.setBlockAndUpdate(coldPos, ColdFormerBlocks.Variant.MACHINE.block().defaultBlockState());
-        var cold = (ColdFormerTile) level.getBlockEntity(coldPos);
-        test.assertTrue(liquid(test, cold).fill(fluid("create:chocolate", 250), FluidAction.EXECUTE) == 250,
-                "Cooling must accept the real quarter bucket of Create chocolate");
-        cold.energy().setEnergy(500);
 
         test.runAfterDelay(47, () -> {
             for (int i = 0; i < cases.size(); i++) {
@@ -99,10 +89,7 @@ public final class CreateFluidIntegrationTest {
             test.assertTrue(items(test, wrong, RelativeSide.FRONT).getStackInSlot(0).isEmpty() && wrong.energy().getEnergy() == 2_000
                             && wrong.progressTicks(0) == 0 && FluidStack.matches(wrong.inputTank(0).getFluid(), wrongPotion),
                     "A different potion component cannot be substituted for the matching cinder recipe");
-            test.assertTrue(ItemStack.matches(items(test, cold, RelativeSide.FRONT).getStackInSlot(0), stack("create:bar_of_chocolate"))
-                            && cold.liquid().isEmpty() && cold.energy().getEnergy() == 0,
-                    "Cooling must produce one actual chocolate bar for exactly 500 J");
-            LogUtils.getLogger().info("MKE_CREATE_FLUID_QA: eight actual infusions and one literal chocolate casting completed");
+            LogUtils.getLogger().info("MKE_CREATE_FLUID_QA: eight actual infusions completed");
             test.succeed();
         });
     }

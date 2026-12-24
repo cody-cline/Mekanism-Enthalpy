@@ -10,7 +10,6 @@ import dev.mekenthalpy.machine.HiveHopperTile;
 import dev.mekenthalpy.recipe.FishingBaitRecipe;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
 import mekanism.api.RelativeSide;
-import mekanism.api.Upgrade;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.registries.MekanismBlocks;
 import mekanism.common.tile.component.config.DataType;
@@ -140,7 +139,7 @@ public final class HarvestDeviceTest {
         var tile = (AquaticEntanglerTile) place(level, pos, HarvestDeviceBlocks.FISHER.get());
         pond(level, pos);
         tile.getConfig().getConfig(TransmissionType.ITEM).setEjecting(false);
-        tile.getComponent().addUpgrades(Upgrade.SPEED, 8);
+        AddonPowerTest.fillSpeedSlots(test, tile);
         test.assertTrue(MachineUpgrades.installComponent(tile, EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.toStack())
                         == MachineUpgrades.InstallResult.INSTALLED
                         && MachineUpgrades.installAugment(tile, 0, EnthalpyItems.KNOWLEDGE_CONCENTRATOR_AUGMENT.toStack())

@@ -10,18 +10,12 @@ import dev.mekenthalpy.machine.WorkbenchBlocks;
 import dev.mekenthalpy.machine.WorkbenchTile;
 import dev.mekenthalpy.menu.IngressFilterMenu;
 import dev.mekenthalpy.menu.WorkbenchMenu;
-import dev.mekenthalpy.rail.RailCargoMenu;
-import dev.mekenthalpy.rail.RailDockTile;
-import dev.mekenthalpy.rail.RailMinecart;
-import dev.mekenthalpy.rail.RailTransport;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -29,16 +23,9 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.material.Fluids;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -136,118 +123,55 @@ public final class EquipmentFilterTest {
         });
     }
 
-    @GameTest(template = "phase2", batch = "equipmentFluidFilters", timeoutTicks = 60)
-    public static void workbenchEditsAnInstalledReservoirFilterAndKeepsRejectedLiquid(GameTestHelper test) {
+    @GameTest(template = "phase2", batch = "equipmentWorkbenchFilters")
+    public static void workbenchEditsAnInstalledMagnetFilterWithoutRemovingIt(GameTestHelper test) {
         var level = test.getLevel();
         var pos = test.absolutePos(CENTER);
         test.setBlock(CENTER, WorkbenchBlocks.Variant.TINKER.block());
         var bench = (WorkbenchTile) level.getBlockEntity(pos);
         var player = InnovationEquipmentTest.player(test);
-        player.setPos(Vec3.atBottomCenterOf(pos.south(2)));
-        var reservoir = InnovationItems.RESERVOIR.toStack();
-        var item = InnovationItems.RESERVOIR.get();
-        item.setHardened(reservoir, true);
-        bench.toggleMode();
-        var slots = bench.getInventorySlots(null);
-        slots.getFirst().setStack(reservoir);
-        slots.getLast().setStack(IngressFilterItem.FLUID.toStack());
-        test.assertTrue(bench.attachPart(player, 0) == MachineUpgrades.InstallResult.INSTALLED && slots.getLast().isEmpty(),
-                "The workbench must consume one actual filter part into the reservoir");
-        var menu = new WorkbenchMenu(32, player.getInventory(), bench);
-        player.containerMenu = menu;
-        test.assertTrue(menu.clickMenuButton(player, WorkbenchMenu.EDIT_FILTER), "The workbench action must open the installed fluid filter");
-        var edit = (IngressFilterMenu) player.containerMenu;
-        selectSample(test, player, edit, Items.WATER_BUCKET.getDefaultInstance());
-        test.assertTrue(edit.clickMenuButton(player, IngressFilterMenu.TOGGLE_LIST), "Only the water sample should admit fluid");
-        player.closeContainer();
-        var tank = slots.getFirst().getStack().getCapability(Capabilities.FluidHandler.ITEM);
-        var lava = new FluidStack(Fluids.LAVA, 750);
-        bench.fluid().setStack(lava);
-        bench.toggleMode();
-        test.runAfterDelay(8, () -> {
-            test.assertTrue(!tank.isFluidValid(0, lava) && tank.getFluidInTank(0).isEmpty() && bench.fluid().getFluidAmount() == 750,
-                    "The real refill mode must preserve all rejects in the bench buffer");
+        try {
+            player.setPos(Vec3.atBottomCenterOf(pos.south(2)));
+            var magnet = InnovationItems.MAGNET.toStack();
+            var item = InnovationItems.MAGNET.get();
+            item.setHardened(magnet, true);
             bench.toggleMode();
-            test.assertTrue(IngressFilterMenu.openWorkbench(player, bench, 0), "The installed preset can be edited without removing the tool");
-            var second = (IngressFilterMenu) player.containerMenu;
-            selectSample(test, player, second, Items.LAVA_BUCKET.getDefaultInstance());
-            player.closeContainer();
-            bench.toggleMode();
-            test.runAfterDelay(10, () -> {
-                try {
-                    var fitted = InnovationEquipmentTest.reload(test, slots.getFirst().getStack());
-                    var after = fitted.getCapability(Capabilities.FluidHandler.ITEM);
-                    var original = item.augmentPart(fitted);
-                    test.assertTrue(bench.fluid().isEmpty() && FluidStack.matches(after.getFluidInTank(0), lava)
-                                    && IngressFilterItem.read(original).fluid(14).is(Fluids.LAVA)
-                                    && after.drain(750, FluidAction.EXECUTE).getAmount() == 750,
-                            "All 750 mB and the edited sample must survive item serialization and support ordinary discharge");
-                    test.succeed();
-                } finally {
-                    level.getServer().getPlayerList().remove(player);
-                }
-            });
-        });
-    }
-
-    @GameTest(template = "phase2", batch = "railFluidFilters", timeoutTicks = 65)
-    public static void dockHonorsTheCartFilterAndTheOnboardMenuCanEditIt(GameTestHelper test) {
-        var level = test.getLevel();
-        var pos = test.absolutePos(CENTER);
-        var player = InnovationEquipmentTest.player(test);
-        player.setPos(Vec3.atBottomCenterOf(pos.south(2)));
-        var item = RailTransport.Cart.FLUID.item();
-        var packed = new ItemStack(item);
-        item.setHardened(packed, true);
-        var part = IngressFilterItem.FLUID.toStack();
-        var lava = new FluidStack(Fluids.LAVA, 1_650);
-        var water = new FluidStack(Fluids.WATER, 1_650);
-        IngressFilterItem.write(part, IngressFilter.OPEN.withFluid(14, lava).withFlags(IngressFilter.ALLOW));
-        test.assertTrue(MachineUpgrades.installEquipmentAugment(level, packed, 0, part) == MachineUpgrades.InstallResult.INSTALLED,
-                "The placed and portable versions can use the same fluid preset");
-        test.assertTrue(packed.getCapability(Capabilities.FluidHandler.ITEM).fill(water, FluidAction.EXECUTE) == 0,
-                "The unplaced cart must reject this fluid too");
-        level.setBlockAndUpdate(pos.below(), RailTransport.DOCK.get().defaultBlockState());
-        level.setBlockAndUpdate(pos, Blocks.RAIL.defaultBlockState());
-        player.setItemInHand(InteractionHand.MAIN_HAND, packed);
-        test.assertTrue(packed.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
-                new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false))).consumesAction(), "Place the actual cart on the dock");
-        var cart = level.getEntitiesOfClass(RailMinecart.class, new AABB(pos).inflate(1)).getFirst();
-        var dock = (RailDockTile) level.getBlockEntity(pos.below());
-        dock.tank().fill(water, FluidAction.EXECUTE);
-        test.runAfterDelay(9, () -> {
-            test.assertTrue(cart.tank().isEmpty() && dock.tank().getFluidAmount() == 1_650,
-                    "A real loading dock must keep the complete water cargo behind a rejecting cart filter");
-            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-            cart.interact(player, InteractionHand.MAIN_HAND);
-            var menu = (RailCargoMenu) player.containerMenu;
-            test.assertTrue(menu.clickMenuButton(player, RailCargoMenu.EDIT_FILTER), "The onboard action must open the installed preset");
+            var slots = bench.getInventorySlots(null);
+            slots.getFirst().setStack(magnet);
+            slots.getLast().setStack(IngressFilterItem.FLUID.toStack());
+            test.assertTrue(bench.attachPart(player, 0) == MachineUpgrades.InstallResult.WRONG_MACHINE && slots.getLast().getCount() == 1,
+                    "A magnet moves items, so it must refuse the fluid preset and leave it on the bench");
+            slots.getLast().setStack(IngressFilterItem.ITEM.toStack());
+            test.assertTrue(bench.attachPart(player, 0) == MachineUpgrades.InstallResult.INSTALLED && slots.getLast().isEmpty(),
+                    "The workbench must consume one actual filter part into the magnet");
+            var menu = new WorkbenchMenu(32, player.getInventory(), bench);
+            player.containerMenu = menu;
+            test.assertTrue(menu.clickMenuButton(player, WorkbenchMenu.EDIT_FILTER), "The workbench action must open the installed item filter");
             var edit = (IngressFilterMenu) player.containerMenu;
-            selectSample(test, player, edit, Items.WATER_BUCKET.getDefaultInstance());
+            selectSample(test, player, edit, Items.IRON_INGOT.getDefaultInstance());
+            test.assertTrue(edit.clickMenuButton(player, IngressFilterMenu.TOGGLE_LIST), "Only the iron sample should be attracted");
             player.closeContainer();
-            test.runAfterDelay(9, () -> {
-                try {
-                    test.assertTrue(dock.tank().isEmpty() && FluidStack.matches(cart.tank().getFluid(), water),
-                            "The unchanged loading dock must send exactly 1650 mB as soon as water is allowed");
-                    var nbt = cart.saveWithoutId(new CompoundTag());
-                    var reloaded = RailTransport.Cart.FLUID.type().create(level);
-                    reloaded.load(nbt);
-                    test.assertTrue(FluidStack.matches(reloaded.tank().getFluid(), water)
-                                    && IngressFilterItem.read(reloaded.installedPart()).fluid(14).is(Fluids.WATER)
-                                    && reloaded.tank().drain(1_650, FluidAction.EXECUTE).getAmount() == 1_650 && !reloaded.tank().isFluidValid(lava),
-                            "Entity serialization must preserve the cargo, sample, and separate admission and discharge behavior");
-                    test.succeed();
-                } finally {
-                    level.getServer().getPlayerList().remove(player);
-                }
-            });
-        });
+            var fitted = IngressFilterItem.read(item.augmentPart(slots.getFirst().getStack()));
+            test.assertTrue(fitted.admits(Items.IRON_INGOT.getDefaultInstance()) && !fitted.admits(Items.GOLD_INGOT.getDefaultInstance()),
+                    "The edited list must take effect on the installed part");
+            test.assertTrue(IngressFilterMenu.openWorkbench(player, bench, 0), "The installed preset can be edited without removing the tool");
+            selectSample(test, player, (IngressFilterMenu) player.containerMenu, Items.GOLD_INGOT.getDefaultInstance());
+            player.closeContainer();
+            var restored = IngressFilterItem.read(item.augmentPart(InnovationEquipmentTest.reload(test, slots.getFirst().getStack())));
+            test.assertTrue(restored.item(14).is(Items.GOLD_INGOT) && restored.admits(Items.GOLD_INGOT.getDefaultInstance())
+                            && !restored.admits(Items.IRON_INGOT.getDefaultInstance()),
+                    "The edited sample must survive item serialization");
+            test.succeed();
+        } finally {
+            player.closeContainer();
+            level.getServer().getPlayerList().remove(player);
+        }
     }
 
-    private static void selectSample(GameTestHelper test, ServerPlayer player, IngressFilterMenu edit, ItemStack bucket) {
-        edit.setCarried(bucket);
-        test.assertTrue(edit.clickMenuButton(player, 14) && edit.getCarried() == bucket,
-                "The installed preset must record the fifteenth sample without changing the container");
+    private static void selectSample(GameTestHelper test, ServerPlayer player, IngressFilterMenu edit, ItemStack sample) {
+        edit.setCarried(sample);
+        test.assertTrue(edit.clickMenuButton(player, 14) && edit.getCarried() == sample,
+                "The installed preset must record the fifteenth sample without spending the carried item");
         edit.setCarried(ItemStack.EMPTY);
     }
 

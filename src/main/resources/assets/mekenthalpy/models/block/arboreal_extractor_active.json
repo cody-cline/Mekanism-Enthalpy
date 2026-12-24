@@ -1,6 +1,0 @@
-{
-  "parent": "mekenthalpy:block/arboreal_extractor",
-  "textures": {
-    "front": "mekenthalpy:block/machine/arboreal_extractor_active"
-  }
-}

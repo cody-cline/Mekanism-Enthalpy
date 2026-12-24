@@ -12,8 +12,14 @@
     "id": "mekenthalpy:lumium_ingot",
     "count": 4
   },
-  "ticks": 120,
-  "energy_per_tick": 250,
+  "ticks": 600,
+  "energy_per_tick": 50,
+  "mekenthalpy:previous_material_fields": [
+    {
+      "ticks": 120,
+      "energy_per_tick": 250
+    }
+  ],
   "additive": {
     "item": "minecraft:glowstone_dust",
     "count": 2

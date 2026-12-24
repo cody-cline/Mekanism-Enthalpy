@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/stairs",
-  "textures": {
-    "bottom": "mekenthalpy:block/rubberwood_planks",
-    "side": "mekenthalpy:block/rubberwood_planks",
-    "top": "mekenthalpy:block/rubberwood_planks"
-  }
-}

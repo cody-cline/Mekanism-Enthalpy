@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": {
+    "tag": "c:dusts/dragonsteel"
+  },
+  "result": {
+    "id": "mekenthalpy:dragonsteel_ingot"
+  },
+  "experience": 0.35,
+  "cookingtime": 200
+}

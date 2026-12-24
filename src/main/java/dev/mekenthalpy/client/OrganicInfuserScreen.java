@@ -5,6 +5,7 @@ import dev.mekenthalpy.machine.FactoryGridLayout;
 import dev.mekenthalpy.machine.OrganicInfuserBlocks;
 import dev.mekenthalpy.machine.OrganicInfuserTile;
 import dev.mekenthalpy.machine.SingleMachineLayout;
+import dev.mekenthalpy.menu.OrganicInfuserMenu;
 import mekanism.api.inventory.IInventorySlot;
 import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.IProgressInfoHandler;
@@ -36,6 +37,8 @@ public final class OrganicInfuserScreen extends FactoryProcessingScreen<OrganicI
     protected void addGuiElements() {
         super.addGuiElements();
         addRenderableWidget(new GuiEnergyTab(this, tile.energy(), tile::energyUsed));
+        addRenderableWidget(new SeedRecyclingTab(this, tile,
+                () -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, OrganicInfuserMenu.TOGGLE_RECYCLING)));
         if (factory) {
             addFactoryPower(tile.energy());
             addFactoryFluidTank(0, tile::liquid, Component.translatable("menu.mekenthalpy.fluid_in"));

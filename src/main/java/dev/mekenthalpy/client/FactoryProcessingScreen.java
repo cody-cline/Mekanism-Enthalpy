@@ -45,7 +45,6 @@ public abstract class FactoryProcessingScreen<TILE extends TileEntityMekanism & 
     private static final int LOWER_TAB_INSET = 29;
     private static final int JEI_CORNER_WIDTH = 48;
     private static final int JEI_FOOTER_HEIGHT = 28;
-    private static final int FLUID_FEED_COLOR = 0xFF587E8C;
     private static final int FLUID_OUTPUT_COLOR = 0xFF96764F;
 
     protected final boolean factory;
@@ -281,17 +280,9 @@ public abstract class FactoryProcessingScreen<TILE extends TileEntityMekanism & 
     }
 
     private void drawVerticalFluidConnections(GuiGraphics graphics) {
-        boolean hasFeed = layout == FactoryGridLayout.FLUID_ONLY || layout == FactoryGridLayout.COLD_FORMING;
         int tankX = layout.tankX(0, lines);
         int first = layout.laneX(0, lines) + 8;
-        if (hasFeed) {
-            int feedY = layout.progressY - 6;
-            graphics.fill(first, feedY, tankX, feedY + 2, FLUID_FEED_COLOR);
-            for (int lane = 0; lane < lines; lane++) {
-                int x = layout.laneX(lane, lines) + 8;
-                graphics.fill(x, feedY + 1, x + 1, layout.progressY, FLUID_FEED_COLOR);
-            }
-        } else if (layout == FactoryGridLayout.FLUID_OUTPUT) {
+        if (layout == FactoryGridLayout.FLUID_OUTPUT) {
             int arrowEnd = layout.progressY + ProgressType.DOWN.getHeight();
             graphics.fill(first, arrowEnd + 2, tankX, arrowEnd + 4, FLUID_OUTPUT_COLOR);
             for (int lane = 0; lane < lines; lane++) {
@@ -302,11 +293,7 @@ public abstract class FactoryProcessingScreen<TILE extends TileEntityMekanism & 
     }
 
     private void drawPortTitles(GuiGraphics graphics) {
-        if (layout == FactoryGridLayout.FLUID_ONLY) {
-            drawPortTitle(graphics, Component.translatable("menu.mekenthalpy.fluid_in_compact"), layout.tankX(0, lines) + 9);
-            drawPortTitle(graphics, Component.translatable("menu.mekenthalpy.fluid_out"),
-                    (layout.tankX(1, lines) + layout.tankX(2, lines)) / 2 + 9);
-        } else if (fluidTitles.size() == 2) {
+        if (fluidTitles.size() == 2) {
             drawPortTitle(graphics, Component.translatable("menu.mekenthalpy.fluid_in_compact"), layout.tankX(0, lines) + 9);
             drawPortTitle(graphics, Component.translatable("menu.mekenthalpy.fluid_out_compact"), layout.tankX(1, lines) + 9);
         } else {

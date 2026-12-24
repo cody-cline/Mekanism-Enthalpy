@@ -42,7 +42,7 @@ public final class InductionReclaimerBlocks {
         boolean dryMilling = variant.dryMilling();
         Machine<InductionReclaimerTile> machine = new Machine<>(() -> variant.tile,
                 () -> dryMilling ? "description.mekenthalpy.pulverizer" : "description.mekenthalpy.induction_reclaimer");
-        machine.add(AttributeSideConfig.create(TransmissionType.ITEM, TransmissionType.ENERGY, TransmissionType.FLUID),
+        machine.add(AttributeSideConfig.create(TransmissionType.ITEM, TransmissionType.ENERGY),
                 new AttributeGui(() -> variant.tier == null ? MENU : FACTORY_MENU, null),
                 new AttributeSound(dryMilling ? MekanismSounds.CRUSHER : MekanismSounds.ENERGIZED_SMELTER),
                 new AttributeEnergy(() -> 60L, () -> 48_000L * variant.lines()),

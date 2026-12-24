@@ -79,9 +79,9 @@ public final class VeinProfileTest {
         var reserve = ledger.region(end, point, rules, zone, false);
         var tile = (TileEntityDigitalMiner) test.getBlockEntity(here);
         tile.setOwnerUUID(owner.getUUID());
-        tile.getComponent().addUpgrades(Upgrade.SPEED, 8);
+        AddonPowerTest.fillSpeedSlots(test, tile);
         tile.getComponent().addUpgrades(Upgrade.ENERGY, 8);
-        MachineUpgrades.installComponent(tile, EnthalpyItems.ATOMIC_INTEGRAL_COMPONENT.toStack());
+        MachineUpgrades.installComponent(tile, EnthalpyItems.DRAGONSTEEL_INTEGRAL_COMPONENT.toStack());
         MachineUpgrades.installAugment(tile, 0, part);
         MachineUpgrades.installAugment(tile, 1, EnthalpyItems.PARALLEL_MINING_AUGMENT.toStack());
         var state = MinerBridge.of(tile);

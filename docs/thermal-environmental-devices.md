@@ -1,6 +1,6 @@
 # 1.21.1 蓄水器与造石机
 
-两台设备以 Thermal Foundation `11.0.6.70` 内嵌 Thermal Core `11.0.6.24` 的手册、方块判断和挤出配方为对照。端口、红石模式、权限、红图和自动输出走 Mekanism 的通用设备接口。 [热力基础发行包](https://modrinth.com/mod/thermal-foundation/version/44ilyZbi)
+两台设备以 Thermal Foundation `11.0.6.70` 内嵌 Thermal Core `11.0.6.24` 的手册、方块判断和挤出配方为对照。端口、红石模式、权限、配置卡和自动输出走 Mekanism 的通用设备接口。 [热力基础发行包](https://modrinth.com/mod/thermal-foundation/version/44ilyZbi)
 
 ## 蓄水器
 

@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:block/cube_all",
-  "textures": {
-    "all": "mekenthalpy:block/visual/lumium_lamp_cyan_on"
-  }
-}

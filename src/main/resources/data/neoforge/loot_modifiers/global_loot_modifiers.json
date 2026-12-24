@@ -1,11 +1,6 @@
 {
   "replace": false,
   "entries": [
-    "mekenthalpy:carry_smelting_upgrades",
-    "mekenthalpy:barley_seeds_from_grass",
-    "mekenthalpy:corn_seeds_from_grass",
-    "mekenthalpy:rice_seeds_from_grass",
-    "mekenthalpy:amaranth_seeds_from_grass",
-    "mekenthalpy:cultivation_seeds_from_grass"
+    "mekenthalpy:carry_smelting_upgrades"
   ]
 }

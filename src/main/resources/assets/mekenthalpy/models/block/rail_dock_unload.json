@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/cube_bottom_top",
-  "textures": {
-    "side": "mekenthalpy:block/machine/rail_dock_unload",
-    "top": "mekanism:block/enrichment_chamber/top",
-    "bottom": "mekanism:block/enrichment_chamber/bottom"
-  }
-}

@@ -4,8 +4,6 @@ import dev.mekenthalpy.fluid.PotionFluid;
 import dev.mekenthalpy.item.EnthalpyItems;
 import dev.mekenthalpy.item.filter.IngressFilter;
 import dev.mekenthalpy.item.filter.IngressFilterItem;
-import dev.mekenthalpy.machine.ColdFormerBlocks;
-import dev.mekenthalpy.machine.ColdFormerTile;
 import dev.mekenthalpy.machine.FluidTransposerBlocks;
 import dev.mekenthalpy.machine.FluidTransposerTile;
 import dev.mekenthalpy.menu.MachineAugmentControl;
@@ -116,8 +114,8 @@ public final class IngressFilterTest {
     public static void nativeMechanicalPipePreservesRejectedFluidAndDeliversAfterEdit(GameTestHelper test) {
         var world = test.getLevel();
         var pos = test.absolutePos(MACHINE);
-        test.setBlock(MACHINE, ColdFormerBlocks.Variant.MACHINE.block());
-        var tile = (ColdFormerTile) world.getBlockEntity(pos);
+        test.setBlock(MACHINE, FluidTransposerBlocks.Variant.MACHINE.block());
+        var tile = (FluidTransposerTile) world.getBlockEntity(pos);
         var side = RelativeSide.BACK.getDirection(tile.getDirection());
         var inlet = (IExtendedFluidHandler) world.getCapability(Capabilities.FluidHandler.BLOCK, pos, side);
         var lava = new FluidStack(Fluids.LAVA, 750);
@@ -138,14 +136,14 @@ public final class IngressFilterTest {
         source.fluidTank.setStack(lava);
         pipe.getTransmitter().setConnectionTypeRaw(side, ConnectionType.PULL);
         test.runAfterDelay(50, () -> {
-            test.assertTrue(tile.liquid().isEmpty() && source.fluidTank.getFluidAmount() + pipe.getTransmitter().getBufferWithFallback().getAmount() == 750,
-                    "Rejected lava must stay upstream or in the network without any appearing in the cold former");
+            test.assertTrue(tile.inputTank().isEmpty() && source.fluidTank.getFluidAmount() + pipe.getTransmitter().getBufferWithFallback().getAmount() == 750,
+                    "Rejected lava must stay upstream or in the network without any appearing in the transposer");
             var installed = MachineUpgrades.augment(tile, 0);
             var next = IngressFilterItem.read(installed).withFluid(14, lava);
             test.assertTrue(MachineUpgrades.editInstalledFilter(tile, 0, installed, next) && inlet.fill(lava, FluidAction.SIMULATE) == 750,
                     "Changing the installed preset must immediately update the cached native capability");
             test.runAfterDelay(75, () -> {
-                test.assertTrue(FluidStack.matches(tile.liquid().getFluid(), lava) && source.fluidTank.isEmpty()
+                test.assertTrue(FluidStack.matches(tile.inputTank().getFluid(), lava) && source.fluidTank.isEmpty()
                                 && pipe.getTransmitter().getBufferWithFallback().isEmpty(),
                         "Exactly 750 mB must enter the newly allowed tank through the same pipe");
                 test.succeed();

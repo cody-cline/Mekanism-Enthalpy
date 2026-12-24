@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "mekenthalpy:soul_infused_ingot"
+    }
+  ],
+  "result": {
+    "id": "mekenthalpy:soul_infused_nugget",
+    "count": 9
+  }
+}

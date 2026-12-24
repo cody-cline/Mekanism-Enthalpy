@@ -81,12 +81,12 @@ public final class LocalVeinBindingTest {
         install(test, tile, part);
         var info = MinerBridge.of(tile).snapshot();
         test.assertTrue(info.source().bound() && !info.remote() && !info.source().switchable()
-                && info.target().endsWith(point.toShortString()) && info.energy() == 4000,
+                && info.target().endsWith(point.toShortString()) && info.energy() == 16_000,
                 "A 16-block horizontal link is local even 96 blocks up " + info);
         var saved = tile.saveWithFullMetadata(world.registryAccess());
         var restored = (TileEntityDigitalMiner) BlockEntity.loadStatic(origin, tile.getBlockState(), saved, world.registryAccess());
         world.setBlockEntity(restored);
-        restored.getEnergyContainer().setEnergy(4000);
+        restored.getEnergyContainer().setEnergy(16_000);
         restored.start();
         test.runAfterDelay(12, () -> {
             var current = MinerBridge.of(restored);

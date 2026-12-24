@@ -1,0 +1,10 @@
+{
+  "type": "mekanism:crushing",
+  "input": {
+    "tag": "c:ingots/soul_infused",
+    "count": 1
+  },
+  "output": {
+    "id": "mekenthalpy:soul_infused_dust"
+  }
+}

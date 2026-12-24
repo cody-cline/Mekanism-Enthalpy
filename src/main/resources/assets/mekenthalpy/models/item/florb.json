@@ -1,7 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "mekenthalpy:item/florb",
-    "layer1": "mekenthalpy:item/florb_lens"
-  }
-}

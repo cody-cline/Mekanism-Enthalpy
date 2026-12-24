@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "mekenthalpy:melodium_block"
+    }
+  ],
+  "result": {
+    "id": "mekenthalpy:melodium_ingot",
+    "count": 9
+  }
+}

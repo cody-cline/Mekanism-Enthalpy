@@ -5,8 +5,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.BlockGetter;
@@ -35,8 +33,7 @@ abstract class ThermalLiquidBlockMixin extends Block {
 
     @Override
     public int getLightEmission(BlockState state, BlockGetter world, BlockPos pos) {
-        if (mekenthalpy$isFluid(state, "redstone") || mekenthalpy$isFluid(state, "glowstone") || mekenthalpy$isFluid(state, "ender")
-                || mekenthalpy$isFluid(state, "pyrotheum") || mekenthalpy$isFluid(state, "cryotheum") || mekenthalpy$isFluid(state, "aerotheum")) {
+        if (mekenthalpy$isFluid(state, "redstone") || mekenthalpy$isFluid(state, "glowstone") || mekenthalpy$isFluid(state, "ender")) {
             return state.getFluidState().getType().getFluidType().getLightLevel();
         }
         return super.getLightEmission(state, world, pos);
@@ -46,18 +43,6 @@ abstract class ThermalLiquidBlockMixin extends Block {
     protected void entityInside(BlockState state, Level world, BlockPos pos, Entity entity) {
         super.entityInside(state, world, pos, entity);
         if (!(world instanceof ServerLevel server) || !(entity instanceof LivingEntity living)) return;
-        if (entity.tickCount % 10 == 0) {
-            if (mekenthalpy$isFluid(state, "pyrotheum") && !living.fireImmune()) {
-                living.igniteForSeconds(4);
-            } else if (mekenthalpy$isFluid(state, "cryotheum")) {
-                living.clearFire();
-                if (living.canFreeze()) living.setTicksFrozen(Math.min(living.getTicksRequiredToFreeze() + 20, living.getTicksFrozen() + 40));
-            } else if (mekenthalpy$isFluid(state, "aerotheum")) {
-                living.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 16, 0, false, false));
-            } else if (mekenthalpy$isFluid(state, "petrotheum")) {
-                living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 1, false, false));
-            }
-        }
         if (entity.tickCount % 25 != 0 || entity.isPassenger() || !mekenthalpy$isFluid(state, "ender")) {
             return;
         }

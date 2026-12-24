@@ -127,10 +127,10 @@ public final class FoundationMaterialsTest {
         TileEntityChemicalDissolutionChamber dissolver = test.getBlockEntity(FIRST);
         TileEntityChemicalWasher washer = test.getBlockEntity(SECOND);
         TileEntityChemicalCrystallizer crystallizer = test.getBlockEntity(THIRD);
-        washer.getComponent().addUpgrades(Upgrade.SPEED, 4);
-        washer.getComponent().addUpgrades(Upgrade.ENERGY, 8);
-        crystallizer.getComponent().addUpgrades(Upgrade.SPEED, 4);
-        crystallizer.getComponent().addUpgrades(Upgrade.ENERGY, 8);
+        for (var machine : List.of(washer, crystallizer)) {
+            AddonPowerTest.fillSpeedSlots(test, machine);
+            machine.getComponent().addUpgrades(Upgrade.ENERGY, 8);
+        }
         var dirty = level.registryAccess().registryOrThrow(MekanismAPI.CHEMICAL_REGISTRY_NAME).get(FoundationMaterials.id("dirty_silver"));
         var clean = level.registryAccess().registryOrThrow(MekanismAPI.CHEMICAL_REGISTRY_NAME).get(FoundationMaterials.id("clean_silver"));
         dissolver.getInventorySlots(null).get(1).setStack(new ItemStack(FoundationMaterials.block("silver_ore")));
@@ -166,7 +166,7 @@ public final class FoundationMaterialsTest {
         });
     }
 
-    @GameTest(template = "phase2", timeoutTicks = 100)
+    @GameTest(template = "phase2", timeoutTicks = 260)
     public static void alloyingWithTheExistingInductionFurnaceConsumesBothInputs(GameTestHelper test) {
         var level = test.getLevel();
         test.setBlock(SECOND, InductionReclaimerBlocks.Variant.MACHINE.block());
@@ -179,19 +179,19 @@ public final class FoundationMaterialsTest {
         var power = level.getCapability(Capabilities.EnergyStorage.BLOCK, pos, Direction.UP);
         test.assertTrue(base.insertItem(0, new ItemStack(Items.IRON_INGOT, 2), false).isEmpty()
                         && alloy.insertItem(0, new ItemStack(item("nickel_ingot")), false).isEmpty()
-                        && power.receiveEnergy(1_920, false) == 1_920,
+                        && power.receiveEnergy(4_800, false) == 4_800,
                 "The existing automated ports must accept all ingots and the exact charge");
-        test.runAfterDelay(86, () -> {
+        test.runAfterDelay(246, () -> {
             test.assertTrue(ItemStack.matches(output.extractItem(0, 64, false), new ItemStack(item("invar_ingot"), 3))
                             && base.getStackInSlot(0).isEmpty() && alloy.getStackInSlot(0).isEmpty()
                             && machine.energy().getEnergy() == 0,
-                    "Two iron and one nickel must settle three invar ingots after exactly 4800 J");
+                    "Two iron and one nickel must settle three invar ingots after exactly 12,000 J");
             test.succeed();
         });
     }
 
     @GameTest(template = "phase2")
-    public static void allAlloysHaveBenchRecipesAndLumiumHasAWorkingRailUse(GameTestHelper test) {
+    public static void allAlloysHaveBenchRecipesAndLumiumHasAWorkingUse(GameTestHelper test) {
         var level = test.getLevel();
         var recipes = level.getRecipeManager();
         for (String alloy : List.of("invar", "electrum", "constantan", "signalum", "lumium", "enderium")) {
@@ -200,12 +200,14 @@ public final class FoundationMaterialsTest {
                         "All alloy workstation routes must load for " + alloy + "/" + kind);
             }
         }
-        var grid = CraftingInput.of(3, 1, List.of(new ItemStack(Items.RAIL), new ItemStack(Items.RAIL),
-                new ItemStack(item("lumium_ingot"))));
+        var empty = ItemStack.EMPTY;
+        var amethyst = new ItemStack(Items.AMETHYST_SHARD);
+        var lumium = new ItemStack(item("lumium_ingot"));
+        var grid = CraftingInput.of(3, 3, List.of(empty, amethyst, empty, lumium, new ItemStack(Items.EMERALD), lumium, empty, amethyst, empty));
         var found = recipes.getRecipeFor(RecipeType.CRAFTING, grid, level).orElseThrow();
         var result = found.value().assemble(grid, level.registryAccess());
-        test.assertTrue(result.is(item("luminous_rail")) && result.getCount() == 4,
-                "A new foundation alloy must be immediately usable in the railway module");
+        test.assertTrue(result.is(item("experience_crystal")) && result.getCount() == 1,
+                "A new foundation alloy must be immediately usable in equipment");
         test.succeed();
     }
 

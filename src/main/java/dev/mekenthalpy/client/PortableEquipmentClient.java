@@ -1,16 +1,10 @@
 package dev.mekenthalpy.client;
 
 import dev.mekenthalpy.Enthalpy;
-import dev.mekenthalpy.transit.IndustrialLighting;
-import dev.mekenthalpy.transit.Transit;
-import dev.mekenthalpy.item.innovation.IndustrialTool;
-import dev.mekenthalpy.item.innovation.InnovationItems;
 import dev.mekenthalpy.fluid.ExperienceFluid;
 import dev.mekenthalpy.fluid.PotionFluid;
 import dev.mekenthalpy.item.portable.ExperienceCrystalItem;
-import dev.mekenthalpy.item.portable.FlorbItem;
 import dev.mekenthalpy.item.portable.PortableEquipment;
-import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.component.DyedItemColor;
@@ -18,7 +12,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
@@ -29,24 +22,9 @@ import net.neoforged.neoforge.fluids.FluidStack;
 public final class PortableEquipmentClient {
     @SubscribeEvent
     public static void models(FMLClientSetupEvent event) {
-        event.enqueueWork(() -> {
-            var lampAppearance = ResourceLocation.fromNamespaceAndPath(Enthalpy.MOD_ID, "lamp_appearance");
-            for (var lamp : java.util.List.of(IndustrialLighting.ILLUMINATOR, IndustrialLighting.LUMIUM)) {
-                ItemProperties.register(lamp.asItem(), lampAppearance, (stack, level, holder, seed) -> IndustrialLighting.itemAppearance(stack));
-            }
-            var fluidLevel = ResourceLocation.fromNamespaceAndPath(Enthalpy.MOD_ID, "field_fluid_level");
-            for (var tool : java.util.List.of(InnovationItems.PUMP, InnovationItems.SPONGE)) {
-                ItemProperties.register(tool.get(), fluidLevel, (stack, level, holder, seed) -> IndustrialTool.fillForModel(stack));
-            }
-            ItemProperties.register(Transit.LINK.get(), ResourceLocation.fromNamespaceAndPath(Enthalpy.MOD_ID, "plate_recorded"),
-                  (stack, level, holder, seed) -> Transit.hasRecordedTarget(stack) ? 1 : 0);
-            ItemProperties.register(PortableEquipment.REDPRINT.get(),
-                    ResourceLocation.fromNamespaceAndPath(Enthalpy.MOD_ID, "redprint_recorded"),
-                    (stack, level, holder, seed) -> PortableEquipment.REDPRINT.get().hasData(stack) ? 1 : 0);
-            ItemProperties.register(PortableEquipment.EXPERIENCE_CRYSTAL.get(),
-                    ResourceLocation.fromNamespaceAndPath(Enthalpy.MOD_ID, "experience_fill"),
-                    (stack, level, holder, seed) -> ExperienceCrystalItem.fillFraction(stack));
-        });
+        event.enqueueWork(() -> ItemProperties.register(PortableEquipment.EXPERIENCE_CRYSTAL.get(),
+                ResourceLocation.fromNamespaceAndPath(Enthalpy.MOD_ID, "experience_fill"),
+                (stack, level, holder, seed) -> ExperienceCrystalItem.fillFraction(stack)));
     }
 
     @SubscribeEvent
@@ -55,17 +33,7 @@ public final class PortableEquipmentClient {
     }
 
     @SubscribeEvent
-    public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(PortableEquipment.THROWN_FLORB.get(), ThrownItemRenderer::new);
-    }
-
-    @SubscribeEvent
     public static void colors(RegisterColorHandlersEvent.Item event) {
-        event.register((stack, layer) -> {
-            var contents = FlorbItem.contents(stack);
-            return layer == 1 && !contents.isEmpty()
-                    ? IClientFluidTypeExtensions.of(contents.getFluid()).getTintColor(contents) : -1;
-        }, PortableEquipment.FLORB.get());
         event.register((stack, layer) -> layer == 1 ? DyedItemColor.getOrDefault(stack, 0xFF94664F) : -1,
                 PortableEquipment.SATCHEL.get());
     }

@@ -1,6 +1,7 @@
 package dev.mekenthalpy.mixin.compat;
 
 import dev.mekenthalpy.integration.mekanism.AugmentableEnergyBuffer;
+import dev.mekenthalpy.integration.mekanism.LaneStats;
 import dev.mekenthalpy.integration.mekanism.MagicMachineHost;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
 import java.util.function.Predicate;
@@ -39,7 +40,7 @@ abstract class AddonAdvancedFactoryEnergyMixin extends MachineEnergyContainer<Ti
     public long getMaxEnergy() {
         long nativeCapacity = super.getMaxEnergy();
         if (mekenthalpy$onServer() && MachineUpgrades.hasInstalledParts(tile)) {
-            return MachineUpgrades.stats(tile).energyCapacity(nativeCapacity);
+            return LaneStats.of(tile).energyCapacity(nativeCapacity, super.getEnergyPerTick());
         }
         return tile != null && tile.getLevel() != null && tile.getLevel().isClientSide() && mekenthalpy$clientCapacity > 0
                 ? mekenthalpy$clientCapacity : nativeCapacity;
@@ -48,8 +49,8 @@ abstract class AddonAdvancedFactoryEnergyMixin extends MachineEnergyContainer<Ti
     @Override
     public long getEnergyPerTick() {
         long nativeCost = super.getEnergyPerTick();
-        return tile instanceof MagicMachineHost
-                ? nativeCost : MachineUpgrades.addonEnergyUsage(tile, nativeCost);
+        return tile == null || tile instanceof MagicMachineHost || !LaneStats.active(tile)
+                ? nativeCost : LaneStats.of(tile).energy(0, nativeCost);
     }
 
     @Override

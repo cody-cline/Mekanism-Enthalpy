@@ -45,9 +45,10 @@ import net.neoforged.neoforge.items.IItemHandler;
 public final class InductionAlloysTest {
     private static final int SIGNALUM_COST = 30_000;
     private static final int LUMIUM_COST = 30_000;
-    private static final int ALLOY_TICK_COST = 250;
+    private static final int ALLOY_TICK_COST = 50;
+    private static final int ALLOY_TICKS = 600;
 
-    @GameTest(template = "phase2", templateNamespace = "mekenthalpycoverageqa", batch = "inductionGroupedPorts", timeoutTicks = 360)
+    @GameTest(template = "phase2", templateNamespace = "mekenthalpycoverageqa", batch = "inductionGroupedPorts", timeoutTicks = 840)
     public static void oneInputAndOneOutputFaceSupplyAllInductionSlots(GameTestHelper test) {
         var machines = new ArrayList<GroupedPorts>();
         var variants = List.of(Variant.MACHINE, Variant.BASIC, Variant.ADVANCED, Variant.ELITE, Variant.ULTIMATE);
@@ -138,16 +139,16 @@ public final class InductionAlloysTest {
         return count;
     }
 
-    @GameTest(template = "phase2", batch = "inductionAlloys", timeoutTicks = 200)
+    @GameTest(template = "phase2", batch = "inductionAlloys", timeoutTicks = 840)
     public static void smeltsEightAlloysThroughNativeItemPorts(GameTestHelper test) {
         var redstone = new ItemStack(Items.REDSTONE, 4);
         var alloys = List.of(
                 new Alloy(stack("mekanism:dust_iron", 2), stack("mekenthalpy:nickel_ingot", 1), ItemStack.EMPTY,
-                        stack("mekenthalpy:invar_ingot", 3), 4_800),
+                        stack("mekenthalpy:invar_ingot", 3), 12_000),
                 new Alloy(new ItemStack(Items.GOLD_INGOT), stack("mekenthalpy:silver_dust", 1), ItemStack.EMPTY,
-                        stack("mekenthalpy:electrum_ingot", 2), 4_800),
+                        stack("mekenthalpy:electrum_ingot", 2), 8_000),
                 new Alloy(stack("mekanism:dust_copper", 1), stack("mekenthalpy:nickel_dust", 1), ItemStack.EMPTY,
-                        stack("mekenthalpy:constantan_ingot", 2), 4_800),
+                        stack("mekenthalpy:constantan_ingot", 2), 8_000),
                 new Alloy(new ItemStack(Items.COPPER_INGOT, 3), stack("mekanism:dust_tin", 1), ItemStack.EMPTY,
                         stack("mekanism:ingot_bronze", 4), 4_800),
                 new Alloy(new ItemStack(Items.GOLD_INGOT, 4), new ItemStack(Items.NETHERITE_SCRAP, 4), ItemStack.EMPTY,
@@ -172,7 +173,7 @@ public final class InductionAlloysTest {
             }
             tile.energy().setEnergy(alloy.energy());
         }
-        test.runAfterDelay(166, () -> {
+        test.runAfterDelay(806, () -> {
             for (int i = 0; i < alloys.size(); i++) {
                 var tile = tiles.get(i);
                 var alloy = alloys.get(i);
@@ -186,7 +187,7 @@ public final class InductionAlloysTest {
         });
     }
 
-    @GameTest(template = "phase2", batch = "inductionAlloyIsolation", timeoutTicks = 190)
+    @GameTest(template = "phase2", batch = "inductionAlloyIsolation", timeoutTicks = 670)
     public static void eachLineKeepsItsOwnThirdInputAndPaidWork(GameTestHelper test) {
         var tile = place(test, origin(test, 293), Variant.BASIC);
         var copper = new ItemStack(Items.COPPER_INGOT, 3);
@@ -203,12 +204,12 @@ public final class InductionAlloysTest {
         putAdditive(test, tile, 1, glowstone);
         tile.energy().setEnergy(2L * (SIGNALUM_COST - ALLOY_TICK_COST));
 
-        test.runAfterDelay(125, () -> {
-            test.assertTrue(tile.progressTicks(0) == 119 && tile.progressTicks(1) == 119 && tile.progressTicks(2) == 0
+        test.runAfterDelay(ALLOY_TICKS + 5, () -> {
+            test.assertTrue(tile.progressTicks(0) == ALLOY_TICKS - 1 && tile.progressTicks(1) == ALLOY_TICKS - 1 && tile.progressTicks(2) == 0
                             && tile.energy().getEnergy() == 0 && third(tile, 2).isEmpty(),
                     "Only the two lines with their own additives can advance");
             var restored = loadRegion(test, tile);
-            test.assertTrue(restored.progressTicks(0) == 119 && restored.progressTicks(1) == 119
+            test.assertTrue(restored.progressTicks(0) == ALLOY_TICKS - 1 && restored.progressTicks(1) == ALLOY_TICKS - 1
                             && ItemStack.matches(third(restored, 0).getStack(), redstone)
                             && ItemStack.matches(third(restored, 1).getStack(), glowstone),
                     "The chunk must restore both paid batches and the corresponding additive slots");
@@ -220,7 +221,7 @@ public final class InductionAlloysTest {
                 var front = port(test, restored, RelativeSide.FRONT);
                 test.assertTrue(ItemStack.matches(front.extractItem(0, 64, false), signalum)
                                 && restored.progressTicks(0) == 0 && third(restored, 0).isEmpty()
-                                && restored.progressTicks(1) == 119 && restored.energy().getEnergy() == ALLOY_TICK_COST
+                                && restored.progressTicks(1) == ALLOY_TICKS - 1 && restored.energy().getEnergy() == ALLOY_TICK_COST
                                 && ItemStack.matches(third(restored, 1).getStack(), glowstone) && blocked.getCount() == 64
                                 && ItemStack.matches(slot(restored, lineBase(2)).getStack(), copper),
                         "The blocked and unfed lines must keep their own materials and fees");
@@ -255,7 +256,7 @@ public final class InductionAlloysTest {
         });
     }
 
-    @GameTest(template = "phase2", batch = "inductionAlloyUpgrade", timeoutTicks = 170)
+    @GameTest(template = "phase2", batch = "inductionAlloyUpgrade", timeoutTicks = 650)
     public static void migratingFourTiersKeepsTheThirdInputsOnTheirLines(GameTestHelper test) {
         var pos = origin(test, 303);
         var source = place(test, pos, Variant.MACHINE);
@@ -309,7 +310,7 @@ public final class InductionAlloysTest {
             }
             var restored = loadRegion(test, tile);
             restored.energy().setEnergy(LUMIUM_COST - 12L * ALLOY_TICK_COST);
-            test.runAfterDelay(112, () -> {
+            test.runAfterDelay(ALLOY_TICKS - 8, () -> {
                 test.assertTrue(ItemStack.matches(port(test, restored, RelativeSide.FRONT).extractItem(0, 64, false),
                                         stack("mekenthalpy:lumium_ingot", 4))
                                 && ItemStack.matches(third(restored, 0).getStack(), new ItemStack(Items.GLOWSTONE_DUST))

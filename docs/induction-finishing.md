@@ -6,7 +6,7 @@
 
 锡、铅、镍、银、青铜、因瓦、琥珀金和康铜的粉末与板材也可在感应炉等量返锭。装有 Mekanism Tools 时可回收六件青铜工具、一面盾和四件护甲，包含青铜镐斧。单件耗电 4,800 J，工具和盾返一锭，护甲返三锭。基础经验分别为 0.30 和 0.90 点。 [Mekanism Tools](https://www.curseforge.com/minecraft/mc-mods/mekanism-tools/files/all)
 
-两份生橡胶与一份硫粉共耗 4,800 J，产出四份硫化橡胶。铁与金类工具单料回收出一枚锭，盔甲回收出三枚。铜装备的两条配方在对应材料标签含有物品时加载，便于兼容其他模组。现有沙助熔配方继续在原料符合时使用。 [感应炉发行配方](https://www.curseforge.com/minecraft/mc-mods/thermal-expansion/files/5372749)
+铁与金类工具单料回收出一枚锭，盔甲回收出三枚。铜装备的两条配方在对应材料标签含有物品时加载，便于兼容其他模组。现有沙助熔配方继续在原料符合时使用。 [感应炉发行配方](https://www.curseforge.com/minecraft/mc-mods/thermal-expansion/files/5372749)
 
 `alpha.64` 实测 Copper Equipment 与 Copper Tools & Armor 的 30 种真实装备。两套附属使用原有铜回收配方，并通过可选物品标签接入。 [铜装备联动验收](copper-equipment-integration.md)
 
@@ -18,7 +18,7 @@
 
 ## 验收
 
-`0.1.0-alpha.53` 的 Gradle 构建和 197 项 GameTest 通过。验证了粉末与压板复熔、新板压制再回收、硫化橡胶、铁金装备及添加标签后的铜装备。还核对了诅咒排除、满仓停在末刻、机器搬运、私有机器的菜单权限、扣除整点后保留余数，以及经验经真实 MEK 机械管道进入储液罐。
+`0.1.0-alpha.53` 的 Gradle 构建和 197 项 GameTest 通过。验证了粉末与压板复熔、新板压制再回收、铁金装备及添加标签后的铜装备。还核对了诅咒排除、满仓停在末刻、机器搬运、私有机器的菜单权限、扣除整点后保留余数，以及经验经真实 MEK 机械管道进入储液罐。
 
 独立服用上一版 `0.1.0-alpha.52` 实际生成了已付 30 刻的沙砾批次。换至新版后，进度、配方签名和抽样逐字一致。补入 4,000 J 后正常出料并记录 0.50 点经验，下一批过后合为 1 点。客户端点击经验瓶按钮领取一次，重复点击余额保持为零。服务端证据位于 `run/induction-finishing-qa/server-alpha52.log` 和 `server-alpha53.log`。
 

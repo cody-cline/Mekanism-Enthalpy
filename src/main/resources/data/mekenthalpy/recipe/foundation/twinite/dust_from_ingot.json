@@ -1,0 +1,10 @@
+{
+  "type": "mekanism:crushing",
+  "input": {
+    "tag": "c:ingots/twinite",
+    "count": 1
+  },
+  "output": {
+    "id": "mekenthalpy:twinite_dust"
+  }
+}

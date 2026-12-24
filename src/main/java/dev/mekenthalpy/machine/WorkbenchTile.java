@@ -235,11 +235,11 @@ public final class WorkbenchTile extends EnthalpyConfigurableTile {
         ItemStack installed = installedPart(socket);
         var staged = part.getStack();
         if (installed.isEmpty() || !staged.isEmpty() && (!ItemStack.isSameItemSameComponents(staged, installed)
-                || staged.getCount() >= staged.getMaxStackSize())) {
+                || staged.getCount() + installed.getCount() > staged.getMaxStackSize())) {
             return false;
         }
         if (removeToCursor(player, socket).isEmpty()) return false;
-        part.setStack(installed.copyWithCount(staged.getCount() + 1));
+        part.setStack(installed.copyWithCount(staged.getCount() + installed.getCount()));
         return true;
     }
 
@@ -272,7 +272,7 @@ public final class WorkbenchTile extends EnthalpyConfigurableTile {
 
     public int service() {
         if (tinker()) return 0;
-        if (!(getLevel() instanceof ServerLevel)) return syncedService;
+        if (!(getLevel() instanceof ServerLevel) || isRemoved()) return syncedService;
         return service(MachineUpgrades.stats(this));
     }
 
@@ -311,7 +311,7 @@ public final class WorkbenchTile extends EnthalpyConfigurableTile {
             if (owner == null || energy.isEmpty()) return false;
             var player = ((ServerLevel) getLevel()).getPlayerByUUID(owner);
             if (!(player instanceof ServerPlayer recipient) || recipient.distanceToSqr(worldPosition.getCenter()) > 32 * 32) return false;
-            energyUsed = PlayerCharging.transfer(recipient, energy, stats.energyTransfer(stats.deviceRate(3600)), true);
+            energyUsed = PlayerCharging.transfer(recipient, energy, stats.energyTransfer(stats.deviceRate(3600)));
             return energyUsed > 0;
         }
         long rate = stats.energyTransfer(stats.deviceRate(400));

@@ -1,0 +1,10 @@
+{
+  "type": "mekanism:crushing",
+  "input": {
+    "tag": "c:ingots/abyssal",
+    "count": 1
+  },
+  "output": {
+    "id": "mekenthalpy:abyssal_dust"
+  }
+}

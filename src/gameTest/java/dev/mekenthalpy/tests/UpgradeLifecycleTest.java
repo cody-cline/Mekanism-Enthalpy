@@ -51,12 +51,6 @@ public final class UpgradeLifecycleTest {
     private static final String PACK_METADATA = """
             {"pack":{"pack_format":48,"description":"MKE Phase 2 test overrides"}}
             """;
-    private static final String FILTERED_PACK_METADATA = """
-            {
-              "pack":{"pack_format":48,"description":"MKE Phase 2 test overrides"},
-              "filter":{"block":[{"namespace":"mekenthalpy","path":"mekenthalpy/augments/energy_efficiency_augment[.]json"}]}
-            }
-            """;
 
     public UpgradeLifecycleTest() {
         verifyMachineProfile();
@@ -116,12 +110,12 @@ public final class UpgradeLifecycleTest {
         level.setBlockEntity(restored);
         test.assertTrue(ItemStack.matches(MachineUpgrades.augment(restored, socket), ejector) && MachineUpgrades.augment(restored, 0).isEmpty(),
                 "Migration must move the exact old stack and leave the old socket empty");
-        var efficiency = EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT.toStack(2);
-        expect(test, MachineUpgrades.installAugment(restored, socket, efficiency), InstallResult.WRONG_SOCKET);
-        expect(test, MachineUpgrades.installAugment(restored, 0, efficiency), InstallResult.INSTALLED);
+        var coil = EnthalpyItems.ENERGY_COIL_AUGMENT.toStack(2);
+        expect(test, MachineUpgrades.installAugment(restored, socket, coil), InstallResult.WRONG_SOCKET);
+        expect(test, MachineUpgrades.installAugment(restored, 0, coil), InstallResult.INSTALLED);
         restored.getConfig().getConfig(TransmissionType.ITEM).setEjecting(false);
         var preview = MachineAugmentPreview.capture(restored);
-        test.assertTrue(efficiency.getCount() == 1 && preview.sockets() == 1 && preview.ejectionSocket()
+        test.assertTrue(coil.getCount() == 1 && preview.sockets() == 1 && preview.ejectionSocket()
                         && preview.activeMask() == 1 && preview.standbyMask() == (1 << socket)
                         && MachineUpgrades.stats(restored).activeAugmentMask() == (1 | 1 << socket),
                 "Both parts stay fitted while auto-ejection is off. Only the dedicated ejector waits");
@@ -129,7 +123,7 @@ public final class UpgradeLifecycleTest {
         var savedAgain = restored.saveWithFullMetadata(level.registryAccess());
         var reloaded = (TileEntityFactory<?>) BlockEntity.loadStatic(restored.getBlockPos(), restored.getBlockState(), savedAgain, level.registryAccess());
         level.setBlockEntity(reloaded);
-        test.assertTrue(ItemStack.matches(MachineUpgrades.augment(reloaded, 0), efficiency)
+        test.assertTrue(ItemStack.matches(MachineUpgrades.augment(reloaded, 0), coil)
                         && ItemStack.matches(MachineUpgrades.augment(reloaded, socket), ejector),
                 "Both parts must read back in their new positions");
         var items = reloaded.getConfig().getConfig(TransmissionType.ITEM);
@@ -159,12 +153,12 @@ public final class UpgradeLifecycleTest {
         MinecraftServer server = test.getLevel().getServer();
         List<String> originalPacks = List.copyOf(server.getPackRepository().getSelectedIds());
         ItemStack component = new ItemStack(EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.get(), 2);
-        ItemStack augment = new ItemStack(EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT.get(), 2);
+        ItemStack augment = new ItemStack(EnthalpyItems.IRON_PLATE.get(), 2);
         augment.set(DataComponents.CUSTOM_NAME, Component.literal("Persistence check"));
         test.assertTrue(BuiltInRegistries.BLOCK_ENTITY_TYPE.containsKey(ResourceLocation.parse("mekanism:energized_smelter")),
                 "The default rule must target an existing Mekanism block entity type");
         expect(test, MachineUpgrades.installComponent(host, component), InstallResult.WRONG_MACHINE);
-        expect(test, MachineUpgrades.installAugment(host, 0, augment), InstallResult.WRONG_MACHINE);
+        expect(test, MachineUpgrades.installAugment(host, 0, augment), InstallResult.UNKNOWN_ITEM);
         test.assertTrue(!MachineUpgrades.canInstall(host), "The host has no applicable integral rules for the side tab");
         test.assertTrue(component.getCount() == 2 && augment.getCount() == 2, "Rejected installs must preserve source stacks");
         var catalogue = new MachineUpgrades.AugmentCatalogue(host);
@@ -173,7 +167,7 @@ public final class UpgradeLifecycleTest {
         Path pack = server.getWorldPath(LevelResource.DATAPACK_DIR).resolve(PACK);
         Path rules = pack.resolve("data/mekenthalpy/mekenthalpy");
         Path componentRule = rules.resolve("integral_components/hardened_integral_component.json");
-        Path augmentRule = rules.resolve("augments/energy_efficiency_augment.json");
+        Path augmentRule = rules.resolve("augments/iron_plate.json");
         Files.createDirectories(componentRule.getParent());
         Files.createDirectories(augmentRule.getParent());
         Files.writeString(pack.resolve("pack.mcmeta"), PACK_METADATA);
@@ -238,7 +232,7 @@ public final class UpgradeLifecycleTest {
         writeRules(componentRule, augmentRule, 1, 2.0, 0.6);
         server.reloadResources(overrides).join();
         assertStats(test, host, 1, 200, 100);
-        ItemStack extra = new ItemStack(EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT.get());
+        ItemStack extra = new ItemStack(EnthalpyItems.IRON_PLATE.get());
         expect(test, MachineUpgrades.installAugment(host, 0, extra), InstallResult.OVER_CAPACITY);
         ItemStack recovered = MachineUpgrades.removeAugment(host, 1);
         test.assertTrue(recovered.getCount() == 1 && recovered.has(DataComponents.CUSTOM_NAME), "The deactivated augment must be returned exactly once");
@@ -264,8 +258,6 @@ public final class UpgradeLifecycleTest {
         assertStats(test, host, 1, 200, 60);
 
         Files.delete(augmentRule);
-        Files.writeString(pack.resolve("pack.mcmeta"), FILTERED_PACK_METADATA);
-        server.getPackRepository().reload();
         server.reloadResources(overrides).join();
         assertStats(test, host, 1, 200, 100);
         expect(test, MachineUpgrades.installAugment(host, 0, extra), InstallResult.UNKNOWN_ITEM);

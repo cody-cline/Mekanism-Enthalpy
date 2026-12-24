@@ -1,6 +1,0 @@
-{
-  "parent": "mekenthalpy:block/fractionator",
-  "textures": {
-    "front": "mekenthalpy:block/machine/fractionator_active"
-  }
-}

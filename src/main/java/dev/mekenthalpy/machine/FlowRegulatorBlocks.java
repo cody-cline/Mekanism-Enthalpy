@@ -38,9 +38,7 @@ public final class FlowRegulatorBlocks {
 
     public enum Variant {
         ENERGY("energy_limiter", TransmissionType.ENERGY, 1_000, 64_000, 0),
-        FLUID("fluid_valve", TransmissionType.FLUID, 50, 16_000, 15),
-        SERVO("fluid_servo", TransmissionType.FLUID, 50, 1_000, 15),
-        TURBO("fluid_turbo_servo", TransmissionType.FLUID, 1_000, 8_000, 1);
+        FLUID("fluid_valve", TransmissionType.FLUID, 50, 16_000, 15);
 
         final int defaultRate;
         final int maxRate;
@@ -76,14 +74,6 @@ public final class FlowRegulatorBlocks {
 
         public TransmissionType transmission() {
             return transmission;
-        }
-
-        public boolean servo() {
-            return this == SERVO || this == TURBO;
-        }
-
-        public boolean adjustableRate(boolean input) {
-            return !servo() || this == TURBO && input;
         }
     }
 

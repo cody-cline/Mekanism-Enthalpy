@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "XXX",
+    "XIX",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "tag": "c:ingots/prismalium"
+    },
+    "I": {
+      "item": "mekenthalpy:prismalium_ingot"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:prismalium_block"
+  }
+}

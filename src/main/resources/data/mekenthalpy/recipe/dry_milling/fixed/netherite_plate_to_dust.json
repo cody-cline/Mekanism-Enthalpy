@@ -12,5 +12,14 @@
   "energy_per_tick": 80,
   "mineral_yield": {
     "allow_catalyst": false
-  }
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:tag_empty",
+        "tag": "c:plates/netherite"
+      }
+    }
+  ]
 }

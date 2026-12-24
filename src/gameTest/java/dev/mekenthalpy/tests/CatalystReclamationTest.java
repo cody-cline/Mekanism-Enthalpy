@@ -2,11 +2,11 @@ package dev.mekenthalpy.tests;
 
 import com.mojang.logging.LogUtils;
 import dev.mekenthalpy.item.EnthalpyItems;
-import dev.mekenthalpy.machine.ColdFormerBlocks;
 import dev.mekenthalpy.machine.InductionReclaimerBlocks;
 import dev.mekenthalpy.machine.InductionReclaimerTile;
 import dev.mekenthalpy.machine.OrganicInfuserBlocks;
 import dev.mekenthalpy.machine.OrganicInfuserTile;
+import dev.mekenthalpy.machine.RockMelterBlocks;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
 import dev.mekenthalpy.upgrade.MachineUpgrades.InstallResult;
 import java.util.List;
@@ -72,10 +72,10 @@ public final class CatalystReclamationTest {
                             && MachineUpgrades.Stats.catalystEnergyPerTick(24, stats.catalystEnergyMultiplier()) == 30,
                     "The data-defined default multiplies existing use probability and energy by the documented factors");
         }
-        test.setBlock(MACHINE.south(), ColdFormerBlocks.Variant.MACHINE.block());
-        var coldFormer = test.getBlockEntity(MACHINE.south());
-        test.assertTrue(MachineUpgrades.installComponent(coldFormer, EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.toStack()) == InstallResult.INSTALLED
-                        && MachineUpgrades.installAugment(coldFormer, 0, crafted.copy()) == InstallResult.WRONG_MACHINE,
+        test.setBlock(MACHINE.south(), RockMelterBlocks.Variant.MACHINE.block());
+        var melter = test.getBlockEntity(MACHINE.south());
+        test.assertTrue(MachineUpgrades.installComponent(melter, EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.toStack()) == InstallResult.INSTALLED
+                        && MachineUpgrades.installAugment(melter, 0, crafted.copy()) == InstallResult.WRONG_MACHINE,
                 "An unrelated processing host cannot install the catalyst augment");
         test.succeed();
     }

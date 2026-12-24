@@ -1,6 +1,5 @@
 package dev.mekenthalpy.integration.mekanism;
 
-import dev.mekenthalpy.upgrade.MachineUpgrades;
 import java.util.function.BiPredicate;
 import java.util.function.IntSupplier;
 import java.util.function.Predicate;
@@ -59,7 +58,7 @@ public final class AugmentableFluidTank extends VariableCapacityFluidTank {
     public int getCapacity() {
         int capacity = nativeCapacity();
         if (host.getLevel() instanceof ServerLevel level && level.getServer().isSameThread() && !host.isRemoved()) {
-            return MachineUpgrades.stats(host).processingFluidCapacity(capacity);
+            return LaneStats.of(host).fluidCapacity(capacity);
         }
         return clientCapacity >= 0 ? clientCapacity : capacity;
     }

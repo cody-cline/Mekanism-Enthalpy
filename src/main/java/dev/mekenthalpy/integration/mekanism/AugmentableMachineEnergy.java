@@ -46,7 +46,8 @@ public final class AugmentableMachineEnergy<TILE extends TileEntityMekanism> ext
     public long getMaxEnergy() {
         long nativeCapacity = fixedNativeCapacity ? getBaseMaxEnergy() : super.getMaxEnergy();
         if (onServer()) {
-            return fixedNativeCapacity && !MachineUpgrades.hasInstalledParts(tile) ? nativeCapacity : MachineUpgrades.stats(tile).energyCapacity(nativeCapacity);
+            return fixedNativeCapacity && !MachineUpgrades.hasInstalledParts(tile) ? nativeCapacity
+                    : LaneStats.of(tile).energyCapacity(nativeCapacity, super.getEnergyPerTick());
         }
         return tile.getLevel() != null && tile.getLevel().isClientSide() && clientCapacity > 0 ? clientCapacity : nativeCapacity;
     }
@@ -64,12 +65,7 @@ public final class AugmentableMachineEnergy<TILE extends TileEntityMekanism> ext
     @Override
     public long getEnergyPerTick() {
         long nativeUsage = super.getEnergyPerTick();
-        if (!onServer()) {
-            return nativeUsage;
-        }
-        var stats = MachineUpgrades.stats(tile);
-        int baseTicks = MekanismMachineSupport.nativeProcessingBaseTicks(tile);
-        return baseTicks == 0 ? stats.energyPerTick(nativeUsage) : stats.processingEnergyPerTick(tile, baseTicks, nativeUsage);
+        return onServer() ? LaneStats.of(tile).sharedEnergy(nativeUsage) : nativeUsage;
     }
 
     @Override

@@ -56,6 +56,7 @@ public final class GeneratorCrafting {
             if (carried != null) {
                 if (!(source.getItem() instanceof BlockItem donor) || !(donor.getBlock() instanceof BlockTile<?, ?> donorBlock)
                         || !(donorBlock.newBlockEntity(BlockPos.ZERO, donorBlock.defaultBlockState()) instanceof NativeGenerator)) return ItemStack.EMPTY;
+                if (!carried.installed().speed().isEmpty()) return ItemStack.EMPTY;
                 if (carried.installed().component().isPresent()) {
                     if (component.isPresent()) return ItemStack.EMPTY;
                     component = carried.installed().component();
@@ -78,7 +79,7 @@ public final class GeneratorCrafting {
             }
         }
         if (!conflictingNames && donorName != null && !output.has(DataComponents.CUSTOM_NAME)) output.set(DataComponents.CUSTOM_NAME, donorName);
-        var installed = new InstalledUpgrades(component, sockets);
+        var installed = new InstalledUpgrades(component, sockets, preset.speed());
         if (installed.isEmpty() && incoming == 0 && reserve == 0) return output;
         if (output.getCount() != 1) return ItemStack.EMPTY;
         if (GeneratorUpgradeData.isCreative(block.defaultBlockState())) {

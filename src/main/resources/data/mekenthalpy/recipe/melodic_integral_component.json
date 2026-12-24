@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "MSM",
+    "GCG",
+    "MSM"
+  ],
+  "key": {
+    "M": {
+      "tag": "c:ingots/melodium"
+    },
+    "S": {
+      "item": "minecraft:shulker_shell"
+    },
+    "G": {
+      "tag": "c:gears/prismalium"
+    },
+    "C": {
+      "item": "mekenthalpy:abyssal_integral_component"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:melodic_integral_component"
+  }
+}

@@ -1,8 +1,5 @@
 {
   "values": [
-    "mekenthalpy:flux_capacitor",
-    "mekenthalpy:flux_magnet",
-    "mekenthalpy:fluid_reservoir",
-    "mekenthalpy:potion_infuser"
+    "mekenthalpy:flux_magnet"
   ]
 }

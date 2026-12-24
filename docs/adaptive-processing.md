@@ -19,15 +19,13 @@
 
 ## 可选的熔融与浇铸来源
 
-同装 Productive Metalworks 时，熔岩炉及其工厂读取已加载的普通物品熔融，急速冷冻机及其工厂读取物品和方块浇铸。原料、实际毫桶数、产物栈和模具的消耗方式沿用来源配方。铸造页把会用掉的模具列为原料，可复用的模具仍标为工具。 [原版熔融配方结构](https://github.com/JDKDigital/productivemetalworks/blob/dev-1.21.1/src/main/java/cy/jdkdigital/productivemetalworks/recipe/ItemMeltingRecipe.java) · [原版铸造配方结构](https://github.com/JDKDigital/productivemetalworks/blob/dev-1.21.1/src/main/java/cy/jdkdigital/productivemetalworks/recipe/ItemCastingRecipe.java)
+同装 Productive Metalworks 时，熔岩炉及其工厂读取已加载的普通物品熔融。原料和实际毫桶数沿用来源配方。 [原版熔融配方结构](https://github.com/JDKDigital/productivemetalworks/blob/dev-1.21.1/src/main/java/cy/jdkdigital/productivemetalworks/recipe/ItemMeltingRecipe.java)
 
-熔岩炉自动读取单一液态产物、最低温度不高于 1000 且无最高温度要求的配方，每批默认 100 刻、8,000 J。现有熔融炉和急速冷冻机每条配方最多接收或产出 8,000 mB。多液体产物、特殊温区和动态计算的配方继续使用来源模组的设备。
+熔岩炉自动读取单一液态产物、最低温度不高于 1000 且无最高温度要求的配方，每批默认 100 刻、8,000 J。现有熔融炉每条配方最多产出 8,000 mB。多液体产物、特殊温区和动态计算的配方继续使用来源模组的设备。
 
 与铸魂同装时，通过熔岩炉或工厂里的切换按钮设定普通物料的优先熔液来源。默认沿用铸魂优先。新批次按选择取得各自原生的熔液与份数，一枚铁锭对应 144 mB 铸魂熔铁或 90 mB Productive Metalworks 熔铁。各机组可独立选择。已付批次、携带铸魂铸造记录的部件及 MKE 专属熔融配方继续按原有定义工作。更换来源后先排出罐里的原液，产线才会生产另一种熔液。
 
 同一原料可以走两条熔融路线时，JEI 的配方页用 ↔ 标出各自对应的来源。部件回炉的配方页会提示返液量按铸造记录结算。
-
-急速冷冻机每批默认 50 刻、1,250 J。焓能学专属配方先占用相同熔液和模具，液料不足时仍按专属配方等待。若原配方允许多种液体，未被占用的成员继续可用。原有九条 Productive Metalworks 专属铸锭定义仍按各自配方结算。
 
 ## 整合包设置
 
@@ -40,7 +38,6 @@
 | `metal_blasting.json` | 感应炉借用金属高炉 |
 | `reversible_packing.json` | 多驱冲压机、冲压工厂的工作台压缩和拆解 |
 | `metalworks_melting.json` | 熔岩炉、熔融工厂读取 Productive Metalworks 物品熔融 |
-| `metalworks_casting.json` | 急速冷冻机、急速冷冻工厂读取 Productive Metalworks 铸造 |
 
 例如，把自动借用的 MEK 粉碎调到 30 刻、每刻 60 J，可写入 `mekanism_crushing.json`。
 
@@ -83,7 +80,7 @@ Minecraft 1.21.1、NeoForge 21.1.267、Mekanism 10.7.19.85。后台分别加载�
 ## alpha.154-dev 熔融、浇铸与 JEI 验收
 
 - 仅装 MEK 和焓能学的环境通过 410 项必需 GameTest。加入 Productive Metalworks `1.21.1-1.15.1` 及其随构件提供的 Productive Lib 后，13 项联动专项通过。
-- 熔岩炉的一枚铁锭用 100 刻和 8,000 J 变为 90 mB 熔融铁，经真实 MEK 基础机械管道流入急速冷冻机。冷冻机使用 50 刻和 1,250 J 铸回一枚铁锭，保留带名称的锭模。源罐、管网和目标罐结算后的余液均为零。
+- 熔岩炉的一枚铁锭用 100 刻和 8,000 J 变为 90 mB 熔融铁。
 - 测试包的两种熔液共用消耗型模具。铁料只有 90 mB 时，机器等待已有专属配方所需的 120 mB，且未扣费。金料仍可用。基础工厂两列合计支付 14 刻后重新读取方块实体存档。再充入 2,150 J，两列各消耗 90 mB 和一件模具，各产两件带数据的成品。
 - 打包独立服实际运行无模具玻璃成型。第一次在线重载修改浇铸结果，在途熔融续付剩余 7,440 J 后照原配方结算，新浇铸输出更新后的两件成品。第二次在线关闭两个适配后，已放入的物料和储液留在机器内，后续扣费为 0 J。联机的 JEI 19.20.0.239 同步换成新成品并随后移除失效条目，两类目录保留单机与四档工厂入口。
 

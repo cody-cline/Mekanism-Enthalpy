@@ -1,20 +1,15 @@
 package dev.mekenthalpy.tests;
 
 import com.mojang.logging.LogUtils;
-import dev.mekenthalpy.fluid.EnthalpyFluids;
 import dev.mekenthalpy.integration.mekanism.MekanismMachineSupport;
 import dev.mekenthalpy.item.EnthalpyItems;
-import dev.mekenthalpy.item.portable.PortableEquipment;
 import dev.mekenthalpy.machine.EnthalpyConfigurableTile;
 import dev.mekenthalpy.machine.HigherFactories.Tier;
-import dev.mekenthalpy.machine.ColdFormerTile;
 import dev.mekenthalpy.machine.FluidTransposerTile;
-import dev.mekenthalpy.machine.FractionatorTile;
 import dev.mekenthalpy.machine.InductionReclaimerTile;
 import dev.mekenthalpy.machine.OrganicInfuserTile;
 import dev.mekenthalpy.machine.RockMelterTile;
 import dev.mekenthalpy.machine.SolidProcessorTile;
-import dev.mekenthalpy.machine.WetSieveTile;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
 import java.util.ArrayList;
 import java.util.List;
@@ -56,9 +51,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("mekenthalpypowerqa")
 @PrefixGameTestTemplate(false)
 public final class HigherFactoryTest {
-    private static final List<String> FAMILIES = List.of("rock_melting", "metal_reclaiming", "centrifuging", "pyrolyzing",
-            "pressing", "crystallizing", "brewing", "cold_forming", "wet_sieving", "fluid_transposing",
-            "organic_infusing", "fractionating", "pulverizing");
+    private static final List<String> FAMILIES = List.of("rock_melting", "metal_reclaiming", "centrifuging",
+            "pressing", "crystallizing", "brewing", "fluid_transposing",
+            "organic_infusing", "pulverizing");
     private static final List<List<Tier>> PATHS = List.of(List.of(Tier.ABSOLUTE, Tier.SUPREME, Tier.COSMIC, Tier.INFINITE),
             List.of(Tier.OVERCLOCKED, Tier.QUANTUM, Tier.DENSE, Tier.MULTIVERSAL, Tier.CREATIVE));
 
@@ -155,7 +150,7 @@ public final class HigherFactoryTest {
                     var current = factory(test, player, pos, "ultimate", family);
                     test.assertTrue(MachineUpgrades.installComponent(current, EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.toStack())
                             == MachineUpgrades.InstallResult.INSTALLED && MachineUpgrades.installAugment(current, 0,
-                            EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT.toStack()) == MachineUpgrades.InstallResult.INSTALLED, "Fit " + family);
+                            EnthalpyItems.ENERGY_COIL_AUGMENT.toStack()) == MachineUpgrades.InstallResult.INSTALLED, "Fit " + family);
                     current.setSorting(true);
                     current.getConfig().getConfig(TransmissionType.ENERGY).setDataType(DataType.NONE, RelativeSide.LEFT);
                     var tablet = MekanismItems.ENERGY_TABLET.asStack();
@@ -206,7 +201,7 @@ public final class HigherFactoryTest {
                         test.assertTrue(state.is(BuiltInRegistries.BLOCK.get(id)) && count == tier.lines(),
                                 "Expected " + id + ", got " + state + " with " + count + " lanes");
                         test.assertTrue(MachineUpgrades.component(current).is(EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.get())
-                                && MachineUpgrades.augment(current, 0).is(EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT.get())
+                                && MachineUpgrades.augment(current, 0).is(EnthalpyItems.ENERGY_COIL_AUGMENT.get())
                                 && MachineUpgrades.stats(current).activeAugmentMask() == 1, "Installed and active parts at " + id);
                         test.assertTrue(MekanismMachineSupport.energy(current).getEnergy() == energy && current.isSorting() == sorting
                                 && current.getConfig().getConfig(TransmissionType.ENERGY).getDataType(RelativeSide.LEFT) == DataType.NONE,
@@ -299,11 +294,6 @@ public final class HigherFactoryTest {
                 slots.get(quad).setStack(new ItemStack(Items.BONE));
                 yield () -> slots.get(quad + 2).getStack().is(Items.BONE_MEAL);
             }
-            case "wet_sieving" -> {
-                slots.get(triple).setStack(new ItemStack(Items.GRAVEL, 2));
-                ((WetSieveTile) tile).liquid().setStack(new FluidStack(Fluids.WATER, 500));
-                yield () -> slots.get(triple + 1).getStack().is(Items.SAND) && slots.get(triple + 2).getStack().is(Items.FLINT);
-            }
             case "organic_infusing" -> {
                 slots.get(triple).setStack(new ItemStack(Items.WHEAT_SEEDS));
                 ((OrganicInfuserTile) tile).liquid(lane).setStack(new FluidStack(Fluids.WATER, 250));
@@ -314,23 +304,9 @@ public final class HigherFactoryTest {
                 ((FluidTransposerTile) tile).inputTank(lane).setStack(new FluidStack(Fluids.WATER, 1_000));
                 yield () -> ItemStack.matches(slots.get(pair + 1).getStack(), new ItemStack(Items.MUD, 4));
             }
-            case "fractionating" -> {
-                var still = (FractionatorTile) tile;
-                still.tank(lane, 0).setStack(MekanismFluids.BRINE.asStack(1_000));
-                yield () -> still.fluidPort(1).getFluidAmount() == 750 && still.fluidPort(2).getFluidAmount() == 250;
-            }
-            case "cold_forming" -> {
-                slots.getFirst().setStack(EnthalpyItems.FORMING_MOLD.toStack());
-                ((ColdFormerTile) tile).liquid().setStack(new FluidStack(Fluids.WATER, 1_000 * (lane + 1)));
-                yield () -> slots.get(lane + 2).getStack().is(Items.ICE);
-            }
             case "centrifuging" -> {
                 slots.get(triple).setStack(new ItemStack(Items.MUD));
                 yield () -> slots.get(triple + 1).getStack().is(Items.DIRT);
-            }
-            case "pyrolyzing" -> {
-                slots.get(pair).setStack(new ItemStack(Items.KELP, 8));
-                yield () -> slots.get(pair + 1).getStack().is(Items.CHARCOAL);
             }
             case "pressing" -> {
                 slots.get(pair + 1).setStack(new ItemStack(Items.IRON_INGOT));
@@ -339,7 +315,7 @@ public final class HigherFactoryTest {
             }
             case "crystallizing" -> {
                 slots.get(pair).setStack(MekanismItems.SALT.asStack());
-                ((SolidProcessorTile) tile).liquid().setStack(EnthalpyFluids.CONCENTRATED_BRINE.asStack(500));
+                ((SolidProcessorTile) tile).liquid().setStack(MekanismFluids.BRINE.asStack(2_000));
                 yield () -> slots.get(pair + 1).getStack().getCount() == 2;
             }
             case "brewing" -> {
@@ -357,7 +333,7 @@ public final class HigherFactoryTest {
     }
 
     @GameTest(template = "power", batch = "highCards")
-    public static void bothConfigurationCardsOnlyPasteSettingsWithinTheSameFamily(GameTestHelper test) {
+    public static void theConfigurationCardOnlyPastesSettingsWithinTheSameFamily(GameTestHelper test) {
         var player = InnovationEquipmentTest.player(test);
         var a = test.absolutePos(new BlockPos(0, 1, 1));
         var b = test.absolutePos(new BlockPos(2, 1, 1));
@@ -371,20 +347,17 @@ public final class HigherFactoryTest {
                     if (!ModList.get().isLoaded(tier.modId())) continue;
                     var target = factory(test, player, b, tier.prefix(), family);
                     MekanismMachineSupport.energy(target).setEnergy(74_993);
-                    for (boolean nativeCard : List.of(true, false)) {
-                        target.setSorting(false);
-                        var ports = target.getConfig().getConfig(TransmissionType.ENERGY);
-                        ports.setDataType(DataType.INPUT, RelativeSide.FRONT);
-                        var card = nativeCard ? MekanismItems.CONFIGURATION_CARD.asStack() : PortableEquipment.REDPRINT.toStack();
-                        player.setItemInHand(InteractionHand.MAIN_HAND, card);
-                        player.setShiftKeyDown(nativeCard);
-                        click(player, a);
-                        player.setShiftKeyDown(false);
-                        click(player, b);
-                        test.assertTrue(ports.getDataType(RelativeSide.FRONT) == DataType.NONE && target.isSorting() == source.isSorting()
-                                && MekanismMachineSupport.energy(target).getEnergy() == 74_993, "Paste " + card + " to " + id(tier.prefix(), family));
-                        copies++;
-                    }
+                    target.setSorting(false);
+                    var ports = target.getConfig().getConfig(TransmissionType.ENERGY);
+                    ports.setDataType(DataType.INPUT, RelativeSide.FRONT);
+                    player.setItemInHand(InteractionHand.MAIN_HAND, MekanismItems.CONFIGURATION_CARD.asStack());
+                    player.setShiftKeyDown(true);
+                    click(player, a);
+                    player.setShiftKeyDown(false);
+                    click(player, b);
+                    test.assertTrue(ports.getDataType(RelativeSide.FRONT) == DataType.NONE && target.isSorting() == source.isSorting()
+                            && MekanismMachineSupport.energy(target).getEnergy() == 74_993, "Paste to " + id(tier.prefix(), family));
+                    copies++;
                 }
             }
             LogUtils.getLogger().info("MKE_HIGH_FACTORY_CARDS copies={}", copies);
@@ -422,12 +395,11 @@ public final class HigherFactoryTest {
                     boolean allow = pair.length == 2;
                     source.getConfig().getConfig(TransmissionType.ENERGY).setDataType(DataType.NONE, RelativeSide.LEFT);
                     var ports = target.getConfig().getConfig(TransmissionType.ENERGY);
-                    for (int type = 0; type < (ModList.get().isLoaded("mekanism_card") ? 4 : 2); type++) {
+                    for (int type = 0; type < (ModList.get().isLoaded("mekanism_card") ? 3 : 1); type++) {
                         ports.setDataType(DataType.INPUT, RelativeSide.LEFT);
-                        if (type < 2) {
-                            var card = type == 0 ? MekanismItems.CONFIGURATION_CARD.asStack() : PortableEquipment.REDPRINT.toStack();
-                            player.setItemInHand(InteractionHand.MAIN_HAND, card);
-                            player.setShiftKeyDown(type == 0);
+                        if (type == 0) {
+                            player.setItemInHand(InteractionHand.MAIN_HAND, MekanismItems.CONFIGURATION_CARD.asStack());
+                            player.setShiftKeyDown(true);
                             click(player, a);
                             player.setShiftKeyDown(false);
                             click(player, b);
@@ -437,7 +409,7 @@ public final class HigherFactoryTest {
                             var api = card.getItem().getClass();
                             api.getMethod("handleCopyStatic", Level.class, BlockPos.class, Player.class, ItemStack.class)
                                     .invoke(null, test.getLevel(), a, player, card);
-                            if (type == 2) {
+                            if (type == 1) {
                                 api.getMethod("handlePasteStatic", Level.class, BlockPos.class, Player.class, ItemStack.class)
                                         .invoke(null, test.getLevel(), b, player, card);
                             } else {
@@ -481,13 +453,10 @@ public final class HigherFactoryTest {
     private static int lanes(EnthalpyConfigurableTile tile) {
         return switch (tile) {
             case OrganicInfuserTile t -> t.lineCount();
-            case WetSieveTile t -> t.lineCount();
             case InductionReclaimerTile t -> t.lineCount();
             case FluidTransposerTile t -> t.lineCount();
             case RockMelterTile t -> t.lineCount();
-            case FractionatorTile t -> t.lineCount();
             case SolidProcessorTile t -> t.lineCount();
-            case ColdFormerTile t -> t.lineCount();
             default -> throw new IllegalArgumentException(tile.toString());
         };
     }

@@ -8,6 +8,12 @@
     "id": "mekenthalpy:lumium_ingot",
     "count": 1
   },
-  "ticks": 40,
-  "energy_per_tick": 60
+  "ticks": 80,
+  "energy_per_tick": 50,
+  "mekenthalpy:previous_material_fields": [
+    {
+      "ticks": 40,
+      "energy_per_tick": 60
+    }
+  ]
 }

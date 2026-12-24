@@ -1,6 +1,5 @@
 package dev.mekenthalpy.machine;
 
-import dev.mekenthalpy.duct.DuctCoverRecipe;
 import java.util.List;
 import mekanism.common.attachments.FormulaAttachment;
 import mekanism.common.content.assemblicator.RecipeFormula;
@@ -28,9 +27,7 @@ final class FluidFabrication {
         var formula = RecipeFormula.create(level, template);
         if (!formula.valid() || formula.recipe() == null) return null;
         var recipe = formula.recipe().value();
-        // A cover formula also assembles solely from the exact paid grid, with no liquid substitution.
-        if (!(recipe instanceof DuctCoverRecipe)
-              && (recipe.isSpecial() || !(recipe instanceof ShapedRecipe || recipe instanceof ShapelessRecipe))) return null;
+        if (recipe.isSpecial() || !(recipe instanceof ShapedRecipe || recipe instanceof ShapelessRecipe)) return null;
         var grid = formula.craftingInput().input();
         var paid = NonNullList.withSize(grid.size(), ItemStack.EMPTY);
         boolean[] synthetic = new boolean[grid.size()];

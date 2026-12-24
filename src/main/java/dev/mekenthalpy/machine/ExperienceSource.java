@@ -1,6 +1,5 @@
 package dev.mekenthalpy.machine;
 
-import dev.mekenthalpy.crop.CultivationEffects;
 import net.minecraft.server.level.ServerPlayer;
 
 public interface ExperienceSource {
@@ -14,7 +13,7 @@ public interface ExperienceSource {
             return false;
         }
         takeExperience(points);
-        CultivationEffects.giveStoredExperience(player, points);
+        player.giveExperiencePoints(points);
         return true;
     }
 }

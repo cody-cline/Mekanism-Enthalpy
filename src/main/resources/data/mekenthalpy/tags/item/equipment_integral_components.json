@@ -4,7 +4,9 @@
     "mekenthalpy:hardened_integral_component",
     "mekenthalpy:reinforced_integral_component",
     "mekenthalpy:resonant_integral_component",
-    "mekenthalpy:atomic_integral_component",
-    "mekenthalpy:antimatter_integral_component"
+    "mekenthalpy:dragonsteel_integral_component",
+    "mekenthalpy:abyssal_integral_component",
+    "mekenthalpy:melodic_integral_component",
+    "mekenthalpy:stellar_integral_component"
   ]
 }

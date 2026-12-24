@@ -1,0 +1,10 @@
+{
+  "type": "mekanism:crushing",
+  "input": {
+    "tag": "c:ingots/dragonsteel",
+    "count": 1
+  },
+  "output": {
+    "id": "mekenthalpy:dragonsteel_dust"
+  }
+}

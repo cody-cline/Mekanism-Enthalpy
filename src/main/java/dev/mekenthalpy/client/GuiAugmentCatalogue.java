@@ -26,7 +26,6 @@ final class GuiAugmentCatalogue extends GuiElement {
     private static final int SLOT_SIZE = 18;
     private static final int COLUMNS = 8;
     private static final int PAGE_SIZE = COLUMNS * 2;
-    private static final int TEXT_COLOR = 0xFF404040;
 
     private final MachineAugmentControl.View parts;
     private final GuiSlot[] slots = new GuiSlot[PAGE_SIZE];
@@ -43,7 +42,7 @@ final class GuiAugmentCatalogue extends GuiElement {
             int position = index;
             slots[index] = addChild(new GuiSlot(SlotType.NORMAL, gui, x + index % COLUMNS * SLOT_SIZE, y + index / COLUMNS * SLOT_SIZE)
                     .stored(() -> icon(position))
-                    .overlayColor(() -> available(position) ? 0 : 0x50000000)
+                    .overlayColor(() -> available(position) ? 0 : MachineAugmentWindow.fade())
                     .hover(slot -> tooltip(position)));
         }
         previous = addChild(pageButton(x + 146, y + 1, "<", "menu.mekenthalpy.compatible_previous", -1));
@@ -134,7 +133,7 @@ final class GuiAugmentCatalogue extends GuiElement {
         if (icons.isEmpty()) {
             var status = Component.translatable(entries == null ? "menu.mekenthalpy.compatible_loading" : "menu.mekenthalpy.compatible_empty");
             graphics.drawString(font(), status, relativeX + (getWidth() - font().width(status)) / 2,
-                    relativeY + 13, TEXT_COLOR, false);
+                    relativeY + 13, titleTextColor(), false);
         }
     }
 

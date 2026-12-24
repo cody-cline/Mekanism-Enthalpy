@@ -1,7 +1,0 @@
-{
-  "parent": "mekenthalpy:block/liquid_fuel_dynamo",
-  "textures": {
-    "front": "mekenthalpy:block/machine/liquid_fuel_dynamo_active",
-    "coil": "mekenthalpy:block/machine/coil_active"
-  }
-}

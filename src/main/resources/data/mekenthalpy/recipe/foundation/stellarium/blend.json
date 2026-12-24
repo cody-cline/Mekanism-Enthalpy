@@ -1,0 +1,37 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "tag": "c:dusts/netherite"
+    },
+    {
+      "tag": "c:dusts/netherite"
+    },
+    {
+      "tag": "c:dusts/netherite"
+    },
+    {
+      "tag": "c:dusts/netherite"
+    },
+    {
+      "tag": "c:nether_stars"
+    },
+    {
+      "item": "minecraft:clay_ball"
+    },
+    {
+      "item": "minecraft:clay_ball"
+    },
+    {
+      "item": "minecraft:clay_ball"
+    },
+    {
+      "item": "minecraft:clay_ball"
+    }
+  ],
+  "result": {
+    "id": "mekenthalpy:stellarium_dust",
+    "count": 4
+  }
+}

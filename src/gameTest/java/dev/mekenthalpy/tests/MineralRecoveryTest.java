@@ -30,16 +30,17 @@ import net.neoforged.neoforge.items.IItemHandler;
 @PrefixGameTestTemplate(false)
 public final class MineralRecoveryTest {
     private static final int NORMAL_ENERGY = 6_400;
+    private static final int THERMAL_ENERGY = 8_000;
     private static final int FIXTURE_ENERGY = 4_800;
     private static final String FACTORY_WORK = "mekenthalpy_metal_reclaiming_lines";
     private static final String SINGLE_WORK = "mekenthalpy_metal_reclaiming_work";
 
-    @GameTest(template = "phase2", templateNamespace = "mekenthalpycreateqa", batch = "mineralRecoveryCatalog", timeoutTicks = 155)
+    @GameTest(template = "phase2", templateNamespace = "mekenthalpycreateqa", batch = "mineralRecoveryCatalog", timeoutTicks = 185)
     public static void runsTheWholeMineralCatalogThroughNativePorts(GameTestHelper test) {
         var cases = List.of(
                 new Ore(new ItemStack(Items.ANCIENT_DEBRIS), "minecraft:netherite_scrap", 2, 2, 14_400),
                 new Ore(item("mekenthalpy:apatite_ore"), "mekenthalpy:apatite", 6, 7),
-                new Ore(item("mekenthalpy:deepslate_cinnabar_ore"), "mekenthalpy:cinnabar", 1, 2),
+                new Ore(item("mekenthalpy:deepslate_cinnabar_ore"), "mekenthalpy:cinnabar", 1, 2, THERMAL_ENERGY),
                 new Ore(new ItemStack(Items.COAL_ORE), "minecraft:coal", 1, 2),
                 new Ore(new ItemStack(Items.DEEPSLATE_COPPER_ORE), "minecraft:copper_ingot", 5, 5),
                 new Ore(new ItemStack(Items.DIAMOND_ORE), "minecraft:diamond", 1, 2),
@@ -47,7 +48,6 @@ public final class MineralRecoveryTest {
                 new Ore(new ItemStack(Items.GOLD_ORE), "minecraft:gold_ingot", 1, 1),
                 new Ore(new ItemStack(Items.DEEPSLATE_IRON_ORE), "minecraft:iron_ingot", 1, 1),
                 new Ore(new ItemStack(Items.LAPIS_ORE), "minecraft:lapis_lazuli", 8, 9),
-                new Ore(item("mekenthalpy:niter_ore"), "mekenthalpy:niter", 3, 4),
                 new Ore(new ItemStack(Items.NETHER_QUARTZ_ORE), "minecraft:quartz", 1, 2),
                 new Ore(new ItemStack(Items.REDSTONE_ORE), "minecraft:redstone", 3, 4),
                 new Ore(item("mekenthalpy:sulfur_ore"), "mekanism:dust_sulfur", 3, 4),
@@ -56,12 +56,12 @@ public final class MineralRecoveryTest {
                 new Ore(new ItemStack(Items.RAW_COPPER), "minecraft:copper_ingot", 1, 2),
                 new Ore(item("mekanism:deepslate_tin_ore"), "mekanism:ingot_tin", 1, 1),
                 new Ore(item("mekanism:lead_ore"), "mekanism:ingot_lead", 1, 1),
-                new Ore(item("mekenthalpy:deepslate_nickel_ore"), "mekenthalpy:nickel_ingot", 1, 1),
-                new Ore(item("mekenthalpy:silver_ore"), "mekenthalpy:silver_ingot", 1, 1),
+                new Ore(item("mekenthalpy:deepslate_nickel_ore"), "mekenthalpy:nickel_ingot", 1, 1, THERMAL_ENERGY),
+                new Ore(item("mekenthalpy:silver_ore"), "mekenthalpy:silver_ingot", 1, 1, THERMAL_ENERGY),
                 new Ore(item("mekanism:raw_tin"), "mekanism:ingot_tin", 1, 2),
                 new Ore(item("mekanism:raw_lead"), "mekanism:ingot_lead", 1, 2),
-                new Ore(item("mekenthalpy:raw_nickel"), "mekenthalpy:nickel_ingot", 1, 2),
-                new Ore(item("mekenthalpy:raw_silver"), "mekenthalpy:silver_ingot", 1, 2),
+                new Ore(item("mekenthalpy:raw_nickel"), "mekenthalpy:nickel_ingot", 1, 2, THERMAL_ENERGY),
+                new Ore(item("mekenthalpy:raw_silver"), "mekenthalpy:silver_ingot", 1, 2, THERMAL_ENERGY),
                 new Ore(new ItemStack(Items.GRAVEL), "minecraft:flint", 1, 1));
         var origin = origin(test, 363);
         var tiles = new java.util.ArrayList<InductionReclaimerTile>();
@@ -72,7 +72,7 @@ public final class MineralRecoveryTest {
             tile.energy().setEnergy(ore.energy());
             tiles.add(tile);
         }
-        test.runAfterDelay(125, () -> {
+        test.runAfterDelay(165, () -> {
             for (int i = 0; i < cases.size(); i++) {
                 var ore = cases.get(i);
                 var tile = tiles.get(i);

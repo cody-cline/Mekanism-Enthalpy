@@ -64,6 +64,7 @@ public final class EnthalpyItemTooltips {
             }
             return;
         }
+        if (details && MachineUpgrades.hasCarriedParts(stack)) addInstalledParts(stack, lines);
         if (stack.getItem() instanceof VeinResonatorItem) {
             lines.add(VirtualMining.text("cycle_hint", MekanismKeyHandler.handModeSwitchKey.getTranslatedKeyMessage())
                     .withStyle(ChatFormatting.AQUA));
@@ -105,8 +106,18 @@ public final class EnthalpyItemTooltips {
             }
             lines.add(info("mek_upgrades", names));
         }
+        addInstalledParts(stack, lines);
+    }
+
+    private static void addInstalledParts(ItemStack stack, List<Component> lines) {
         var integral = MachineUpgrades.carriedPart(stack, -1);
-        if (!integral.isEmpty()) lines.add(info("installed_integral", integral.getHoverName()));
+        if (!integral.isEmpty()) lines.add(info("installed_integral", UpgradeTooltips.counted(integral)));
+        var amplifiers = Component.empty();
+        for (var part : UpgradeTooltips.carriedAmplifiers(stack)) {
+            if (!amplifiers.getSiblings().isEmpty()) amplifiers.append(", ");
+            amplifiers.append(UpgradeTooltips.counted(part));
+        }
+        if (!amplifiers.getSiblings().isEmpty()) lines.add(info("installed_amplifiers", amplifiers));
         var augments = Component.empty();
         for (int slot = 0; slot < MachineUpgrades.AUGMENT_SLOT_COUNT; slot++) {
             var part = MachineUpgrades.carriedPart(stack, slot);

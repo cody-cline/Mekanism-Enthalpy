@@ -1,9 +1,0 @@
-{
-  "machine_types": [
-    "mekenthalpy:reactant_dynamo"
-  ],
-  "required_component": "mekenthalpy:hardened_integral_component",
-  "max_per_machine": 1,
-  "scope": "specialization",
-  "specialization": "elemental_catalyzer"
-}

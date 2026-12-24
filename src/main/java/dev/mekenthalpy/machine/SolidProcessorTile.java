@@ -12,6 +12,7 @@ import dev.mekenthalpy.recipe.SolidProcessingRecipe.OutputCounts;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
@@ -39,7 +40,6 @@ import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.component.config.slot.FluidSlotInfo;
 import mekanism.common.tile.component.config.slot.InventorySlotInfo;
 import mekanism.common.upgrade.IUpgradeData;
-import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -98,13 +98,11 @@ public final class SolidProcessorTile extends ExperienceProducerTile
         }
         var mainOutputs = lines.stream().<IInventorySlot>map(line -> line.primary).toList();
         var outputSlots = new ArrayList<>(mainOutputs);
-        DataType primary = kind.hasExtraOutput() ? DataType.OUTPUT_1 : DataType.OUTPUT;
-        if (kind.hasExtraOutput()) {
+        DataType primary = kind.hasSecondary() ? DataType.OUTPUT_1 : DataType.OUTPUT;
+        if (kind.hasSecondary()) {
             items.addSlotInfo(DataType.OUTPUT_1, new InventorySlotInfo(false, true, mainOutputs));
             var secondarySlots = new ArrayList<IInventorySlot>(lineCount() + 1);
-            if (kind.hasSecondary()) {
-                lines.forEach(line -> secondarySlots.add(line.secondary));
-            }
+            lines.forEach(line -> secondarySlots.add(line.secondary));
             secondarySlots.add(sharedOutput);
             items.addSlotInfo(DataType.OUTPUT_2, new InventorySlotInfo(false, true, secondarySlots));
             outputSlots.addAll(secondarySlots);
@@ -191,8 +189,7 @@ public final class SolidProcessorTile extends ExperienceProducerTile
         int chargeX = brewing ? SingleMachineLayout.CENTER_X :
                 variant.kind().hasFluidInput() ? SingleMachineLayout.RIGHT_X : SingleMachineLayout.LEFT_X;
         int inputY = hasSharedItem ? SingleMachineLayout.PAIR_TOP_Y : SingleMachineLayout.MIDDLE_Y;
-        int productY = variant.kind().hasSecondary() ? SingleMachineLayout.TOP_Y :
-                variant.kind().hasExtraOutput() ? SingleMachineLayout.PAIR_TOP_Y : SingleMachineLayout.MIDDLE_Y;
+        int productY = variant.kind().hasSecondary() ? SingleMachineLayout.TOP_Y : SingleMachineLayout.MIDDLE_Y;
         charger = EnergyInventorySlot.fillOrConvert(energy, this::getLevel, listener,
                 factory ? FactoryGridLayout.FLUID_POWER_X : chargeX,
                 factory ? FactoryGridLayout.FLUID_POWER_Y : brewing ? SingleMachineLayout.BOTTOM_Y : SingleMachineLayout.MIDDLE_Y);
@@ -223,11 +220,9 @@ public final class SolidProcessorTile extends ExperienceProducerTile
             }
         }
         lines = List.copyOf(allocated);
-        if (variant.kind().hasExtraOutput()) {
-            int y = variant.kind().hasSecondary() ? layout.secondaryOutputY() : layout.outputY();
-            int singleY = variant.kind().hasSecondary() ? SingleMachineLayout.BOTTOM_Y : SingleMachineLayout.PAIR_BOTTOM_Y;
+        if (variant.kind().hasSecondary()) {
             sharedOutput = OutputInventorySlot.at(listener, factory ? layout.rightSlotX(count) : SingleMachineLayout.OUTPUT_X,
-                    factory ? y : singleY);
+                    factory ? layout.secondaryOutputY() : SingleMachineLayout.BOTTOM_Y);
             holder.addSlot(sharedOutput);
         }
         if (brewing) {
@@ -259,12 +254,12 @@ public final class SolidProcessorTile extends ExperienceProducerTile
 
     @Override
     public boolean supportsByproductOverflow() {
-        return variant().kind().hasExtraOutput();
+        return variant().kind().hasSecondary();
     }
 
     @Override
     public boolean supportsByproductEnrichment() {
-        return variant().kind().hasExtraOutput();
+        return variant().kind().hasSecondary();
     }
 
     @Override
@@ -276,7 +271,7 @@ public final class SolidProcessorTile extends ExperienceProducerTile
             outletContainer.transfer(filledContainer);
         }
         energyUsed = 0;
-        processWithCooling(this::processWork, () -> energyUsed);
+        processLanes(this::processWork);
         setActive(energyUsed > 0);
         return sendUpdate;
     }
@@ -301,8 +296,7 @@ public final class SolidProcessorTile extends ExperienceProducerTile
                 var shared = sharedItem == null ? ItemStack.EMPTY : sharedItem.recipeStack();
                 FactoryInputSorting.single(lines.stream().filter(line -> line.progress == 0).map(line -> line.input).toList(),
                         stack -> indexed.stream().map(entry -> entry.holder().value())
-                                .filter(recipe -> !recipe.resumeOnly() && recipe.input().ingredient().test(stack)
-                                        && recipe.mold().map(ingredient -> ingredient.test(shared)).orElse(true)
+                                .filter(recipe -> !recipe.resumeOnly() && recipe.input().ingredient().test(stack) && matchesMold(recipe)
                                         && recipe.reagent().map(ingredient -> ingredient.test(shared)).orElse(true))
                                 .mapToInt(recipe -> recipe.input().count()).min().orElse(0));
             }
@@ -310,10 +304,10 @@ public final class SolidProcessorTile extends ExperienceProducerTile
             if (match != null) {
                 if (enabled) {
                     var pair = LinkedProcessing.isLinked(match.signature()) ? links.lookup(indexed, match) : null;
-                    var price = LinkedProcessing.Price.of(this, stats, match.holder().value(), pair);
-                    int rounds = price.duration() > 1 || lines.stream().anyMatch(line -> line.progress > 0) ? 1
-                            : pair == null ? stats.processingOperations(this, match.holder().value().ticks()) : Math.max(1, pair.rounds(this, stats));
-                    ProcessingRounds.shared(this, rounds, () -> energyUsed, () -> advance(match, indexed, stats, price, pair != null));
+                    var prices = IntStream.range(0, lineCount()).mapToObj(i -> LinkedProcessing.Price.of(this, stats.forLane(this, i),
+                            match.holder().value(), pair, lines.get(i).progress)).toList();
+                    ProcessingRounds.shared(prices.stream().mapToInt(LinkedProcessing.Price::rounds), () -> energyUsed,
+                            round -> advance(match, indexed, stats, prices, pair != null, round));
                 }
             } else if (bulkRecipes != null && enabled) {
                 bulk = selectBulk(level);
@@ -321,8 +315,11 @@ public final class SolidProcessorTile extends ExperienceProducerTile
         }
         if (bulk != null && enabled) {
             var batch = bulk;
-            int rounds = lines.stream().anyMatch(line -> line.progress > 0) ? 1 : stats.processingOperations(this, batch.rule().ticks());
-            ProcessingRounds.shared(this, rounds, () -> energyUsed, () -> advanceBulk(batch, stats));
+            var rule = batch.rule();
+            var paces = IntStream.range(0, lineCount()).mapToObj(i -> ProcessingRounds.Pace.of(this, stats.forLane(this, i),
+                    rule.ticks(), rule.energyPerTick(), lines.get(i).progress)).toList();
+            ProcessingRounds.shared(paces.stream().mapToInt(ProcessingRounds.Pace::rounds), () -> energyUsed,
+                    round -> advanceBulk(batch, paces, round));
         }
         firstLine = (firstLine + 1) % lineCount();
         if (lines.stream().noneMatch(line -> line.progress > 0)) {
@@ -368,7 +365,7 @@ public final class SolidProcessorTile extends ExperienceProducerTile
         return standard;
     }
 
-    private void advanceBulk(BulkBatch batch, MachineUpgrades.Stats stats) {
+    private void advanceBulk(BulkBatch batch, List<ProcessingRounds.Pace> paces, int round) {
         var output = batch.output();
         if (!brewOutput.isEmpty() && !FluidStack.isSameFluidSameComponents(brewOutput.getFluid(), output)) {
             return;
@@ -377,8 +374,6 @@ public final class SolidProcessorTile extends ExperienceProducerTile
         int volume = rule.batchVolume();
         int available = Math.min(Math.min(liquid.getFluidAmount() / volume, brewOutput.getNeeded() / volume),
                 sharedItem.getCount() / rule.reagentCount());
-        int duration = stats.processingTicks(MekanismUtils.getTicks(this, rule.ticks()));
-        long fee = stats.processingEnergyPerTick(this, rule.ticks(), MekanismUtils.getEnergyPerTick(this, rule.energyPerTick()));
         int paidMask = 0;
         for (int i = 0; i < lineCount(); i++) {
             var line = lines.get(i);
@@ -403,7 +398,14 @@ public final class SolidProcessorTile extends ExperienceProducerTile
                 if (resume) {
                     available--;
                 }
-                long cost = resume ? line.fee : fee;
+                var pace = paces.get(index);
+                if (resume ? round > 0 : round >= pace.rounds()) {
+                    continue;
+                }
+                long cost = resume ? line.fee : pace.fee();
+                if (round == 0) {
+                    countLaneUsage(cost, pace.rounds());
+                }
                 if (energy.extract(cost, Action.SIMULATE, AutomationType.INTERNAL) != cost) {
                     continue;
                 }
@@ -412,8 +414,8 @@ public final class SolidProcessorTile extends ExperienceProducerTile
                     activeRecipe = batch.id();
                     signature = batch.signature();
                     bulkWork = true;
-                    line.duration = duration;
-                    line.fee = fee;
+                    line.duration = pace.duration();
+                    line.fee = pace.fee();
                 }
                 energy.extract(cost, Action.EXECUTE, AutomationType.INTERNAL);
                 energyUsed += cost;
@@ -471,7 +473,7 @@ public final class SolidProcessorTile extends ExperienceProducerTile
                 if (!recipe.input().test(line.input.recipeStack())) continue;
                 if (dev.mekenthalpy.item.CreatureCapsules.occupied(line.input.recipeStack())
                       && !MachineUpgrades.processesCreatures(this, stats)) continue;
-                var pair = stats.cyclicalProcessing() && recipe.kind().hasExtraOutput() ? links.lookup(indexed, entry) : null;
+                var pair = stats.cyclicalProcessing() && recipe.kind().hasSecondary() ? links.lookup(indexed, entry) : null;
                 var selected = pair == null ? entry : pair.order();
                 var output = selected.holder().value();
                 if (pair != null && availableSharedResource(output) < sharedAmountPerBatch(output)) continue;
@@ -484,7 +486,7 @@ public final class SolidProcessorTile extends ExperienceProducerTile
 
     private void advance(MachineRecipeIndex.Entry<SolidProcessingRecipe> match,
                          List<MachineRecipeIndex.Entry<SolidProcessingRecipe>> indexed, MachineUpgrades.Stats stats,
-                         LinkedProcessing.Price price, boolean linked) {
+                         List<LinkedProcessing.Price> prices, boolean linked, int round) {
         var recipe = match.holder().value();
         int dose = sharedAmountPerBatch(recipe);
         int available = availableSharedResource(recipe);
@@ -493,7 +495,7 @@ public final class SolidProcessorTile extends ExperienceProducerTile
         }
         // An in-flight single-stage recipe can outlive installation of the cycle augment. If other
         // lanes kept starting that old plan, a staggered factory might never switch to two-step processing.
-        boolean switchingToLinked = !linked && stats.cyclicalProcessing() && recipe.kind().hasExtraOutput()
+        boolean switchingToLinked = !linked && stats.cyclicalProcessing() && recipe.kind().hasSecondary()
                 && links.lookup(indexed, match) != null;
         boolean cycle = !linked && !switchingToLinked && stats.cyclicalProcessing() && !recipe.resumeOnly()
                 && !match.historical() && hasFollowUp(indexed, recipe);
@@ -522,7 +524,14 @@ public final class SolidProcessorTile extends ExperienceProducerTile
                 if (paid) {
                     available -= dose;
                 }
+                var price = prices.get(i);
+                if (paid ? round > 0 : round >= price.rounds()) {
+                    continue;
+                }
                 long cost = paid ? line.currentFee() : price.firstFee();
+                if (round == 0) {
+                    countLaneUsage(cost, price.rounds());
+                }
                 int earned = line.progress + 1 >= (paid ? line.duration : price.duration()) ? recipe.experienceHundredths() : 0;
                 var outputs = paid && recipe.itemYields().isPresent() ? line.sample : maximum;
                 if (!canOutput(line, recipe, outputs, cycle, overflow)
@@ -600,6 +609,7 @@ public final class SolidProcessorTile extends ExperienceProducerTile
         if (first.resumeOnly() || next.resumeOnly() || first.primary().isEmpty()) return false;
         if (first == next) return growsCrystal(first);
         if (!next.input().ingredient().test(first.primary())) return false;
+        if (needsEmptyDie(first) ? next.mold().isPresent() || next.reagent().isPresent() : needsEmptyDie(next)) return false;
         return first.mold().isEmpty() || next.mold().isEmpty()
                 || java.util.Arrays.stream(first.mold().get().getItems()).anyMatch(next.mold().get()::test);
     }
@@ -640,7 +650,13 @@ public final class SolidProcessorTile extends ExperienceProducerTile
                 .anyMatch(entry -> !entry.holder().value().resumeOnly() && entry.holder().value().input().ingredient().test(stack));
     }
 
+    /** Plates need no die. Without this rule a press holding a gear die would turn its ingots into plates. */
+    private static boolean needsEmptyDie(SolidProcessingRecipe recipe) {
+        return recipe.kind() == Kind.PRESSING && recipe.mold().isEmpty() && recipe.reagent().isEmpty() && !recipe.primary().isEmpty();
+    }
+
     private boolean matchesMold(SolidProcessingRecipe recipe) {
+        if (needsEmptyDie(recipe)) return sharedItem.recipeStack().isEmpty();
         return recipe.mold().isEmpty() || recipe.mold().orElseThrow().test(sharedItem.recipeStack());
     }
 
@@ -680,6 +696,22 @@ public final class SolidProcessorTile extends ExperienceProducerTile
 
     public int lineCount() {
         return lines.size();
+    }
+
+    @Override
+    public void changePace(int lane, MachineUpgrades.PaceChange change) {
+        var line = lines.get(lane);
+        int start = change.progress(line.secondStart);
+        line.progress = change.progress(line.progress);
+        int duration = change.duration(line.duration, Math.max(line.progress, start));
+        if (start > 0) {
+            line.fee = change.fee(line.fee, line.secondStart, start);
+            line.secondFee = change.fee(line.secondFee, line.duration - line.secondStart, duration - start);
+            line.secondStart = start;
+        } else {
+            line.fee = change.fee(line.fee, line.duration, duration);
+        }
+        line.duration = duration;
     }
 
     public int progressTicks(int line) {

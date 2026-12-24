@@ -38,7 +38,7 @@ public final class ProcessingFluidCapacityTest {
         test.assertTrue(single.inputTank().getCapacity() == 8_000
                         && level.getRecipeManager().byKey(ResourceLocation.parse("mekenthalpy:fluid_capacity_augment")).isPresent(),
                 "The original capacity and the new augment crafting recipe must both be available");
-        test.assertTrue(MachineUpgrades.installComponent(single, EnthalpyItems.ANTIMATTER_INTEGRAL_COMPONENT.toStack()) == InstallResult.INSTALLED
+        test.assertTrue(MachineUpgrades.installComponent(single, EnthalpyItems.ABYSSAL_INTEGRAL_COMPONENT.toStack()) == InstallResult.INSTALLED
                         && single.inputTank().getCapacity() == 16_000
                         && MachineUpgrades.installAugment(single, 0, EnthalpyItems.FLUID_CAPACITY_AUGMENT.toStack()) == InstallResult.INSTALLED
                         && single.inputTank().getCapacity() == 24_000 && single.outputTank().getCapacity() == 24_000,

@@ -1,6 +1,0 @@
-{
-  "parent": "mekenthalpy:block/induction_reclaimer_body",
-  "textures": {
-    "front": "mekenthalpy:block/machine/pyrolyzer"
-  }
-}

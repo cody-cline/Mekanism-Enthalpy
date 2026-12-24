@@ -1,6 +1,7 @@
 package dev.mekenthalpy.machine;
 
 import dev.mekenthalpy.integration.mekanism.AugmentableFluidTank;
+import dev.mekenthalpy.integration.mekanism.LaneEnergyUser;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
 import mekanism.api.RelativeSide;
 import mekanism.api.SerializationConstants;
@@ -12,6 +13,7 @@ import mekanism.common.registries.MekanismDataComponents;
 import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.prefab.TileEntityConfigurableMachine;
 import mekanism.common.util.EnumUtils;
+import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -24,55 +26,40 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
-public abstract class EnthalpyConfigurableTile extends TileEntityConfigurableMachine implements MachineUpgrades.FluidCapacityHost {
+public abstract class EnthalpyConfigurableTile extends TileEntityConfigurableMachine
+        implements MachineUpgrades.FluidCapacityHost, LaneEnergyUser {
     private static final String AUTO_SORT = "mekenthalpy_auto_sort";
     private boolean sorting;
-    private net.minecraft.core.BlockPos coolingSource;
-    private long lastOffer = Long.MIN_VALUE, lastChecked = Long.MIN_VALUE;
-    private int offeredChance, peakRounds, roundLimit = Integer.MAX_VALUE;
+    private long laneUsage, countedUsage;
 
-    final void offerCooling(ThermalMediatorTile source) {
-        long now = getLevel().getGameTime();
-        if (now != lastOffer || source.chance() > offeredChance) {
-            coolingSource = source.getBlockPos().immutable();
-            offeredChance = source.chance();
-            lastOffer = now;
-        }
-    }
-
-    protected final void tryCooling(long load, java.util.function.BooleanSupplier work) {
-        if (coolingSource == null || !(getLevel() instanceof net.minecraft.server.level.ServerLevel level)) return;
-        long now = level.getGameTime();
-        if (lastChecked == now) return;
-        lastChecked = now;
-        if (now - lastOffer > 1 || !level.isLoaded(coolingSource)
-                || !(level.getBlockEntity(coolingSource) instanceof ThermalMediatorTile source)) {
-            coolingSource = null;
-            return;
-        }
-        source.accelerate(load, work);
-    }
-
-    // The second pass runs only paid processing. It shares the existing server cap
-    // with the first pass and never ticks inventory transfer, ejection or upgrades.
-    protected final void processWithCooling(Runnable work, java.util.function.LongSupplier paid) {
-        peakRounds = 0;
+    /** Runs the paid processing of one tick and keeps what its lanes wanted to pay for the energy buffer. */
+    protected final void processLanes(Runnable work) {
+        countedUsage = 0;
         work.run();
-        if (coolingSource == null || paid.getAsLong() == 0) return;
-        roundLimit = dev.mekenthalpy.config.UpgradeServerConfig.limits().maxProcessingOperationsPerTick() - peakRounds;
-        try {
-            if (roundLimit > 0) tryCooling(paid.getAsLong(), () -> {
-                long before = paid.getAsLong();
-                work.run();
-                return paid.getAsLong() > before;
-            });
-        } finally {
-            roundLimit = Integer.MAX_VALUE;
-        }
+        laneUsage = countedUsage;
     }
 
-    final int roundLimit() { return roundLimit; }
-    final void recordRounds(int paid) { peakRounds = Math.max(peakRounds, paid); }
+    @Override
+    public final long mekenthalpy$laneUsage() { return laneUsage; }
+
+    /** Adds what one lane would pay this tick. Count it before checking the stored energy, or a small buffer could never grow. */
+    final void countLaneUsage(long fee, int rounds) {
+        long wanted = fee > Long.MAX_VALUE / rounds ? Long.MAX_VALUE : fee * rounds;
+        countedUsage += Math.min(wanted, Long.MAX_VALUE - countedUsage);
+    }
+
+    /** For devices without lanes, which pay for a whole action at once. */
+    final void setLaneUsage(long fee) { laneUsage = fee; }
+
+    /** Called when the speed of a lane changes while it has work in progress. */
+    public void changePace(int lane, MachineUpgrades.PaceChange change) {
+    }
+
+    /** Ticks for one action of a device after its component and speed amplifiers. */
+    protected final int deviceTicks(int baseTicks) {
+        int ticks = Math.ceilDiv(MekanismUtils.getTicks(this, baseTicks) * 1_000, MachineUpgrades.stats(this).deviceRate(1_000));
+        return Math.max(1, (int) Math.ceil(ticks / MachineUpgrades.amplifierSpeed(this)));
+    }
 
     protected EnthalpyConfigurableTile(Holder<Block> block, BlockPos pos, BlockState state) {
         super(block, pos, state);
@@ -158,7 +145,6 @@ public abstract class EnthalpyConfigurableTile extends TileEntityConfigurableMac
             case InductionReclaimerTile tile -> tile.lineCount() > 1;
             case RockMelterTile tile -> tile.lineCount() > 1;
             case SolidProcessorTile tile -> tile.lineCount() > 1;
-            case WetSieveTile tile -> tile.lineCount() > 1;
             default -> false;
         };
     }
@@ -215,16 +201,13 @@ public abstract class EnthalpyConfigurableTile extends TileEntityConfigurableMac
 
     public static boolean sameConfigurationFamily(Block target, Block type) {
         return switch (target) {
-            case ColdFormerBlocks.FormerBlock ignored -> type instanceof ColdFormerBlocks.FormerBlock;
             case FluidTransposerBlocks.TransposerBlock ignored -> type instanceof FluidTransposerBlocks.TransposerBlock;
-            case FractionatorBlocks.FractionatorBlock ignored -> type instanceof FractionatorBlocks.FractionatorBlock;
             case InductionReclaimerBlocks.ReclaimerBlock reclaimer -> type instanceof InductionReclaimerBlocks.ReclaimerBlock other
                     && reclaimer.variant().dryMilling() == other.variant().dryMilling();
             case OrganicInfuserBlocks.InfuserBlock ignored -> type instanceof OrganicInfuserBlocks.InfuserBlock;
             case RockMelterBlocks.MelterBlock ignored -> type instanceof RockMelterBlocks.MelterBlock;
             case SolidProcessorBlocks.ProcessorBlock processor -> type instanceof SolidProcessorBlocks.ProcessorBlock other
                     && processor.variant().kind() == other.variant().kind();
-            case WetSieveBlocks.SieveBlock ignored -> type instanceof WetSieveBlocks.SieveBlock;
             default -> false;
         };
     }

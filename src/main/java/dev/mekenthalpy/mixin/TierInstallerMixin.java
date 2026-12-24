@@ -2,9 +2,8 @@ package dev.mekenthalpy.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import dev.mekenthalpy.integration.mekanism.NativeCubeEnergy;
+import dev.mekenthalpy.integration.mekanism.AugmentableEnergyBuffer;
 import dev.mekenthalpy.integration.mekanism.GeneratorUpgradeData;
-import dev.mekenthalpy.integration.mekanism.NativeItemFactory;
 import dev.mekenthalpy.integration.mekanism.MekanismMachineSupport;
 import dev.mekenthalpy.integration.mekanism.NativeStorageHolding;
 import dev.mekenthalpy.item.Holding;
@@ -69,14 +68,12 @@ abstract class TierInstallerMixin {
         long stored = sourceEnergy == null ? 0 : sourceEnergy.getEnergy();
         if (sourceEnergy != null && !MekanismMachineSupport.isNativeEnergyCube(source) && upgradedState != state && targetEnergy != null) {
             long nativeLimit = MekanismUtils.getMaxEnergy(source, targetEnergy.getStorage());
-            if (stored > nativeLimit) {
-                var from = NativeItemFactory.of(state);
-                var destination = from != null && from.upgradesTo(NativeItemFactory.of(upgradedState)) && upgradedState.getBlock() instanceof BlockTile<?, ?> block
-                        ? block.newBlockEntity(context.getClickedPos(), upgradedState) : null;
-                if (destination == null || stored > MachineUpgrades.installedEnergyCapacity(level, source, destination, nativeLimit)) {
-                    player.displayClientMessage(Component.translatable("message.mekenthalpy.drain_before_factory"), true);
-                    return InteractionResult.FAIL;
-                }
+            if (stored > nativeLimit && !(upgradedState.getBlock() instanceof BlockTile<?, ?> block
+                    && block.newBlockEntity(context.getClickedPos(), upgradedState) instanceof TileEntityMekanism destination
+                    && MekanismMachineSupport.isNativeUpgradeHost(destination)
+                    && MekanismMachineSupport.firstEnergy(destination) instanceof AugmentableEnergyBuffer)) {
+                player.displayClientMessage(Component.translatable("message.mekenthalpy.drain_before_factory"), true);
+                return InteractionResult.FAIL;
             }
         }
 
@@ -90,7 +87,8 @@ abstract class TierInstallerMixin {
                 // Mekanism copies stored energy before restoring its native upgrade counts.
                 var destinationEnergy = MekanismMachineSupport.firstEnergy(destination);
                 MachineUpgrades.moveInstalledParts(source, destination);
-                if (sourceEnergy != null && destinationEnergy instanceof NativeCubeEnergy cube) cube.restoreEnergy(stored);
+                // The parts moved along, so a charge above the new limit stays until it is used up.
+                if (sourceEnergy != null && destinationEnergy instanceof AugmentableEnergyBuffer buffer) buffer.restoreEnergy(stored);
                 else if (sourceEnergy != null && destinationEnergy != null) destinationEnergy.setEnergy(stored);
             }
         }

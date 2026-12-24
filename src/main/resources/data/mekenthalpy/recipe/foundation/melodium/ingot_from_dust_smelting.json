@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": {
+    "tag": "c:dusts/melodium"
+  },
+  "result": {
+    "id": "mekenthalpy:melodium_ingot"
+  },
+  "experience": 0.35,
+  "cookingtime": 200
+}

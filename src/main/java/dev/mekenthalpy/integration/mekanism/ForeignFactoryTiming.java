@@ -9,6 +9,8 @@ public interface ForeignFactoryTiming {
 
     boolean mekenthalpy$hasPaidLine();
 
+    int[] mekenthalpy$progress();
+
     int mekenthalpy$operationsPerTick();
 
     List<IInventorySlot> mekenthalpy$inputs();

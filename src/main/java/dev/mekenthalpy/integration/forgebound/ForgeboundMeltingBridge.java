@@ -15,15 +15,23 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
+import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.slf4j.Logger;
 
+@EventBusSubscriber(modid = Enthalpy.MOD_ID)
 public final class ForgeboundMeltingBridge {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final String PREFIX = "integration/forgebound/rock_melting/generated/";
@@ -35,11 +43,26 @@ public final class ForgeboundMeltingBridge {
     private ForgeboundMeltingBridge() {
     }
 
-    static boolean available() {
-        return Binding.PROVIDER != null;
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void addReloadListener(AddReloadListenerEvent event) {
+        if (!ModList.get().isLoaded("forgebound") || Binding.PROVIDER == null) {
+            return;
+        }
+        var recipes = event.getServerResources().getRecipeManager();
+        event.addListener(new SimplePreparableReloadListener<ResourceManager>() {
+            @Override
+            protected ResourceManager prepare(ResourceManager resources, ProfilerFiller profiler) {
+                return resources;
+            }
+
+            @Override
+            protected void apply(ResourceManager resources, ResourceManager manager, ProfilerFiller profiler) {
+                importRecipes(resources, recipes);
+            }
+        });
     }
 
-    static void importRecipes(ResourceManager resources, RecipeManager manager) {
+    private static void importRecipes(ResourceManager resources, RecipeManager manager) {
         var provider = Binding.PROVIDER;
         if (provider == null) {
             return;

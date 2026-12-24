@@ -22,7 +22,7 @@ public final class RecoverySawingCache extends OneInputCachedRecipe<ItemStack, C
 
     public RecoverySawingCache(TileEntityMekanism tile, ReclaimingSawingRecipe recipe, BooleanSupplier recheckAllErrors,
             IInputHandler<ItemStack> inputHandler, IOutputHandler<ChanceOutput> outputHandler) {
-        super(recipe, recheckAllErrors, inputHandler, NativeProcessingExperience.credit(tile, recipe.experienceHundredths(), sawingOutput(tile, inputHandler, outputHandler)),
+        super(recipe, recheckAllErrors, inputHandler, NativeProcessingExperience.credit(tile, recipe.experienceHundredths(), sawingOutput(outputHandler)),
                 recipe::getInput, input -> output(tile, recipe, input),
                 ConstantPredicates.ITEM_EMPTY, ConstantPredicates.alwaysFalse());
     }
@@ -35,12 +35,11 @@ public final class RecoverySawingCache extends OneInputCachedRecipe<ItemStack, C
         return recipe.getOutput(input);
     }
 
-    public static IOutputHandler<ChanceOutput> sawingOutput(TileEntityMekanism tile, IInputHandler<ItemStack> input,
-            IOutputHandler<ChanceOutput> nativeOutput) {
+    public static IOutputHandler<ChanceOutput> sawingOutput(IOutputHandler<ChanceOutput> nativeOutput) {
         if (Mekanism.instance.versionNumber.compareTo(NATIVE_BATCH_FIX) < 0) {
             nativeOutput = oneCutAtATime(nativeOutput);
         }
-        return ResinFunnel.wrap(tile, input, nativeOutput);
+        return nativeOutput;
     }
 
     private static IOutputHandler<ChanceOutput> oneCutAtATime(IOutputHandler<ChanceOutput> nativeOutput) {

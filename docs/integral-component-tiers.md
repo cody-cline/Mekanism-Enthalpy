@@ -22,7 +22,7 @@
 
 储物袋允许用 `satchel_rows` 给组件指定 2 至 6 个九格排。组件还须列在 `mekenthalpy:satchel_integral_components` 物品标签中。装入时记录排数，实时重载影响后续安装。已安装的过滤增幅继续占用储物袋的一枚独立增幅槽。 [储物袋](thermal-satchel.md)
 
-充能工具、便携器具、能源矿车和储液矿车读取 `equipment_integral` 的 `capacity_multiplier` 与 `transfer_multiplier`。组件需列在 `mekenthalpy:equipment_integral_components` 标签中。安装时保存当前数值，换装需保持或提高两项数值，至少提高一项。 [器具倍率](thermal-innovation.md#整体组件档位) · [矿车用法](thermal-locomotion.md#车载容器与增幅)
+充能工具和便携器具读取 `equipment_integral` 的 `capacity_multiplier` 与 `transfer_multiplier`。组件需列在 `mekenthalpy:equipment_integral_components` 标签中。安装时保存当前数值，换装需保持或提高两项数值，至少提高一项。 [器具倍率](thermal-innovation.md#整体组件档位)
 
 ## 验收
 

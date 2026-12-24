@@ -4,7 +4,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 public interface AugmentableEquipment extends HardenableEquipment {
-    enum AugmentType { ENERGY, FLUID, AREA, POTION, ITEM_FILTER, FLUID_FILTER }
+    enum AugmentType { ENERGY, AREA, ITEM_FILTER }
 
     boolean supportsAugment(AugmentType type);
 

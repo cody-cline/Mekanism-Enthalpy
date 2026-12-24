@@ -46,7 +46,7 @@ public final class VeinSourceChoiceTest {
         var tile = (TileEntityDigitalMiner) test.getBlockEntity(HERE);
         tile.setOwnerUUID(owner.getUUID());
         owner.setPos(tile.getBlockPos().getCenter());
-        test.assertTrue(MachineUpgrades.installComponent(tile, EnthalpyItems.ANTIMATTER_INTEGRAL_COMPONENT.toStack())
+        test.assertTrue(MachineUpgrades.installComponent(tile, EnthalpyItems.ABYSSAL_INTEGRAL_COMPONENT.toStack())
                 == MachineUpgrades.InstallResult.INSTALLED, "Fit the original digital miner");
         return tile;
     }

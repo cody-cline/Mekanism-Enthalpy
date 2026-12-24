@@ -1,9 +1,0 @@
-{
-  "replace": false,
-  "values": [
-    {
-      "id": "biomesoplenty:origin_leaves",
-      "required": false
-    }
-  ]
-}

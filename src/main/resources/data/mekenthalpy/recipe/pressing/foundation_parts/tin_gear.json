@@ -10,6 +10,11 @@
   "primary": {
     "id": "mekenthalpy:tin_gear"
   },
-  "ticks": 40,
-  "energy_per_tick": 50
+  "ticks": 120,
+  "energy_per_tick": 50,
+  "mekenthalpy:previous_material_fields": [
+    {
+      "ticks": 40
+    }
+  ]
 }

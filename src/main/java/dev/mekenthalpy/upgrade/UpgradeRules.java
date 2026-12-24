@@ -41,12 +41,14 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 
 record UpgradeRules(Map<ResourceLocation, Component> components, Map<ResourceLocation, Augment> augments,
-                    Map<ResourceLocation, Set<ResourceLocation>> componentRequirements) {
+                    Map<ResourceLocation, Set<ResourceLocation>> componentRequirements,
+                    Map<ResourceLocation, MachineUpgrades.Amplifier> amplifiers) {
     static final int MAX_SLOTS = 8;
-    private static final UpgradeRules EMPTY = new UpgradeRules(Map.of(), Map.of(), Map.of());
+    private static final UpgradeRules EMPTY = new UpgradeRules(Map.of(), Map.of(), Map.of(), Map.of());
     private static final Map<RecipeManager, UpgradeRules> BY_RELOAD = Collections.synchronizedMap(new WeakHashMap<>());
     private static final FileToIdConverter COMPONENT_FILES = FileToIdConverter.json("mekenthalpy/integral_components");
     private static final FileToIdConverter AUGMENT_FILES = FileToIdConverter.json("mekenthalpy/augments");
+    private static final FileToIdConverter SPEED_FILES = FileToIdConverter.json("mekenthalpy/speed_amplifiers");
     private static final Codec<Set<ResourceLocation>> MACHINES = ResourceLocation.CODEC.listOf()
             .validate(ids -> ids.isEmpty() ? DataResult.error(() -> "machine_types must not be empty") : DataResult.success(ids))
             .xmap(Set::copyOf, List::copyOf);
@@ -69,6 +71,12 @@ record UpgradeRules(Map<ResourceLocation, Component> components, Map<ResourceLoc
             protected UpgradeRules prepare(ResourceManager resources, ProfilerFiller profiler) {
                 var components = read(resources, COMPONENT_FILES, Component.CODEC);
                 var augments = read(resources, AUGMENT_FILES, Augment.CODEC);
+                var speed = read(resources, SPEED_FILES, MachineUpgrades.Amplifier.CODEC);
+                for (ResourceLocation id : speed.keySet()) {
+                    if (components.containsKey(id) || augments.containsKey(id)) {
+                        throw new IllegalArgumentException("Speed amplifier also has a component or augment rule: " + id);
+                    }
+                }
                 for (ResourceLocation id : augments.keySet()) {
                     if (components.containsKey(id)) {
                         throw new IllegalArgumentException("Upgrade item has both a component and an augment rule: " + id);
@@ -83,7 +91,7 @@ record UpgradeRules(Map<ResourceLocation, Component> components, Map<ResourceLoc
                 for (ResourceLocation id : components.keySet()) {
                     resolveComponent(id, components, resolved, requirements, new LinkedHashSet<>());
                 }
-                return new UpgradeRules(Map.copyOf(resolved), augments, Map.copyOf(requirements));
+                return new UpgradeRules(Map.copyOf(resolved), augments, Map.copyOf(requirements), speed);
             }
 
             @Override
@@ -251,11 +259,9 @@ record UpgradeRules(Map<ResourceLocation, Component> components, Map<ResourceLoc
         SLAG_SORTING("slag_sorting"),
         HEAT_RECOVERY("heat_recovery"),
         CATALYST_RECLAMATION("catalyst_reclamation"),
-        WASH_WATER_RECOVERY("wash_water_recovery"),
         SAWDUST_RECOVERY("sawdust_recovery"),
         GENERATOR_FUEL_RECOVERY("generator_fuel_recovery"),
         GENERATOR_OUTPUT("generator_output"),
-        GENERATOR_REACTION_CHAMBER("generator_reaction_chamber"),
         GAS_BURN_RATE("gas_burn_rate"),
         GENERATOR_EFFICIENCY("generator_efficiency"),
         RENEWABLE_GENERATION("renewable_generation"),
@@ -281,19 +287,9 @@ record UpgradeRules(Map<ResourceLocation, Component> components, Map<ResourceLoc
         REMOTE_EFFICIENCY("remote_efficiency"),
         PARALLEL_MINING("parallel_mining"),
         VEIN_CONSERVATION("vein_conservation"),
-        BOILER("boiler_conversion"),
-        TURBINE("turbine_conversion"),
-        RESIN("resin_funnel"),
-        REFLUX("reflux_column"),
         RECONSTRUCTION("reconstruction"),
         WIRELESS_CHARGING("wireless_charging"),
         CREATURE_PROCESSING("creature_processing"),
-        COGENERATION("cogeneration"),
-        ELEMENTAL_CATALYZER("elemental_catalyzer"),
-        PYRO_CONCENTRATOR("pyro_concentrator"),
-        TECTONIC_INITIATOR("tectonic_initiator"),
-        ISENTROPIC_RESERVOIR("isentropic_reservoir"),
-        CLOSED_LOOP_COOLING("closed_loop_cooling"),
         MULTI_SOURCE("multi_source");
 
         private static final Codec<Specialization> CODEC = StringRepresentable.fromEnum(Specialization::values);
@@ -330,15 +326,6 @@ record UpgradeRules(Map<ResourceLocation, Component> components, Map<ResourceLoc
                 wholeNumber(MachineUpgrades.MAX_CHANCE, 4 * MachineUpgrades.MAX_CHANCE)
                         .fieldOf("energy_multiplier").forGetter(CatalystReclamation::energyMultiplier)
         ).apply(builder, CatalystReclamation::new));
-    }
-
-    record GeneratorReaction(BigDecimal powerMultiplier, BigDecimal fuelEnergyMultiplier) {
-        private static final Codec<GeneratorReaction> CODEC = RecordCodecBuilder.create(builder -> builder.group(
-                Codec.doubleRange(1, MachineUpgrades.MAX_REACTION_POWER).xmap(BigDecimal::valueOf, BigDecimal::doubleValue)
-                        .fieldOf("power_multiplier").forGetter(GeneratorReaction::powerMultiplier),
-                Codec.doubleRange(0.25, 1).xmap(BigDecimal::valueOf, BigDecimal::doubleValue)
-                        .fieldOf("fuel_energy_multiplier").forGetter(GeneratorReaction::fuelEnergyMultiplier)
-        ).apply(builder, GeneratorReaction::new));
     }
 
     record NativeGeneration(Optional<BigDecimal> gasBurnRateMultiplier, Optional<BigDecimal> renewableGenerationMultiplier,
@@ -386,8 +373,7 @@ record UpgradeRules(Map<ResourceLocation, Component> components, Map<ResourceLoc
     record InstallRules(Optional<Scope> scope, Requirements requirements, MinerUpgrades.Options mining,
                         Optional<BigDecimal> energyCapacityMultiplier, Optional<Double> throttleMinimumRate,
                         Optional<BigDecimal> energyTransferMultiplier, Set<ResourceLocation> equipmentTypes, Set<TagKey<Block>> machineTags,
-                        Optional<CatalystReclamation> catalystReclamation, Optional<GeneratorReaction> generatorReaction,
-                        Optional<MachineUpgrades.ProcessingBoost> processingBoost, Optional<BigDecimal> repeatProcessingPowerMultiplier,
+                        Optional<CatalystReclamation> catalystReclamation,
                         Optional<MachineUpgrades.BulkEjection> bulkEjection, Set<MachineKind> machineKinds,
                         NativeGeneration nativeGeneration, Optional<ByproductEnrichment> byproductEnrichment) {
         private static final MapCodec<InstallRules> CODEC = RecordCodecBuilder.mapCodec(builder -> builder.group(
@@ -402,10 +388,6 @@ record UpgradeRules(Map<ResourceLocation, Component> components, Map<ResourceLoc
                 TARGET_IDS.optionalFieldOf("equipment_types", Set.of()).forGetter(InstallRules::equipmentTypes),
                 MACHINE_TAGS.optionalFieldOf("machine_tags", Set.of()).forGetter(InstallRules::machineTags),
                 CatalystReclamation.CODEC.optionalFieldOf("catalyst_reclamation").forGetter(InstallRules::catalystReclamation),
-                GeneratorReaction.CODEC.optionalFieldOf("generator_reaction").forGetter(InstallRules::generatorReaction),
-                MachineUpgrades.ProcessingBoost.CODEC.optionalFieldOf("processing_boost").forGetter(InstallRules::processingBoost),
-                Codec.doubleRange(1, 16).xmap(BigDecimal::valueOf, BigDecimal::doubleValue)
-                        .optionalFieldOf("repeat_processing_power_multiplier").forGetter(InstallRules::repeatProcessingPowerMultiplier),
                 MachineUpgrades.BulkEjection.CODEC.optionalFieldOf("bulk_ejection").forGetter(InstallRules::bulkEjection),
                 MACHINE_KINDS.optionalFieldOf("machine_kinds", Set.of()).forGetter(InstallRules::machineKinds),
                 NativeGeneration.CODEC.forGetter(InstallRules::nativeGeneration),
@@ -465,18 +447,6 @@ record UpgradeRules(Map<ResourceLocation, Component> components, Map<ResourceLoc
             if (augment.usageMultiplier.isPresent() == augment.specialization.isPresent()) {
                 return DataResult.error(() -> "Specify exactly one of energy_usage_multiplier or specialization");
             }
-            if (augment.installRules.processingBoost().isPresent() && (augment.scope() != Scope.PROCESS || augment.usageMultiplier.isEmpty()
-                    || !augment.installRules.equipmentTypes().isEmpty())) {
-                return DataResult.error(() -> "processing_boost is supported on process augments with energy_usage_multiplier");
-            }
-            var processingBoost = augment.installRules.processingBoost().orElse(null);
-            if (augment.installRules.repeatProcessingPowerMultiplier().isPresent() && processingBoost == null) {
-                return DataResult.error(() -> "repeat_processing_power_multiplier requires processing_boost");
-            }
-            if (processingBoost != null && (processingBoost.time().compareTo(BigDecimal.valueOf(0.1)) < 0
-                    || processingBoost.energy().compareTo(BigDecimal.valueOf(16)) > 0)) {
-                return DataResult.error(() -> "processing_boost requires time_multiplier ≥ 0.1 and energy_multiplier ≤ 16");
-            }
             Specialization effect = augment.specialization.orElse(null);
             var mining = augment.installRules.mining();
             if (!mining.matches(effect)) {
@@ -485,9 +455,8 @@ record UpgradeRules(Map<ResourceLocation, Component> components, Map<ResourceLoc
             if ((effect == Specialization.BULK_EJECTION) != augment.installRules.bulkEjection().isPresent()) {
                 return DataResult.error(() -> "bulk_ejection settings are required only for bulk_ejection specialization");
             }
-            boolean scalesFluid = effect == Specialization.METERED_INFUSION || effect == Specialization.WASH_WATER_RECOVERY;
-            if (scalesFluid != augment.fluidUsageMultiplier.isPresent()) {
-                return DataResult.error(() -> "fluid_usage_multiplier is required only for metered_infusion or wash_water_recovery");
+            if ((effect == Specialization.METERED_INFUSION) != augment.fluidUsageMultiplier.isPresent()) {
+                return DataResult.error(() -> "fluid_usage_multiplier is required only for metered_infusion");
             }
             boolean enrichment = augment.installRules.byproductEnrichment().isPresent();
             boolean usesFlatBonus = effect == Specialization.SLAG_SORTING || effect == Specialization.BYPRODUCT_ENRICHMENT && !enrichment;
@@ -506,9 +475,6 @@ record UpgradeRules(Map<ResourceLocation, Component> components, Map<ResourceLoc
             }
             if ((effect == Specialization.GENERATOR_OUTPUT) != augment.exportMultiplier.isPresent()) {
                 return DataResult.error(() -> "energy_export_multiplier is required only for generator_output");
-            }
-            if ((effect == Specialization.GENERATOR_REACTION_CHAMBER) != augment.installRules.generatorReaction().isPresent()) {
-                return DataResult.error(() -> "generator_reaction settings are required only for generator_reaction_chamber");
             }
             var nativeGeneration = augment.installRules.nativeGeneration();
             if ((effect == Specialization.GAS_BURN_RATE) != nativeGeneration.gasBurnRateMultiplier().isPresent()) {
@@ -562,8 +528,7 @@ record UpgradeRules(Map<ResourceLocation, Component> components, Map<ResourceLoc
                 return DataResult.error(() -> "energy_transfer_multiplier belongs to energy_coil");
             }
             boolean supportsEquipment = coil || effect == Specialization.FLUID_CAPACITY || effect == Specialization.RADIAL_ENHANCEMENT
-                    || effect == Specialization.ALCHEMICAL_AMPLIFIER || effect == Specialization.ALCHEMICAL_EXTENDER
-                    || effect == Specialization.ITEM_FILTER || effect == Specialization.FLUID_FILTER;
+                    || effect == Specialization.ITEM_FILTER;
             if (!supportsEquipment && !augment.installRules.equipmentTypes().isEmpty()) {
                 return DataResult.error(() -> "equipment_types is only valid for an augment with a portable effect");
             }

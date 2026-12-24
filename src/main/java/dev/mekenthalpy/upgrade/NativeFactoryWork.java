@@ -23,12 +23,12 @@ import net.minecraft.world.item.ItemStack;
  * Paid native ticks carried by a dismantled processor. A different input cannot claim the saved work.
  */
 public record NativeFactoryWork(ResourceLocation family, List<Lane> lanes, Optional<ItemStack> secondary,
-                                MachineUpgrades.ProcessingBoost boost) {
+                                MachineUpgrades.LaneBoosts boost) {
     static final Codec<NativeFactoryWork> CODEC = RecordCodecBuilder.create(i -> i.group(
             ResourceLocation.CODEC.fieldOf("family").forGetter(NativeFactoryWork::family),
             Lane.CODEC.listOf(1, 9).fieldOf("lanes").forGetter(NativeFactoryWork::lanes),
             ItemStack.SINGLE_ITEM_CODEC.optionalFieldOf("secondary").forGetter(NativeFactoryWork::secondary),
-            MachineUpgrades.ProcessingBoost.CODEC.optionalFieldOf("boost", MachineUpgrades.ProcessingBoost.NONE).forGetter(NativeFactoryWork::boost)
+            MachineUpgrades.LaneBoosts.CODEC.optionalFieldOf("boost", MachineUpgrades.LaneBoosts.NONE).forGetter(NativeFactoryWork::boost)
     ).apply(i, NativeFactoryWork::new));
 
     public record Lane(int index, int ticks, ItemStack input) {
@@ -57,7 +57,7 @@ public record NativeFactoryWork(ResourceLocation family, List<Lane> lanes, Optio
         ItemStack extra = layout.type() == FactoryType.COMBINING ? slots.get(layout.secondary()).getStack() : ItemStack.EMPTY;
         var boost = tile.getExistingDataOrNull(MachineUpgrades.PROCESSING_PROFILE);
         drop.set(MachineUpgrades.FACTORY_WORK, new NativeFactoryWork(layout.type().getBaseBlock().getId(), List.copyOf(lanes),
-                extra.isEmpty() ? Optional.empty() : Optional.of(extra.copyWithCount(1)), boost == null ? MachineUpgrades.ProcessingBoost.NONE : boost));
+                extra.isEmpty() ? Optional.empty() : Optional.of(extra.copyWithCount(1)), boost == null ? MachineUpgrades.LaneBoosts.NONE : boost));
     }
 
     public static void restore(TileEntityMekanism tile, DataComponentMap input) {
@@ -79,7 +79,7 @@ public record NativeFactoryWork(ResourceLocation family, List<Lane> lanes, Optio
             else ((NativeProgressTimingAccessor) tile).mekenthalpy$restoreProgress(lane.ticks);
             restored = true;
         }
-        if (restored && !work.boost.equals(MachineUpgrades.ProcessingBoost.NONE))
+        if (restored && !work.boost.isEmpty())
             tile.setData(MachineUpgrades.PROCESSING_PROFILE, work.boost);
     }
 }

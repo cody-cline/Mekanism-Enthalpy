@@ -1,7 +1,0 @@
-{
-  "parent": "minecraft:block/cube_column",
-  "textures": {
-    "side": "mekenthalpy:block/potato_block",
-    "end": "mekenthalpy:block/potato_block_end"
-  }
-}

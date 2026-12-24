@@ -1,6 +1,5 @@
 package dev.mekenthalpy.tests;
 
-import dev.mekenthalpy.item.CultivationItems;
 import dev.mekenthalpy.item.EnthalpyItems;
 import dev.mekenthalpy.item.innovation.InnovationItems;
 import dev.mekenthalpy.item.innovation.InnovationMiningTool;
@@ -9,16 +8,17 @@ import dev.mekenthalpy.upgrade.MachineUpgrades;
 import java.util.List;
 import java.util.function.Consumer;
 import mekanism.common.registries.MekanismBlocks;
-import mekanism.common.registries.MekanismItems;
 import mekanism.common.tile.TileEntityEnergyCube;
-import mekanism.common.tile.TileEntityFluidTank;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -32,18 +32,14 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RotatedPillarBlock;
-import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.BlockEvent.BlockToolModificationEvent;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
@@ -182,19 +178,15 @@ public final class InnovationEquipmentTest {
     }
 
     @GameTest(template = "phase2", timeoutTicks = 80)
-    public static void sixEquipmentItemsChargeInTheNativeEnergyCube(GameTestHelper test) {
+    public static void poweredToolsChargeInTheNativeEnergyCube(GameTestHelper test) {
         test.setBlock(CENTER, MekanismBlocks.BASIC_ENERGY_CUBE.get());
         TileEntityEnergyCube cube = test.getBlockEntity(CENTER);
-        var variants = List.of(InnovationItems.DRILL, InnovationItems.SAW, InnovationItems.CAPACITOR,
-                InnovationItems.MAGNET, InnovationItems.INFUSER, InnovationItems.QUIVER);
+        var variants = List.of(InnovationItems.DRILL, InnovationItems.SAW, InnovationItems.MAGNET);
         for (var item : variants) {
             var id = item.getId();
             test.assertTrue(test.getLevel().getRecipeManager().byKey(id.withPath("innovation/" + id.getPath())).isPresent(),
                     "A survival crafting recipe must load for " + item.getId());
         }
-        var reservoir = InnovationItems.RESERVOIR.getId();
-        test.assertTrue(test.getLevel().getRecipeManager().byKey(reservoir.withPath("innovation/" + reservoir.getPath())).isPresent(),
-                "The reservoir also needs a survival crafting recipe");
         chargeNext(test, cube, variants.stream().map(item -> new ItemStack(item.get())).toList(), 0);
     }
 
@@ -214,62 +206,6 @@ public final class InnovationEquipmentTest {
                 chargeNext(test, cube, equipment, index + 1);
             }
         });
-    }
-
-    @GameTest(template = "phase2")
-    public static void capacitorTransfersOnlyItsBudgetToNativeMekEquipment(GameTestHelper test) {
-        var level = test.getLevel();
-        var player = player(test);
-        try {
-            var capacitor = InnovationItems.CAPACITOR.toStack();
-            var tablet = MekanismItems.ENERGY_TABLET.asStack();
-            fill(capacitor, 3_000);
-            activate(player, capacitor);
-            player.getInventory().setItem(4, capacitor);
-            player.setItemInHand(InteractionHand.MAIN_HAND, tablet);
-            InnovationItems.CAPACITOR.get().inventoryTick(capacitor, level, player, 4, false);
-            test.assertTrue(energy(capacitor) == 1_000 && energy(tablet) == 2_000,
-                    "At most 2000 FE must move into the real Mekanism item in one tick");
-            var held = reload(test, capacitor);
-            player.getInventory().setItem(4, held);
-            InnovationItems.CAPACITOR.get().inventoryTick(held, level, player, 4, false);
-            test.assertTrue(energy(held) == 0 && energy(tablet) == 3_000,
-                    "The saved capacitor must keep its charge and mode without creating energy");
-            test.succeed();
-        } finally {
-            level.getServer().getPlayerList().remove(player);
-        }
-    }
-
-    @GameTest(template = "phase2", batch = "capacitorScopes")
-    public static void capacitorPausesAcrossReloadAndResumesItsBackpackScope(GameTestHelper test) {
-        var level = test.getLevel();
-        var player = player(test);
-        try {
-            var capacitor = InnovationItems.CAPACITOR.toStack();
-            fill(capacitor, 3_000);
-            for (int i = 0; i < 4; i++) {
-                activate(player, capacitor);
-            }
-            test.assertTrue(player.gameMode.useItem(player, level, capacitor, InteractionHand.MAIN_HAND).consumesAction(),
-                    "Right-click must pause the active capacitor without changing its scope");
-            var restored = reload(test, capacitor);
-            var pocket = MekanismItems.ENERGY_TABLET.asStack();
-            var offhand = MekanismItems.ENERGY_TABLET.asStack();
-            player.setItemInHand(InteractionHand.MAIN_HAND, restored);
-            player.setItemInHand(InteractionHand.OFF_HAND, offhand);
-            player.getInventory().setItem(9, pocket);
-            restored.inventoryTick(level, player, 0, true);
-            test.assertTrue(energy(restored) == 3_000 && energy(pocket) == 0 && energy(offhand) == 0,
-                    "The restored paused capacitor must not transfer energy");
-            player.gameMode.useItem(player, level, restored, InteractionHand.MAIN_HAND);
-            restored.inventoryTick(level, player, 0, true);
-            test.assertTrue(energy(restored) == 1_000 && energy(pocket) == 2_000 && energy(offhand) == 0,
-                    "The restored mode must charge only the main inventory within the original tick budget");
-            test.succeed();
-        } finally {
-            level.getServer().getPlayerList().remove(player);
-        }
     }
 
     @GameTest(template = "phase2", timeoutTicks = 70)
@@ -416,78 +352,6 @@ public final class InnovationEquipmentTest {
         return drop;
     }
 
-    @GameTest(template = "phase2", timeoutTicks = 40)
-    public static void reservoirTransfersWithMekTankAndCanTopUpWateringCan(GameTestHelper test) {
-        var level = test.getLevel();
-        var pos = test.absolutePos(CENTER);
-        test.setBlock(CENTER, MekanismBlocks.BASIC_FLUID_TANK.get());
-        TileEntityFluidTank tile = test.getBlockEntity(CENTER);
-        tile.fluidTank.setStack(new FluidStack(Fluids.WATER, 2_500));
-        test.runAfterDelay(5 - level.getGameTime() % 5, () -> {
-            var player = player(test);
-            try {
-                var reservoir = InnovationItems.RESERVOIR.toStack();
-                player.setItemInHand(InteractionHand.MAIN_HAND, reservoir);
-                test.assertTrue(click(test, player, pos, reservoir) && fluid(reservoir) == 1_000 && tile.fluidTank.getFluidAmount() == 1_500,
-                        "The reservoir must take one bucket directly through the Mekanism tank port");
-                var saved = reload(test, reservoir);
-                activate(player, saved);
-                test.assertTrue(click(test, player, pos, saved) && fluid(saved) == 0 && tile.fluidTank.getFluidAmount() == 2_500,
-                        "The reloaded item must return the same bucket to the original tank");
-                activate(player, saved);
-                var can = CultivationItems.WATERING_CAN.toStack();
-                var store = saved.getCapability(Capabilities.FluidHandler.ITEM);
-                test.assertTrue(store.fill(new FluidStack(Fluids.WATER, 1_250), FluidAction.EXECUTE) == 1_250
-                                && store.fill(new FluidStack(Fluids.LAVA, 1_000), FluidAction.EXECUTE) == 0,
-                        "It must store the native liquid without mixing types");
-                player.setItemInHand(InteractionHand.OFF_HAND, can);
-                InnovationItems.RESERVOIR.get().inventoryTick(saved, level, player, 0, true);
-                test.assertTrue(fluid(can) == 1_000 && fluid(saved) == 250, "Automatic mode must transfer only a single bucket to the held tool");
-                test.succeed();
-            } finally {
-                level.getServer().getPlayerList().remove(player);
-            }
-        });
-    }
-
-    @GameTest(template = "phase2")
-    public static void reservoirPicksUpAndPlacesOneRealFluidSource(GameTestHelper test) {
-        var level = test.getLevel();
-        var sample = test.absolutePos(CENTER);
-        var placement = sample.east();
-        var player = player(test);
-        try {
-            level.setBlockAndUpdate(sample.below(), Blocks.STONE.defaultBlockState());
-            level.setBlockAndUpdate(placement.below(), Blocks.STONE.defaultBlockState());
-            level.setBlockAndUpdate(sample, Blocks.WATER.defaultBlockState());
-            for (int h = 1; h <= 4; h++) {
-                level.setBlockAndUpdate(sample.above(h), Blocks.AIR.defaultBlockState());
-            }
-            level.setBlockAndUpdate(placement, Blocks.AIR.defaultBlockState());
-            player.setPos(sample.getX() + 0.5, sample.getY() + 1, sample.getZ() + 0.5);
-            var reservoir = InnovationItems.RESERVOIR.toStack();
-            player.setItemInHand(InteractionHand.MAIN_HAND, reservoir);
-            player.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(sample));
-            var result = reservoir.getItem().use(level, player, InteractionHand.MAIN_HAND);
-            if (!result.getResult().consumesAction()) {
-                var eye = player.getEyePosition();
-                var ray = level.clip(new ClipContext(eye, eye.add(player.getViewVector(1).scale(player.blockInteractionRange())),
-                        ClipContext.Block.OUTLINE, ClipContext.Fluid.SOURCE_ONLY, player));
-                test.fail("Expected a bucket from the source, ray " + ray.getType() + " at " + ray.getBlockPos()
-                        + ", source " + level.getBlockState(sample) + ", eye " + eye);
-            }
-            test.assertTrue(fluid(result.getObject()) == 1_000 && level.isEmptyBlock(sample),
-                    "Scooping a source must move one whole bucket out of the world");
-            var filled = result.getObject();
-            activate(player, filled);
-            test.assertTrue(click(test, player, placement.below(), filled) && level.getFluidState(placement).isSource() && fluid(filled) == 0,
-                    "Placing a source must spend that exact bucket");
-            test.succeed();
-        } finally {
-            level.getServer().getPlayerList().remove(player);
-        }
-    }
-
     static ServerPlayer player(GameTestHelper test) {
         var player = test.makeMockServerPlayerInLevel();
         NetworkRegistry.configureMockConnection(player.connection.getConnection());
@@ -519,12 +383,15 @@ public final class InnovationEquipmentTest {
         }
     }
 
-    static int energy(ItemStack stack) {
-        return stack.getCapability(Capabilities.EnergyStorage.ITEM).getEnergyStored();
+    /** The tools never hand charge back, so set what remains after use directly. */
+    @SuppressWarnings("unchecked")
+    static void spend(ItemStack stack, int amount) {
+        var charge = (DataComponentType<Integer>) BuiltInRegistries.DATA_COMPONENT_TYPE.get(ResourceLocation.parse("mekenthalpy:field_energy"));
+        stack.set(charge, energy(stack) - amount);
     }
 
-    private static int fluid(ItemStack stack) {
-        return stack.getCapability(Capabilities.FluidHandler.ITEM).getFluidInTank(0).getAmount();
+    static int energy(ItemStack stack) {
+        return stack.getCapability(Capabilities.EnergyStorage.ITEM).getEnergyStored();
     }
 
     private static boolean click(GameTestHelper test, ServerPlayer player, BlockPos pos, ItemStack stack) {

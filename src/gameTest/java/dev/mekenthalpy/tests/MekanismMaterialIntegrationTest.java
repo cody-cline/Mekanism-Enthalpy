@@ -1,7 +1,5 @@
 package dev.mekenthalpy.tests;
 
-import dev.mekenthalpy.machine.BufferBlocks;
-import dev.mekenthalpy.machine.BufferTile;
 import dev.mekenthalpy.machine.InductionReclaimerBlocks.Variant;
 import dev.mekenthalpy.machine.InductionReclaimerTile;
 import dev.mekenthalpy.machine.SolidProcessorBlocks;
@@ -9,11 +7,9 @@ import dev.mekenthalpy.machine.SolidProcessorTile;
 import java.util.ArrayList;
 import java.util.List;
 import mekanism.api.RelativeSide;
-import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.recipe.MekanismRecipeType;
 import mekanism.common.registries.MekanismBlocks;
 import mekanism.common.tile.base.TileEntityMekanism;
-import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.machine.TileEntityCrusher;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -119,19 +115,12 @@ public final class MekanismMaterialIntegrationTest {
     public static void nativeFluoriteDustCrystallizesThroughAnActualWaterPipe(GameTestHelper test) {
         var level = test.getLevel();
         var at = origin(test, 314);
-        level.setBlockAndUpdate(at, BufferBlocks.Variant.FLUIDS.block().defaultBlockState()
-                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST));
+        var source = FluidSource.place(level, at, Direction.EAST, new FluidStack(Fluids.WATER, 2_000));
         level.setBlockAndUpdate(at.east(2), SolidProcessorBlocks.Variant.CRYSTALLIZER.block().defaultBlockState()
                 .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST));
         level.setBlockAndUpdate(at.south(3), MekanismBlocks.CRUSHER.get().defaultBlockState());
-        var source = (BufferTile) level.getBlockEntity(at);
         var crystallizer = (SolidProcessorTile) level.getBlockEntity(at.east(2));
         var crusher = (TileEntityCrusher) level.getBlockEntity(at.south(3));
-        source.tank(0).setStack(new FluidStack(Fluids.WATER, 2_000));
-        var settings = source.getConfig().getConfig(TransmissionType.FLUID);
-        settings.setDataType(DataType.OUTPUT_1, RelativeSide.FRONT);
-        source.getConfig().sideChanged(TransmissionType.FLUID, RelativeSide.FRONT);
-        settings.setEjecting(true);
         level.setBlockAndUpdate(at.east(), MekanismBlocks.BASIC_MECHANICAL_PIPE.get().defaultBlockState());
 
         var gem = stack("mekanism:fluorite_gem", 1);
@@ -144,7 +133,7 @@ public final class MekanismMaterialIntegrationTest {
         test.runAfterDelay(215, () -> {
             var output = crusher.getInventorySlots(null).get(1);
             test.assertTrue(ItemStack.matches(output.getStack(), stack("mekanism:dust_fluorite", 1))
-                            && crusher.getEnergyContainer().getEnergy() == 0 && source.tank(0).isEmpty()
+                            && crusher.getEnergyContainer().getEnergy() == 0 && source.isEmpty()
                             && crystallizer.liquid().getFluidAmount() == 2_000,
                     "The source pipe and native crusher must deliver one full batch");
             test.assertTrue(items(test, crystallizer, RelativeSide.LEFT).insertItem(0, output.getStack().copy(), false).isEmpty(),

@@ -11,7 +11,6 @@ import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.registries.MekanismBlocks;
 import mekanism.common.registries.MekanismContainerTypes;
-import mekanism.common.registries.MekanismItems;
 import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.component.config.slot.InventorySlotInfo;
 import mekanism.common.tile.machine.TileEntityEnergizedSmelter;
@@ -106,7 +105,7 @@ public final class MachineControlsTest {
                     "A stale menu ID must not install an item");
             MachineAugmentControl.handle(player, new MachineAugmentControl.PartClick(23, 0, false));
             test.assertTrue(!MachineUpgrades.component(tile).isEmpty() && menu.getCarried().isEmpty(), "Install from the native cursor");
-            menu.setCarried(EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT.toStack());
+            menu.setCarried(EnthalpyItems.ENERGY_COIL_AUGMENT.toStack());
             MachineAugmentControl.handle(player, new MachineAugmentControl.PartClick(23, 1, false));
             test.assertTrue(!MachineUpgrades.augment(tile, 0).isEmpty() && menu.getCarried().isEmpty(), "Use the native menu for the augment too");
             player.setPos(pos.getX() + 30, pos.getY(), pos.getZ());
@@ -115,7 +114,7 @@ public final class MachineControlsTest {
                     "A player outside interaction range must not remove the part");
             player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 1.5);
             MachineAugmentControl.handle(player, new MachineAugmentControl.PartClick(23, 1, false));
-            test.assertTrue(player.containerMenu == menu && menu.getCarried().is(EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT.get())
+            test.assertTrue(player.containerMenu == menu && menu.getCarried().is(EnthalpyItems.ENERGY_COIL_AUGMENT.get())
                     && MachineUpgrades.augment(tile, 0).isEmpty(), "Recovery returns the item to the same menu cursor");
             menu.setCarried(ItemStack.EMPTY);
             player.closeContainer();
@@ -201,15 +200,15 @@ public final class MachineControlsTest {
             CriteriaTriggers.INVENTORY_CHANGED.trigger(player, player.getInventory(), casing);
             test.assertTrue(player.getRecipeBook().contains(id("mechanical_press"))
                     && !player.getRecipeBook().contains(id("reinforced_integral_component")), "Casing reveals machines but not later components");
-            var circuit = MekanismItems.BASIC_CONTROL_CIRCUIT.asStack();
-            player.getInventory().setItem(0, circuit);
-            CriteriaTriggers.INVENTORY_CHANGED.trigger(player, player.getInventory(), circuit);
-            test.assertTrue(player.getRecipeBook().contains(id("hardened_integral_component")), "A basic circuit unlocks hardened");
+            var invar = BuiltInRegistries.ITEM.get(id("invar_ingot")).getDefaultInstance();
+            player.getInventory().setItem(0, invar);
+            CriteriaTriggers.INVENTORY_CHANGED.trigger(player, player.getInventory(), invar);
+            test.assertTrue(player.getRecipeBook().contains(id("hardened_integral_component")), "An invar ingot unlocks hardened");
             var hardened = EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.toStack();
             player.getInventory().setItem(0, hardened);
             CriteriaTriggers.INVENTORY_CHANGED.trigger(player, player.getInventory(), hardened);
             test.assertTrue(player.getRecipeBook().contains(id("reinforced_integral_component"))
-                    && !player.getRecipeBook().contains(id("atomic_integral_component")), "One component reveals only its next tier");
+                    && !player.getRecipeBook().contains(id("resonant_integral_component")), "One component reveals only its next tier");
         } finally {
             test.getLevel().getServer().getPlayerList().remove(player);
         }
@@ -225,11 +224,11 @@ public final class MachineControlsTest {
         NetworkRegistry.configureMockConnection(player.connection.getConnection());
         try {
             var inventory = player.getInventory();
-            var eggplant = BuiltInRegistries.ITEM.get(id("eggplant")).getDefaultInstance();
-            inventory.setItem(0, eggplant);
-            CriteriaTriggers.INVENTORY_CHANGED.trigger(player, inventory, eggplant);
-            for (String method : java.util.List.of("smelting", "smoking", "campfire_cooking")) {
-                test.assertTrue(player.getRecipeBook().contains(id("cultivation/eggplant_" + method)), "Eggplant must unlock " + method);
+            var dust = BuiltInRegistries.ITEM.get(id("silver_dust")).getDefaultInstance();
+            inventory.setItem(0, dust);
+            CriteriaTriggers.INVENTORY_CHANGED.trigger(player, inventory, dust);
+            for (String method : java.util.List.of("smelting", "blasting")) {
+                test.assertTrue(player.getRecipeBook().contains(id("foundation/silver/ingot_from_dust_" + method)), "Silver dust must unlock " + method);
             }
             test.assertTrue(!player.getRecipeBook().contains(id("bulk_ejection_augment")), "Unrelated parts stay locked");
             var pipe = BuiltInRegistries.ITEM.get(ResourceLocation.parse("mekanism:basic_logistical_transporter")).getDefaultInstance();

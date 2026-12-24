@@ -3,8 +3,6 @@ package dev.mekenthalpy.tests;
 import com.mojang.logging.LogUtils;
 import dev.mekenthalpy.fluid.PotionFluid;
 import dev.mekenthalpy.item.EnthalpyItems;
-import dev.mekenthalpy.machine.BufferBlocks;
-import dev.mekenthalpy.machine.BufferTile;
 import dev.mekenthalpy.machine.FluidTransposerBlocks;
 import dev.mekenthalpy.machine.FluidTransposerTile;
 import dev.mekenthalpy.machine.SolidProcessorBlocks;
@@ -21,7 +19,6 @@ import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.registries.MekanismBlocks;
 import mekanism.common.tile.base.TileEntityMekanism;
-import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.transmitter.TileEntityMechanicalPipe;
 import mekanism.common.util.UnitDisplayUtils.EnergyUnit;
 import net.minecraft.core.BlockPos;
@@ -286,14 +283,7 @@ public final class BulkBrewingTest {
         var start = test.absolutePos(new BlockPos(1, 1, 1));
         var chunk = new ChunkPos(start);
         var sourcePos = new BlockPos(chunk.getMinBlockX() + 4, start.getY() + 279, chunk.getMinBlockZ() + 4);
-        level.setBlockAndUpdate(sourcePos, BufferBlocks.Variant.FLUIDS.block().defaultBlockState()
-                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST));
-        var source = (BufferTile) level.getBlockEntity(sourcePos);
-        source.tank(0).setStack(new FluidStack(Fluids.WATER, 1_000));
-        var fluid = source.getConfig().getConfig(TransmissionType.FLUID);
-        fluid.setDataType(DataType.OUTPUT_1, RelativeSide.FRONT);
-        source.getConfig().sideChanged(TransmissionType.FLUID, RelativeSide.FRONT);
-        fluid.setEjecting(true);
+        var source = FluidSource.place(level, sourcePos, Direction.EAST, new FluidStack(Fluids.WATER, 1_000));
 
         var base = place(test, sourcePos.east(2), Variant.BREWER);
         var finish = place(test, sourcePos.east(4), Variant.BASIC_BREWING);
@@ -324,7 +314,7 @@ public final class BulkBrewingTest {
                                 && bottler.inputTank(i).isEmpty(),
                         "Each actual 250 mB dose must become one matching night vision bottle");
             }
-            test.assertTrue(outlet.getStackInSlot(4).isEmpty() && source.tank(0).isEmpty()
+            test.assertTrue(outlet.getStackInSlot(4).isEmpty() && source.isEmpty()
                             && base.liquid().isEmpty() && finish.liquid().isEmpty()
                             && base.brewedLiquid().isEmpty() && finish.brewedLiquid().isEmpty()
                             && base.energy().getEnergy() == 0 && finish.energy().getEnergy() == 0

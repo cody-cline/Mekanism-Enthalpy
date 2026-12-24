@@ -22,10 +22,6 @@ public final class SingleMachineLayout {
     public static final int POWER_X = 164;
     public static final int POWER_Y = TOP_Y - 1;
 
-    // Steam equipment shares a fixed chemical column on the left and a fluid column on the right.
-    public static final int STEAM_FUEL_X = 155;
-    public static final int STEAM_CHARGE_Y = MIDDLE_Y + 8;
-
     // Three columns of ingredients use the ordinary slot pitch. The formula and
     // processing bar fit between the grid and the pair of result slots.
     public static final int FABRICATOR_PROGRESS_X = RIGHT_X - 2 * SLOT;

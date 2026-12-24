@@ -11,7 +11,6 @@ import dev.mekenthalpy.upgrade.MachineUpgrades;
 import dev.mekenthalpy.upgrade.MachineUpgrades.InstallResult;
 import java.util.List;
 import mekanism.api.security.IItemSecurityUtils;
-import mekanism.api.security.SecurityMode;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
@@ -74,18 +73,6 @@ public final class SatchelItem extends Item implements AugmentableEquipment {
                     player.getInventory().placeItemBackInInventory(previous);
                 }
                 player.displayClientMessage(Component.translatable("message.mekenthalpy.satchel.hardened"), true);
-            }
-            return InteractionResultHolder.sidedSuccess(bag, level.isClientSide());
-        }
-        if (filtering && other.is(PortableEquipment.SIGNALUM_LOCK.get())) {
-            var security = IItemSecurityUtils.INSTANCE.securityCapability(bag);
-            if (security == null || security.getOwnerUUID() != null) {
-                return InteractionResultHolder.fail(bag);
-            }
-            if (!level.isClientSide()) {
-                security.setOwnerUUID(player.getUUID());
-                security.setSecurityMode(SecurityMode.PRIVATE);
-                other.consume(1, player);
             }
             return InteractionResultHolder.sidedSuccess(bag, level.isClientSide());
         }

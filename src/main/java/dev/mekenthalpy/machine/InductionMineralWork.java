@@ -1,6 +1,5 @@
 package dev.mekenthalpy.machine;
 
-import dev.mekenthalpy.recipe.ElementalRecipe;
 import dev.mekenthalpy.recipe.InductionCatalystRecipe;
 import dev.mekenthalpy.recipe.MachineRecipeIndex;
 import dev.mekenthalpy.recipe.MetalReclaimingRecipe;
@@ -11,28 +10,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 
 record InductionMineralWork(int primary, boolean secondary, boolean tailings, boolean extraTailings, boolean consumeCatalyst,
-                            ResourceLocation catalystId, String catalystSignature, int catalystEnergyMultiplier, Boost boost) {
+                            ResourceLocation catalystId, String catalystSignature, int catalystEnergyMultiplier) {
     private static final int SCALE = MachineUpgrades.MAX_CHANCE;
 
     static long energy(long base, InductionCatalystRecipe catalyst) {
         return catalyst == null ? base : Math.max(1, Math.round(base * (catalyst.energy() / (double) SCALE)));
-    }
-
-    // Paid once per lane. Keep the multipliers with its existing roll even if the
-    // augment is removed, the fluid runs out or a data pack is replaced mid-batch.
-    record Boost(int primary, int secondary, int energy) {
-        static final Boost NONE = new Boost(SCALE, SCALE, SCALE);
-
-        static Boost of(ElementalRecipe recipe) {
-            return new Boost(recipe.primary(), recipe.secondary(), recipe.energy());
-        }
-
-        static Boost read(CompoundTag tag) {
-            return !tag.contains("element_primary") ? NONE : new Boost(
-                    Math.clamp(tag.getInt("element_primary"), SCALE, 4 * SCALE),
-                    Math.clamp(tag.getInt("element_secondary"), SCALE, 4 * SCALE),
-                    Math.clamp(tag.getInt("element_energy"), SCALE, 4 * SCALE));
-        }
     }
 
     static Plan plan(MetalReclaimingRecipe recipe, MetalReclaimingRecipe.MineralYield mineral,
@@ -62,14 +44,6 @@ record InductionMineralWork(int primary, boolean secondary, boolean tailings, bo
     }
 
     record Plan(int primary, int secondaryChance, int tailingsChance, int extraTailingsChance) {
-        Plan boosted(Boost boost, int limit) {
-            if (boost.equals(Boost.NONE)) return this;
-            return new Plan(Math.min(limit * SCALE, factor(primary, boost.primary)),
-                    Math.min(SCALE, factor(secondaryChance, boost.secondary)),
-                    Math.min(SCALE, factor(tailingsChance, boost.secondary)),
-                    Math.min(SCALE, factor(extraTailingsChance, boost.secondary)));
-        }
-
         int minPrimary() {
             return primary / SCALE;
         }
@@ -78,27 +52,22 @@ record InductionMineralWork(int primary, boolean secondary, boolean tailings, bo
             return Math.ceilDiv(primary, SCALE);
         }
 
-        InductionMineralWork sample(RandomSource random, MachineRecipeIndex.Entry<InductionCatalystRecipe> catalyst, MachineUpgrades.Stats stats, Boost boost) {
+        InductionMineralWork sample(RandomSource random, MachineRecipeIndex.Entry<InductionCatalystRecipe> catalyst, MachineUpgrades.Stats stats) {
             int count = primary / SCALE + (random.nextInt(SCALE) < primary % SCALE ? 1 : 0);
             boolean secondary = random.nextInt(SCALE) < secondaryChance;
             boolean tailings = random.nextInt(SCALE) < tailingsChance;
             boolean extra = extraTailingsChance > 0 && random.nextInt(SCALE) < extraTailingsChance;
             return catalyst == null
-                    ? new InductionMineralWork(count, secondary, tailings, extra, false, null, "", SCALE, boost)
+                    ? new InductionMineralWork(count, secondary, tailings, extra, false, null, "", SCALE)
                     : new InductionMineralWork(count, secondary, tailings, extra,
                             random.nextInt(SCALE) < stats.catalystUseChance(catalyst.holder().value().useChance()),
-                            catalyst.holder().id(), catalyst.signature(), stats.catalystEnergyMultiplier(), boost);
+                            catalyst.holder().id(), catalyst.signature(), stats.catalystEnergyMultiplier());
         }
     }
 
     CompoundTag save() {
         var stored = new CompoundTag();
         stored.putInt("primary", primary);
-        if (!boost.equals(Boost.NONE)) {
-            stored.putInt("element_primary", boost.primary);
-            stored.putInt("element_secondary", boost.secondary);
-            stored.putInt("element_energy", boost.energy);
-        }
         stored.putBoolean("secondary", secondary);
         stored.putBoolean("tailings", tailings);
         if (extraTailings) {
@@ -128,6 +97,6 @@ record InductionMineralWork(int primary, boolean secondary, boolean tailings, bo
         }
         return new InductionMineralWork(count, stored.getBoolean("secondary"), stored.getBoolean("tailings"),
                 stored.getBoolean("extra_tailings"), consume, catalyst, signature,
-                catalyst == null ? SCALE : Math.clamp(stored.getInt("catalyst_energy_multiplier"), SCALE, 4 * SCALE), Boost.read(stored));
+                catalyst == null ? SCALE : Math.clamp(stored.getInt("catalyst_energy_multiplier"), SCALE, 4 * SCALE));
     }
 }

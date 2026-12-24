@@ -1,9 +1,0 @@
-{
-  "type": "mekenthalpy:combustion_fuel",
-  "input": {
-    "item": "minecraft:coal",
-    "count": 1
-  },
-  "burn_ticks": 200,
-  "energy_per_tick": 40
-}

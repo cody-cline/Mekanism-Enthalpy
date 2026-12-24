@@ -1,7 +1,0 @@
-{
-  "parent": "minecraft:block/cube_column",
-  "textures": {
-    "end": "mekenthalpy:block/rubberwood_log_top",
-    "side": "mekenthalpy:block/rubberwood_log"
-  }
-}

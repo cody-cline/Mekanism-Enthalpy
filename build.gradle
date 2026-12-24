@@ -99,6 +99,8 @@ dependencies {
     runtimeOnly "mekanism:Mekanism:${providers.gradleProperty('mekanism_runtime_version').getOrElse(mekanism_artifact_version)}"
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_api_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_api_version}"
+    // API classes of EMI 1.1.24 for 1.21.1 only, see docs/third-party-licenses.md.
+    compileOnly files('libs/emi-api-1.1.24+1.21.1.jar')
     compileOnly("com.almostreliable.mods:almostunified-neoforge:${almost_unified_version}:api") { transitive = false }
     // Sophisticated Storage 1.21.1-1.6.24.2256 and Sophisticated Core 1.21.1-1.5.44.2506.
     compileOnly('maven.modrinth:sophisticated-storage:Nvhhh8x5') { transitive = false }
@@ -213,7 +215,7 @@ tasks.register('checkItemTagNames') {
 
 tasks.register('checkEnthalpyDistribution') {
     group = 'verification'
-    description = 'Checks the assembled mod for foreign assets, development classes and missing elemental resources.'
+    description = 'Checks the assembled mod for foreign assets, development classes and missing resources.'
     def archive = tasks.named('jar', Jar).flatMap { it.archiveFile }
     inputs.file(archive)
     doLast {
@@ -224,16 +226,7 @@ tasks.register('checkEnthalpyDistribution') {
                     (it.endsWith('.class') && !it.startsWith('dev/mekenthalpy/')) || it.endsWith('.jar') }
             if (unexpected) throw new GradleException("Review bundled code and assets: $unexpected")
             def required = ['LICENSE', 'META-INF/neoforge.mods.toml']
-            def items = ['thermal_mediator', 'reactant_dynamo']
-            ['pyrotheum', 'cryotheum', 'aerotheum', 'petrotheum'].each { id ->
-                items.add(id + '_dust')
-                required.add("assets/mekenthalpy/models/item/${id}_bucket.json".toString())
-            }
-            ['elemental_catalyzer', 'cogeneration', 'pyro_concentrator', 'tectonic_initiator',
-             'isentropic_reservoir', 'closed_loop_cooling'].each { id ->
-                items.add(id + '_augment')
-                required.add("data/mekenthalpy/mekenthalpy/augments/${id}_augment.json".toString())
-            }
+            def items = []
             items.each { id ->
                 required.add("assets/mekenthalpy/models/item/${id}.json".toString())
                 required.add("data/mekenthalpy/recipe/${id}.json".toString())

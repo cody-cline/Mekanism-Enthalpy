@@ -147,7 +147,7 @@ public final class NativeChemicalCapacityTest {
             test.assertTrue(factoryTank.insert(MekanismChemicals.REDSTONE.asStack(factoryTank.getNeeded()),
                     Action.EXECUTE, AutomationType.EXTERNAL).isEmpty(), "The native factory must fill to its extended limit");
             MachineUpgrades.removeComponent(factory);
-            var moved = (TileEntityMekanism) BufferIntegrationTest.dismantleAndPlace(test, factory);
+            var moved = (TileEntityMekanism) Dismantling.dismantleAndPlace(test, factory);
             var saved = moved.saveWithFullMetadata(level.registryAccess());
             var readBack = (TileEntityMekanism) BlockEntity.loadStatic(pos, moved.getBlockState(), saved, level.registryAccess());
             level.setBlockEntity(readBack);
@@ -161,7 +161,7 @@ public final class NativeChemicalCapacityTest {
     }
 
     private static void equip(GameTestHelper test, TileEntityMekanism tile) {
-        test.assertTrue(MachineUpgrades.installComponent(tile, EnthalpyItems.ANTIMATTER_INTEGRAL_COMPONENT.toStack()) == InstallResult.INSTALLED
+        test.assertTrue(MachineUpgrades.installComponent(tile, EnthalpyItems.ABYSSAL_INTEGRAL_COMPONENT.toStack()) == InstallResult.INSTALLED
                         && MachineUpgrades.installAugment(tile, 0, EnthalpyItems.CHEMICAL_CAPACITY_AUGMENT.toStack()) == InstallResult.INSTALLED,
                 "Expected this Mekanism device to accept the two parts");
     }

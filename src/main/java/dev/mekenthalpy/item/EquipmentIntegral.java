@@ -28,12 +28,12 @@ public record EquipmentIntegral(ItemStack part, Profile profile) {
     }
 
     public record Profile(int capacityMultiplier, double transferMultiplier) {
-        public static final int MAX_CAPACITY_MULTIPLIER = 6;
+        public static final int MAX_CAPACITY_MULTIPLIER = 12;
         public static final Profile BASE = new Profile(1, 1);
         public static final Profile HARDENED = new Profile(2, 1);
         public static final Codec<Profile> CODEC = RecordCodecBuilder.create(builder -> builder.group(
                 Codec.intRange(2, MAX_CAPACITY_MULTIPLIER).fieldOf("capacity_multiplier").forGetter(Profile::capacityMultiplier),
-                Codec.doubleRange(1, 4).fieldOf("transfer_multiplier").forGetter(Profile::transferMultiplier)
+                Codec.doubleRange(1, 5).fieldOf("transfer_multiplier").forGetter(Profile::transferMultiplier)
         ).apply(builder, Profile::new));
 
         public boolean expands(Profile fitted) {

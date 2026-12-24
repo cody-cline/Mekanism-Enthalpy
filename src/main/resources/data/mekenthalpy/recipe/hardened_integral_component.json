@@ -2,13 +2,25 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    " S ",
-    "SCS",
-    " S "
+    "IRI",
+    "GCG",
+    "IRI"
   ],
   "key": {
-    "S": {"tag": "c:ingots/steel"},
-    "C": {"item": "mekanism:basic_control_circuit"}
+    "I": {
+      "tag": "c:ingots/invar"
+    },
+    "R": {
+      "tag": "c:dusts/redstone"
+    },
+    "G": {
+      "tag": "c:glass_blocks"
+    },
+    "C": {
+      "tag": "c:gears/gold"
+    }
   },
-  "result": {"id": "mekenthalpy:hardened_integral_component"}
+  "result": {
+    "id": "mekenthalpy:hardened_integral_component"
+  }
 }

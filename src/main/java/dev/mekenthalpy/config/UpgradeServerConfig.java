@@ -11,7 +11,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 
 public final class UpgradeServerConfig {
     private static final Limits DEFAULTS = new Limits(true, true, true, MachineUpgrades.SOCKET_COUNT,
-            BigDecimal.valueOf(16), BigDecimal.ZERO, 256);
+            BigDecimal.valueOf(16), BigDecimal.ZERO, 4096);
 
     private static final ModConfigSpec SPEC;
     private static final ModConfigSpec.BooleanValue ENABLED;

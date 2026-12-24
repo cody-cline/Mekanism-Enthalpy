@@ -1,12 +1,9 @@
 package dev.mekenthalpy.tests;
 
 import dev.mekenthalpy.fluid.ExperienceFluid;
-import dev.mekenthalpy.fluid.PotionFluid;
 import dev.mekenthalpy.item.EnthalpyItems;
 import dev.mekenthalpy.item.innovation.InnovationItems;
 import dev.mekenthalpy.item.portable.PortableEquipment;
-import dev.mekenthalpy.machine.BufferBlocks;
-import dev.mekenthalpy.machine.BufferTile;
 import dev.mekenthalpy.machine.FluidTransposerBlocks;
 import dev.mekenthalpy.machine.FluidTransposerTile;
 import dev.mekenthalpy.machine.WorkbenchBlocks;
@@ -30,8 +27,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.alchemy.PotionContents;
-import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.ChunkPos;
@@ -126,37 +121,29 @@ public final class WorkbenchDeviceTest {
     }
 
     @GameTest(template = "phase2", batch = "tinkerRefill", timeoutTicks = 140)
-    public static void aWorkbenchRefillsARealPotionToolFromAMechanicalPipeWithoutMixing(GameTestHelper test) {
+    public static void aWorkbenchRefillsARealTankItemFromAMechanicalPipeWithoutMixing(GameTestHelper test) {
         var level = test.getLevel();
         var pos = origin(test, 226);
         var workbench = (WorkbenchTile) place(level, pos, WorkbenchBlocks.Variant.TINKER.block());
         var side = RelativeSide.LEFT.getDirection(workbench.getDirection());
-        var source = (BufferTile) place(level, pos.relative(side, 2), BufferBlocks.Variant.FLUIDS.block());
-        var potion = new PotionContents(Potions.SWIFTNESS);
-        source.tank(0).setStack(PotionFluid.dose(potion, 257));
-        config(source, TransmissionType.FLUID, side.getOpposite(), DataType.OUTPUT_1);
-        source.getConfig().getConfig(TransmissionType.FLUID).setEjecting(true);
-        var tool = InnovationItems.INFUSER.toStack();
-        workbench.getInventorySlots(null).getFirst().setStack(tool);
-        workbench.energy().setEnergy(200);
+        var source = FluidSource.place(level, pos.relative(side, 2), side.getOpposite(), new FluidStack(Fluids.WATER, 257));
+        workbench.getInventorySlots(null).getFirst().setStack(new ItemStack(MekanismBlocks.BASIC_FLUID_TANK.get()));
         level.setBlockAndUpdate(pos.relative(side), MekanismBlocks.BASIC_MECHANICAL_PIPE.get().defaultBlockState());
         test.runAfterDelay(42, () -> {
             var held = workbench.getInventorySlots(null).getFirst().getStack();
-            test.assertTrue(potionVolume(held) == 257 && fe(held) == 80 && source.tank(0).isEmpty() && workbench.fluid().isEmpty(),
-                    "The native line must move all 257 mB through the bench and charge exactly 80 FE");
-            var fresh = PotionFluid.dose(new PotionContents(Potions.FIRE_RESISTANCE), 250);
-            workbench.fluid().setStack(fresh);
+            test.assertTrue(fluidVolume(held) == 257 && source.isEmpty() && workbench.fluid().isEmpty(),
+                    "The native line must move all 257 mB through the bench");
+            workbench.fluid().setStack(new FluidStack(Fluids.LAVA, 250));
             test.runAfterDelay(12, () -> {
-                test.assertTrue(potionVolume(held) == 257 && workbench.fluid().getFluidAmount() == 250
-                                && PotionFluid.contents(workbench.fluid().getFluid()).equals(new PotionContents(Potions.FIRE_RESISTANCE)),
-                        "An incompatible mixture must stay in the bench without overwriting the tool");
-                workbench.getInventorySlots(null).getFirst().setStack(InnovationItems.RESERVOIR.toStack());
-                workbench.fluid().setStack(new FluidStack(Fluids.WATER, 1_000));
+                test.assertTrue(fluidVolume(held) == 257 && workbench.fluid().getFluidAmount() == 250
+                                && workbench.fluid().getFluid().is(Fluids.LAVA),
+                        "An incompatible fluid must stay in the bench without overwriting the tank");
+                workbench.fluid().setStack(FluidStack.EMPTY);
+                workbench.getInventorySlots(null).getFirst().setStack(InnovationItems.DRILL.toStack());
+                workbench.energy().setEnergy(200);
                 test.runAfterDelay(1, () -> {
-                    var reservoir = workbench.getInventorySlots(null).getFirst().getStack().getCapability(Capabilities.FluidHandler.ITEM);
-                    test.assertTrue(reservoir != null && reservoir.getFluidInTank(0).is(Fluids.WATER)
-                                    && reservoir.getFluidInTank(0).getAmount() == 1_000 && workbench.fluid().isEmpty(),
-                            "Standard NeoForge fluid containers must receive exactly the same staged amount");
+                    test.assertTrue(fe(workbench.getInventorySlots(null).getFirst().getStack()) == 80 && workbench.energy().getEnergy() == 0,
+                            "The same bench must charge a held tool with exactly 80 FE");
                     test.succeed();
                 });
             });
@@ -169,17 +156,14 @@ public final class WorkbenchDeviceTest {
         var pos = origin(test, 246);
         var workbench = (WorkbenchTile) place(level, pos, WorkbenchBlocks.Variant.TINKER.block());
         var side = RelativeSide.LEFT.getDirection(workbench.getDirection());
-        var source = (BufferTile) place(level, pos.relative(side, 2), BufferBlocks.Variant.FLUIDS.block());
         var experience = new FluidStack(ExperienceFluid.SOURCE.get(), 107);
-        source.tank(0).setStack(experience);
-        config(source, TransmissionType.FLUID, side.getOpposite(), DataType.OUTPUT_1);
-        source.getConfig().getConfig(TransmissionType.FLUID).setEjecting(true);
+        var source = FluidSource.place(level, pos.relative(side, 2), side.getOpposite(), experience.copy());
         workbench.getInventorySlots(null).getFirst().setStack(PortableEquipment.EXPERIENCE_CRYSTAL.toStack());
         level.setBlockAndUpdate(pos.relative(side), MekanismBlocks.BASIC_MECHANICAL_PIPE.get().defaultBlockState());
         test.runAfterDelay(42, () -> {
             var held = workbench.getInventorySlots(null).getFirst().getStack();
             var crystal = held.getCapability(Capabilities.FluidHandler.ITEM);
-            test.assertTrue(crystal != null && crystal.getTankCapacity(0) == 200_000 && source.tank(0).isEmpty()
+            test.assertTrue(crystal != null && crystal.getTankCapacity(0) == 200_000 && source.isEmpty()
                             && FluidStack.matches(workbench.fluid().getFluid(), experience.copyWithAmount(7))
                             && FluidStack.matches(crystal.getFluidInTank(0), experience.copyWithAmount(100))
                             && crystal.fill(new FluidStack(Fluids.WATER, 20), FluidAction.EXECUTE) == 0,
@@ -207,26 +191,27 @@ public final class WorkbenchDeviceTest {
         try {
             var menu = open(player, pos, tile);
             var slots = tile.getInventorySlots(null);
-            slots.getFirst().setStack(InnovationItems.RESERVOIR.toStack());
+            slots.getFirst().setStack(InnovationItems.DRILL.toStack());
             slots.getLast().setStack(EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.toStack());
             test.assertTrue(!menu.clickMenuButton(player, WorkbenchMenu.INSTALL_COMPONENT) && slots.getLast().getCount() == 1,
                     "Charging mode cannot edit parts");
             menu.clickMenuButton(player, WorkbenchMenu.MODE);
             menu.clickMenuButton(player, WorkbenchMenu.INSTALL_COMPONENT);
-            var tank = slots.getFirst().getStack().getCapability(Capabilities.FluidHandler.ITEM);
-            test.assertTrue(slots.getLast().isEmpty() && tank.getTankCapacity(0) == 64_000
-                            && tank.fill(new FluidStack(Fluids.WATER, 50_000), FluidAction.EXECUTE) == 50_000,
-                    "Installing must use one original part and give a genuinely larger tank");
+            var drill = slots.getFirst().getStack();
+            test.assertTrue(slots.getLast().isEmpty()
+                            && drill.getCapability(Capabilities.EnergyStorage.ITEM).getMaxEnergyStored() == 100_000,
+                    "Installing must use one original part and give a genuinely larger store");
+            InnovationEquipmentTest.fill(drill, 80_000);
             menu.clickMenuButton(player, WorkbenchMenu.REMOVE_COMPONENT);
-            test.assertTrue(slots.getLast().isEmpty() && tank.getFluidInTank(0).getAmount() == 50_000
+            test.assertTrue(slots.getLast().isEmpty() && fe(drill) == 80_000
                             && tile.installedPart(-1).is(EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.get()),
-                    "Removing an over-capacity part must retain all liquid and the installed part");
-            tank.drain(20_000, FluidAction.EXECUTE);
+                    "Removing an over-capacity part must retain all charge and the installed part");
+            InnovationEquipmentTest.spend(drill, 50_000);
             menu.clickMenuButton(player, WorkbenchMenu.REMOVE_COMPONENT);
-            var shrunk = slots.getFirst().getStack().getCapability(Capabilities.FluidHandler.ITEM);
-            test.assertTrue(shrunk.getTankCapacity(0) == 32_000 && shrunk.getFluidInTank(0).getAmount() == 30_000
+            var shrunk = slots.getFirst().getStack().getCapability(Capabilities.EnergyStorage.ITEM);
+            test.assertTrue(shrunk.getMaxEnergyStored() == 50_000 && shrunk.getEnergyStored() == 30_000
                             && slots.getLast().getCount() == 1 && slots.getLast().getStack().is(EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.get()),
-                    "A safe removal must return the one item and preserve the remaining fluid");
+                    "A safe removal must return the one item and preserve the remaining charge");
             test.assertTrue(level.getCapability(Capabilities.ItemHandler.BLOCK, pos, Direction.NORTH) == null,
                     "The real workpiece inventory must be a manual path");
             test.succeed();
@@ -290,7 +275,7 @@ public final class WorkbenchDeviceTest {
         player.getServer().getPlayerList().remove(player);
     }
 
-    private static int potionVolume(ItemStack stack) {
+    private static int fluidVolume(ItemStack stack) {
         return stack.getCapability(Capabilities.FluidHandler.ITEM).getFluidInTank(0).getAmount();
     }
 

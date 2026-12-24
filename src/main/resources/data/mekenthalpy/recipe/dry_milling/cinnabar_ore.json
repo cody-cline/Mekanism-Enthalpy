@@ -15,8 +15,14 @@
     },
     "chance_per_10000": 2000
   },
-  "ticks": 80,
-  "energy_per_tick": 80,
+  "ticks": 200,
+  "energy_per_tick": 50,
+  "mekenthalpy:previous_material_fields": [
+    {
+      "ticks": 80,
+      "energy_per_tick": 80
+    }
+  ],
   "mineral_yield": {
     "primary_bonus_per_10000": 5000
   },

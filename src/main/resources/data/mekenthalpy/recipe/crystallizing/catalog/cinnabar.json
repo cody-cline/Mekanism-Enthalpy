@@ -11,6 +11,12 @@
   "primary": {
     "id": "mekenthalpy:cinnabar"
   },
-  "ticks": 50,
-  "energy_per_tick": 100
+  "ticks": 250,
+  "energy_per_tick": 50,
+  "mekenthalpy:previous_material_fields": [
+    {
+      "ticks": 50,
+      "energy_per_tick": 100
+    }
+  ]
 }

@@ -1,20 +1,14 @@
 package dev.mekenthalpy.tests;
 
 import com.mojang.logging.LogUtils;
-import dev.mekenthalpy.fluid.EnthalpyFluids;
 import dev.mekenthalpy.machine.AlchemyDeviceBlocks;
-import dev.mekenthalpy.machine.BufferBlocks;
-import dev.mekenthalpy.machine.ColdFormerBlocks;
 import dev.mekenthalpy.machine.FluidTransposerBlocks;
-import dev.mekenthalpy.machine.FractionatorBlocks;
-import dev.mekenthalpy.machine.FractionatorTile;
 import dev.mekenthalpy.machine.InductionReclaimerBlocks;
 import dev.mekenthalpy.machine.OrganicInfuserBlocks;
 import dev.mekenthalpy.machine.OrganicInfuserTile;
 import dev.mekenthalpy.machine.RockMelterBlocks;
 import dev.mekenthalpy.machine.SolidProcessorBlocks;
 import dev.mekenthalpy.machine.SolidProcessorTile;
-import dev.mekenthalpy.machine.WetSieveBlocks;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -23,7 +17,6 @@ import mekanism.api.RelativeSide;
 import mekanism.common.lib.transmitter.ConnectionType;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.registries.MekanismBlocks;
-import mekanism.common.registries.MekanismFluids;
 import mekanism.common.tile.base.TileEntityMekanism;
 import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
@@ -43,10 +36,6 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
-import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -58,11 +47,8 @@ public final class MachineGroupedPortsTest {
         var blocks = Stream.<Stream<? extends Block>>of(
                 Arrays.stream(InductionReclaimerBlocks.Variant.values()).map(InductionReclaimerBlocks.Variant::block),
                 Arrays.stream(OrganicInfuserBlocks.Variant.values()).map(OrganicInfuserBlocks.Variant::block),
-                Arrays.stream(WetSieveBlocks.Variant.values()).map(WetSieveBlocks.Variant::block),
                 Arrays.stream(SolidProcessorBlocks.Variant.values()).map(SolidProcessorBlocks.Variant::block),
-                Arrays.stream(FractionatorBlocks.Variant.values()).map(FractionatorBlocks.Variant::block),
                 Arrays.stream(FluidTransposerBlocks.Variant.values()).map(FluidTransposerBlocks.Variant::block),
-                Arrays.stream(ColdFormerBlocks.Variant.values()).map(ColdFormerBlocks.Variant::block),
                 Arrays.stream(RockMelterBlocks.Variant.values()).map(RockMelterBlocks.Variant::block))
                 .flatMap(stream -> stream).toList();
         BlockPos pos = new BlockPos(1, 1, 1);
@@ -80,16 +66,7 @@ public final class MachineGroupedPortsTest {
         test.assertTrue(containers(fluids.getSlotInfo(DataType.INPUT)).size() == 1
                         && containers(fluids.getSlotInfo(DataType.OUTPUT)).size() == 1 && !fluids.canEject(),
                 "The diffuser must allow separately assigned fill and drain faces with no automatic discharge");
-
-        for (var variant : BufferBlocks.Variant.values()) {
-            test.setBlock(pos, variant.block());
-            ISideConfiguration cabinet = (ISideConfiguration) test.getLevel().getBlockEntity(test.absolutePos(pos));
-            var partition = cabinet.getConfig().getConfig(variant.transmission());
-            test.assertTrue(partition.getSlotInfo(DataType.INPUT) == null && partition.getSlotInfo(DataType.OUTPUT) == null
-                            && partition.getSlotInfo(DataType.INPUT_1) != null && partition.getSlotInfo(DataType.INPUT_2) != null,
-                    "The cabinet's separately controlled partitions must remain independently configured");
-        }
-        LogUtils.getLogger().info("MKE_MACHINE_GROUPS_CENSUS_OK processor variants={}, diffuser and partition modes verified", blocks.size());
+        LogUtils.getLogger().info("MKE_MACHINE_GROUPS_CENSUS_OK processor variants={} and the diffuser verified", blocks.size());
         test.succeed();
     }
 
@@ -150,8 +127,8 @@ public final class MachineGroupedPortsTest {
         });
     }
 
-    @GameTest(template = "phase2", batch = "machineGroupedBrewingAndFluids", timeoutTicks = 205)
-    public static void oneFaceHandlesAllBrewContainersAndOneLiquidFaceExposesBothFractions(GameTestHelper test) {
+    @GameTest(template = "phase2", batch = "machineGroupedBrewing", timeoutTicks = 205)
+    public static void oneFaceHandlesAllBrewContainers(GameTestHelper test) {
         var level = test.getLevel();
         BlockPos pos = anchor(test);
         level.setBlockAndUpdate(pos, SolidProcessorBlocks.Variant.BREWER.block().defaultBlockState());
@@ -164,33 +141,12 @@ public final class MachineGroupedPortsTest {
         supply.setItem(2, new ItemStack(Items.NETHER_WART));
         brewer.energy().setEnergy(7_200);
 
-        var lower = pos.below(4);
-        level.setBlockAndUpdate(lower, FractionatorBlocks.Variant.ULTIMATE.block().defaultBlockState());
-        var fractionator = (FractionatorTile) level.getBlockEntity(lower);
-        sides(fractionator, TransmissionType.FLUID);
-        var facing = fractionator.getDirection();
-        var input = level.getCapability(Capabilities.FluidHandler.BLOCK, lower, RelativeSide.BACK.getDirection(facing));
-        var output = level.getCapability(Capabilities.FluidHandler.BLOCK, lower, RelativeSide.FRONT.getDirection(facing));
-        var brine = MekanismFluids.BRINE.asStack(1_000);
-        test.assertTrue(input != null && output != null && output.getTanks() == 2 && output.fill(brine, FluidAction.SIMULATE) == 0
-                        && input.fill(brine, FluidAction.EXECUTE) == 1_000, "Expose exactly the two output tanks on the configured outlet face");
-        fractionator.energy().setEnergy(3_200);
         var awkward = PotionContents.createItemStack(Items.POTION, Potions.AWKWARD);
         test.startSequence().thenWaitUntil(() -> test.assertTrue(supply.isEmpty() && count(receiver, awkward) == 4
                         && count(receiver, new ItemStack(Items.BUCKET)) == 1 && brewer.energy().getEnergy() == 0,
                 "A single pipe must supply bucket, bottles and reagent; the other must return bucket and all four potions"))
-                .thenWaitUntil(() -> test.assertTrue(fractionator.energy().getEnergy() == 0
-                                && fractionator.fluidPort(1).getFluidAmount() == 750
-                                && fractionator.fluidPort(2).getFluidAmount() == 250, "Wait for both liquid products"))
-                .thenExecute(() -> {
-                    var water = new FluidStack(Fluids.WATER, 750);
-                    var concentrate = EnthalpyFluids.CONCENTRATED_BRINE.asStack(250);
-                    test.assertTrue(FluidStack.matches(output.drain(concentrate, FluidAction.EXECUTE), concentrate)
-                                    && FluidStack.matches(output.drain(water, FluidAction.EXECUTE), water)
-                                    && fractionator.fluidPort(0).isEmpty() && fractionator.fluidPort(1).isEmpty() && fractionator.fluidPort(2).isEmpty(),
-                            "Typed drains from the same face must return each liquid exactly once");
-                    LogUtils.getLogger().info("MKE_MACHINE_GROUPS_BREW_FLUID_OK four potions and returned bucket through one face; 750 mB water and 250 mB concentrate through one outlet");
-                }).thenSucceed();
+                .thenExecute(() -> LogUtils.getLogger().info("MKE_MACHINE_GROUPS_BREW_OK four potions and returned bucket through one face"))
+                .thenSucceed();
     }
 
     private static ConfigInfo itemSides(TileEntityMekanism tile) {

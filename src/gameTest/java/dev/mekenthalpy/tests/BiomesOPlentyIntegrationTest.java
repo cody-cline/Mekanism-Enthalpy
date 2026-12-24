@@ -1,37 +1,26 @@
 package dev.mekenthalpy.tests;
 
 import com.mojang.logging.LogUtils;
-import dev.mekenthalpy.machine.ArborealExtractorBlock;
-import dev.mekenthalpy.machine.ArborealExtractorTile;
 import dev.mekenthalpy.machine.OrganicInfuserBlocks;
 import dev.mekenthalpy.machine.OrganicInfuserTile;
 import dev.mekenthalpy.recipe.ReclaimingSawingRecipe;
-import dev.mekenthalpy.recipe.TreeExtractingRecipe;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import mekanism.api.RelativeSide;
-import mekanism.common.lib.transmitter.ConnectionType;
 import mekanism.common.registries.MekanismBlocks;
 import mekanism.common.registries.MekanismItems;
-import mekanism.common.tile.TileEntityFluidTank;
 import mekanism.common.tile.machine.TileEntityPrecisionSawmill;
-import mekanism.common.tile.transmitter.TileEntityMechanicalPipe;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -181,83 +170,6 @@ public final class BiomesOPlentyIntegrationTest {
         });
     }
 
-    @GameTest(template = "phase2", batch = "biomesTapping", timeoutTicks = 690)
-    public static void actualTreeBlocksTapOnTheirOwnSoilsAndExportExactDoses(GameTestHelper test) {
-        if (!present(test, "tapping", TREE_ROUTES)) {
-            return;
-        }
-        var level = test.getLevel();
-        var origin = origin(test, 74);
-        var taps = new ArrayList<Tap>();
-        for (int i = 0; i < TREE_ROUTES.size(); i++) {
-            String name = TREE_ROUTES.get(i);
-            var root = origin.offset((i % 2) * 7, (i / 4) * 38, (i / 2 % 2) * 8);
-            var soil = switch (name) {
-                case "hellbark" -> Blocks.NETHERRACK;
-                case "palm" -> block(own("white_sand"));
-                case "empyreal" -> block(own("unmapped_end_stone"));
-                default -> Blocks.DIRT;
-            };
-            level.setBlockAndUpdate(root.below(2), Blocks.STONE.defaultBlockState());
-            level.setBlockAndUpdate(root.below(), soil.defaultBlockState());
-            var recipe = (TreeExtractingRecipe) level.getRecipeManager().byKey(id("tapping", name)).orElseThrow().value();
-            if (name.equals("red_maple")) {
-                var feature = level.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE)
-                        .get(ResourceLocation.parse(own("red_maple_tree")));
-                test.assertTrue(feature != null && feature.place(level, level.getChunkSource().getGenerator(), RandomSource.create(27), root),
-                        "The provider's own red maple feature must grow in the test");
-            } else {
-                int height = name.equals("redwood") || name.equals("fir") ? 25 : recipe.height();
-                var logState = block(log(name)).defaultBlockState().setValue(BlockStateProperties.AXIS, Direction.Axis.Y);
-                for (int y = 0; y < height; y++) {
-                    level.setBlock(root.above(y), logState, Block.UPDATE_CLIENTS);
-                }
-                var leaves = block(own(name + "_leaves")).defaultBlockState()
-                        .setValue(BlockStateProperties.PERSISTENT, false).setValue(BlockStateProperties.DISTANCE, 1);
-                var crown = root.above(height - 1);
-                for (var leaf : BlockPos.betweenClosed(crown.offset(-1, 0, -1), crown.offset(1, 0, 1))) {
-                    if (!leaf.equals(crown)) {
-                        level.setBlock(leaf, leaves, Block.UPDATE_CLIENTS);
-                    }
-                }
-            }
-            var pos = root.west();
-            level.setBlockAndUpdate(pos, ArborealExtractorBlock.BLOCK.get().defaultBlockState()
-                    .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST));
-            var tile = (ArborealExtractorTile) level.getBlockEntity(pos);
-            var destination = name.equals("red_maple") ? connectTank(test, pos) : null;
-            taps.add(new Tap(name, tile, destination));
-        }
-        test.runAfterDelay(350, () -> {
-            for (var tap : taps) {
-                if (tap.name().equals("hellbark")) {
-                    test.assertTrue(tap.tile().tank().isEmpty(), "The slower Hellbark dose must not be paid early");
-                    continue;
-                }
-                int amount = switch (tap.name()) {
-                    case "red_maple" -> 30;
-                    case "redwood", "pine" -> 20;
-                    default -> 15;
-                };
-                String fluid = List.of("red_maple", "yellow_maple", "rainbow_birch").contains(tap.name()) ? "sap" : "resin";
-                var expected = BuiltInRegistries.FLUID.get(ResourceLocation.fromNamespaceAndPath("mekenthalpy", fluid));
-                var result = tap.destination() == null ? tap.tile().tank().getFluid() : tap.destination().fluidTank.getFluid();
-                test.assertTrue(FluidStack.matches(result, new FluidStack(expected, amount)),
-                        "Wrong first tree liquid from " + tap.name() + ": " + result);
-                if (tap.destination() != null) {
-                    test.assertTrue(tap.tile().tank().isEmpty(), "The actual MEK pipe must deliver the entire maple dose");
-                }
-            }
-        });
-        test.runAfterDelay(650, () -> {
-            var hellbark = taps.stream().filter(tap -> tap.name().equals("hellbark")).findFirst().orElseThrow();
-            test.assertTrue(FluidStack.matches(hellbark.tile().tank().getFluid(), new FluidStack(Fluids.LAVA, 10)),
-                    "One Hellbark harvest must settle exactly 10 mB of lava on netherrack");
-            LogUtils.getLogger().info("MKE_BOP_QA: all {} canopy routes settled, including real grown maple through a MEK pipe", taps.size());
-            test.succeed();
-        });
-    }
-
     private static boolean present(GameTestHelper test, String group, List<String> names) {
         boolean loaded = ModList.get().isLoaded(PROVIDER);
         for (String name : names) {
@@ -269,19 +181,6 @@ public final class BiomesOPlentyIntegrationTest {
             test.succeed();
         }
         return loaded;
-    }
-
-    private static TileEntityFluidTank connectTank(GameTestHelper test, BlockPos pos) {
-        var level = test.getLevel();
-        var pipePos = pos.west();
-        var tankPos = pipePos.west();
-        level.setBlockAndUpdate(tankPos, MekanismBlocks.BASIC_FLUID_TANK.get().defaultBlockState());
-        level.setBlockAndUpdate(pipePos, MekanismBlocks.BASIC_MECHANICAL_PIPE.get().defaultBlockState());
-        var pipe = (TileEntityMechanicalPipe) level.getBlockEntity(pipePos);
-        pipe.getTransmitter().setConnectionTypeRaw(Direction.EAST, ConnectionType.PULL);
-        pipe.getTransmitter().onModeChange(Direction.EAST);
-        pipe.getTransmitter().refreshConnections();
-        return (TileEntityFluidTank) level.getBlockEntity(tankPos);
     }
 
     private static BlockPos origin(GameTestHelper test, int height) {
@@ -317,8 +216,5 @@ public final class BiomesOPlentyIntegrationTest {
     }
 
     private record Culture(String name, boolean tree, BlockPos pos, ItemStack harvest, ItemStack seed, int cost) {
-    }
-
-    private record Tap(String name, ArborealExtractorTile tile, TileEntityFluidTank destination) {
     }
 }

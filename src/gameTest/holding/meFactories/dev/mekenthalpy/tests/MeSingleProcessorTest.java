@@ -105,19 +105,12 @@ public final class MeSingleProcessorTest {
         var integral = EnthalpyItems.REINFORCED_INTEGRAL_COMPONENT.toStack();
         test.assertTrue(MachineUpgrades.installComponent(tile, integral) == InstallResult.INSTALLED && integral.isEmpty(), "Integral");
         if (electric) test.assertTrue(energy.getMaxEnergy() == original * 2, "Energy capacity " + energy.getClass().getSimpleName());
-        long normal = electric ? energy.getEnergyPerTick() : 0;
         install(test, tile, EnthalpyItems.MACHINE_SPEED_AUGMENT.toStack(), true);
         if (duration > 1) test.assertTrue(ticks(tile) < duration, "Speed had no effect");
         if (fixed) test.assertTrue(energy.getEnergyPerTick() >= charge, "Fixed price discounted");
         var saved = tile.saveWithoutMetadata(test.getLevel().registryAccess());
         int boosted = ticks(tile);
         remove(test, tile, EnthalpyItems.MACHINE_SPEED_AUGMENT.toStack());
-        boolean efficient = electric && !fixed;
-        install(test, tile, EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT.toStack(), efficient);
-        if (efficient) {
-            if (normal > 1) test.assertTrue(energy.getEnergyPerTick() < normal, "No energy saving");
-            remove(test, tile, EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT.toStack());
-        }
         for (var coil : List.of(EnthalpyItems.ENERGY_COIL_AUGMENT, EnthalpyItems.HIGH_FLUX_ENERGY_COIL_AUGMENT,
                 EnthalpyItems.STABILIZED_ENERGY_COIL_AUGMENT)) {
             install(test, tile, coil.toStack(), electric);

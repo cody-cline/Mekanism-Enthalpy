@@ -53,7 +53,7 @@ public final class MachineEnergyInputDefaultsTest {
             }
             checked++;
         }
-        test.assertTrue(checked >= 68, "Cover the processing machine and factory variants, workbenches and soil infuser. Checked " + checked);
+        test.assertTrue(checked >= 47, "Cover the processing machine and factory variants and workbenches. Checked " + checked);
         LogUtils.getLogger().info("MKE_ENERGY_INPUT_DEFAULTS_OK blocks={} sides={}", checked, checked * Direction.values().length);
         test.succeed();
     }

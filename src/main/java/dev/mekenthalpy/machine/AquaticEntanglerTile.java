@@ -19,7 +19,6 @@ import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.component.config.slot.InventorySlotInfo;
-import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
@@ -168,8 +167,7 @@ public final class AquaticEntanglerTile extends ExperienceProducerTile implement
             ticks /= 2;
         }
         ticks = Math.clamp(hasBait ? ticks : ticks * 2, 240, FishingWork.MAX_DURATION);
-        int nativeTicks = MekanismUtils.getTicks(this, ticks);
-        return Math.ceilDiv(nativeTicks * 1_000, stats.deviceRate(1_000));
+        return deviceTicks(ticks);
     }
 
     @Override

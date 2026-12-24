@@ -1,0 +1,17 @@
+{
+  "type": "mekenthalpy:crystallizing",
+  "input": {
+    "item": "minecraft:echo_shard",
+    "count": 1
+  },
+  "fluid_input": {
+    "tag": "c:experience",
+    "amount": 1000
+  },
+  "primary": {
+    "id": "minecraft:echo_shard",
+    "count": 2
+  },
+  "ticks": 500,
+  "energy_per_tick": 50
+}

@@ -51,7 +51,7 @@ public final class EnergyCoilTest {
         TileEntityMekanism tile = test.getBlockEntity(MACHINE);
         var buffer = MekanismMachineSupport.energy(tile);
         long base = buffer.getMaxEnergy();
-        test.assertTrue(MachineUpgrades.installComponent(tile, EnthalpyItems.ANTIMATTER_INTEGRAL_COMPONENT.toStack()) == InstallResult.INSTALLED
+        test.assertTrue(MachineUpgrades.installComponent(tile, EnthalpyItems.ABYSSAL_INTEGRAL_COMPONENT.toStack()) == InstallResult.INSTALLED
                         && MachineUpgrades.installAugment(tile, 0, EnthalpyItems.FACTORY_ENERGY_CAPACITY_AUGMENT.toStack()) == InstallResult.INSTALLED
                         && buffer.getMaxEnergy() == 9 * base, "Standalone factory capacity");
         test.assertTrue(MachineUpgrades.installAugment(tile, 1, EnthalpyItems.ENERGY_COIL_AUGMENT.toStack()) == InstallResult.INSTALLED,
@@ -78,9 +78,9 @@ public final class EnergyCoilTest {
         for (var variant : dev.mekenthalpy.machine.AutomationBlocks.Variant.values()) {
             test.assertTrue(variant.block().defaultBlockState().is(tag), "Missing automation coil host: " + variant.id);
         }
-        test.assertTrue(builtInHosts == 122 && MekanismBlocks.CRUSHER.get().defaultBlockState().is(tag)
+        test.assertTrue(builtInHosts == 101 && MekanismBlocks.CRUSHER.get().defaultBlockState().is(tag)
                 && MekanismBlocks.ENRICHMENT_CHAMBER.get().defaultBlockState().is(tag) && MekanismBlocks.COMBINER.get().defaultBlockState().is(tag),
-                "All 122 built-in hosts after retiring the redundant converter must resolve independently of optional addon entries");
+                "All 101 built-in hosts must resolve independently of optional addon entries");
         for (var block : hosts) {
             test.setBlock(MACHINE, block.value());
             TileEntityMekanism tile = test.getBlockEntity(MACHINE);
@@ -126,9 +126,7 @@ public final class EnergyCoilTest {
             var staging = slots.getLast();
             var named = EnthalpyItems.HIGH_FLUX_ENERGY_COIL_AUGMENT.toStack();
             named.set(DataComponents.CUSTOM_NAME, Component.literal("Measured coil"));
-            ItemStack chargedDrill = ItemStack.EMPTY;
-            for (var item : List.of(InnovationItems.DRILL, InnovationItems.SAW, InnovationItems.MAGNET, InnovationItems.INFUSER,
-                    InnovationItems.QUIVER, InnovationItems.CAPACITOR)) {
+            for (var item : List.of(InnovationItems.DRILL, InnovationItems.SAW, InnovationItems.MAGNET)) {
                 equipment.setStack(item.toStack());
                 staging.setStack(named);
                 test.assertTrue(bench.attachPart(player, 0) == InstallResult.COMPONENT_REQUIRED, "A powered item needs its component first");
@@ -138,41 +136,25 @@ public final class EnergyCoilTest {
                 menu.clickMenuButton(player, WorkbenchMenu.INSTALL_SOCKET);
                 var stack = equipment.getStack();
                 var cap = stack.getCapability(Capabilities.EnergyStorage.ITEM);
-                int expected = stack.is(InnovationItems.CAPACITOR.get()) ? 2_000_000 : 200_000;
                 test.assertTrue(staging.isEmpty() && ItemStack.matches(bench.installedPart(0), named)
-                                && cap.getMaxEnergyStored() == expected && cap.receiveEnergy(80_000, true) == 12_000 && cap.getEnergyStored() == 0,
-                        "All six actively powered tools must share the real calibrated capacity and charge rate");
-                if (stack.is(InnovationItems.DRILL.get())) {
-                    chargedDrill = stack.copy();
-                }
+                                && cap.getMaxEnergyStored() == 200_000 && cap.receiveEnergy(80_000, true) == 12_000 && cap.getEnergyStored() == 0,
+                        "All three powered tools must share the real calibrated capacity and charge rate");
             }
-            var capacitor = equipment.getStack();
-            var energy = capacitor.getCapability(Capabilities.EnergyStorage.ITEM);
-            for (int i = 0; i < 85; i++) {
+            var magnet = equipment.getStack();
+            var energy = magnet.getCapability(Capabilities.EnergyStorage.ITEM);
+            for (int i = 0; i < 9; i++) {
                 test.assertTrue(energy.receiveEnergy(12_000, false) == 12_000, "Powered capability must accept each measured dose");
             }
-            equipment.setStack(InnovationEquipmentTest.reload(test, capacitor));
-            capacitor = equipment.getStack();
-            energy = capacitor.getCapability(Capabilities.EnergyStorage.ITEM);
+            equipment.setStack(InnovationEquipmentTest.reload(test, magnet));
+            magnet = equipment.getStack();
+            energy = magnet.getCapability(Capabilities.EnergyStorage.ITEM);
             menu.clickMenuButton(player, WorkbenchMenu.REMOVE_SOCKET);
-            test.assertTrue(staging.isEmpty() && ItemStack.matches(bench.installedPart(0), named) && energy.getEnergyStored() == 1_020_000,
+            test.assertTrue(staging.isEmpty() && ItemStack.matches(bench.installedPart(0), named) && energy.getEnergyStored() == 108_000,
                     "A real menu cannot remove a coil above the hardened capacity, even after serialization");
-            player.setItemInHand(InteractionHand.MAIN_HAND, capacitor);
-            player.setShiftKeyDown(true);
-            capacitor.getItem().use(test.getLevel(), player, InteractionHand.MAIN_HAND);
-            player.setShiftKeyDown(false);
-            player.setItemInHand(InteractionHand.OFF_HAND, chargedDrill);
-            capacitor.inventoryTick(test.getLevel(), player, player.getInventory().selected, true);
-            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-            player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
-            test.assertTrue(energy.getEnergyStored() == 1_008_000
-                            && chargedDrill.getCapability(Capabilities.EnergyStorage.ITEM).getEnergyStored() == 12_000,
-                    "One active hand-charging tick must move exactly 12000 FE and debit it fully");
-            test.assertTrue(energy.extractEnergy(8_000, false) == 8_000 && energy.getEnergyStored() == 1_000_000,
-                    "The charge can be reduced to the hardened capacity");
+            InnovationEquipmentTest.spend(magnet, 8_000);
             menu.clickMenuButton(player, WorkbenchMenu.REMOVE_SOCKET);
             test.assertTrue(ItemStack.matches(staging.getStack(), named) && bench.installedPart(0).isEmpty()
-                            && energy.getMaxEnergyStored() == 1_000_000 && energy.getEnergyStored() == 1_000_000,
+                            && energy.getMaxEnergyStored() == 100_000 && energy.getEnergyStored() == 100_000,
                     "Recovery must give back the exact physical component without losing any charge");
             test.succeed();
         } finally {
@@ -190,7 +172,7 @@ public final class EnergyCoilTest {
                 "The powered charge bench must use the high-flow coil from game data");
         var slots = bench.getInventorySlots(null);
         slots.get(0).setStack(InnovationItems.DRILL.toStack());
-        slots.get(1).setStack(InnovationItems.CAPACITOR.toStack());
+        slots.get(1).setStack(InnovationItems.SAW.toStack());
         bench.energy().setEnergy(7_200);
         test.runAfterDelay(1, () -> {
             test.assertTrue(bench.energy().getEnergy() == 0
@@ -225,7 +207,7 @@ public final class EnergyCoilTest {
         test.assertTrue(level.getBlockState(pos).is(MekanismBlocks.ADVANCED_ENERGY_CUBE.get())
                         && upgraded.getEnergyContainer().getEnergy() == 30_000_000 && upgraded.getEnergyContainer().getMaxEnergy() == 144_000_000,
                 "Tier upgrade must preserve charge beyond the destination's base capacity");
-        var cube = (TileEntityEnergyCube) BufferIntegrationTest.dismantleAndPlace(test, upgraded);
+        var cube = (TileEntityEnergyCube) Dismantling.dismantleAndPlace(test, upgraded);
         var energy = cube.getEnergyContainer();
         test.assertTrue(energy.getEnergy() == 30_000_000 && energy.getMaxEnergy() == 144_000_000
                         && energy.extract(Long.MAX_VALUE, Action.SIMULATE, AutomationType.INTERNAL) == 144_000,

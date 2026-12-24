@@ -11,7 +11,7 @@
       "item": "mekanism:alloy_atomic"
     },
     "B": {
-      "item": "mekanism:upgrade_speed"
+      "item": "mekenthalpy:machine_speed_augment"
     },
     "G": {
       "item": "mekenthalpy:diamond_gear"

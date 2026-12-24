@@ -1,9 +1,0 @@
-{
-  "type": "mekenthalpy:elemental",
-  "kind": "isentropic",
-  "fluid": {
-    "amount": 20,
-    "fluid": "minecraft:water"
-  },
-  "energy_multiplier": 10800
-}

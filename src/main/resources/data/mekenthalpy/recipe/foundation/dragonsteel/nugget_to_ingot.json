@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "XXX",
+    "XIX",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "tag": "c:nuggets/dragonsteel"
+    },
+    "I": {
+      "item": "mekenthalpy:dragonsteel_nugget"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:dragonsteel_ingot"
+  }
+}

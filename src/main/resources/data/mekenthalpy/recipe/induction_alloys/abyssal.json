@@ -1,0 +1,21 @@
+{
+  "type": "mekenthalpy:metal_reclaiming",
+  "scrap": {
+    "item": "mekenthalpy:ancient_dust",
+    "count": 2
+  },
+  "flux": {
+    "tag": "c:dusts/netherite",
+    "count": 1
+  },
+  "additive": {
+    "item": "minecraft:echo_shard",
+    "count": 1
+  },
+  "result": {
+    "id": "mekenthalpy:abyssal_ingot",
+    "count": 2
+  },
+  "ticks": 200,
+  "energy_per_tick": 50
+}

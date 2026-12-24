@@ -1,9 +1,0 @@
-{
-  "type": "mekenthalpy:elemental",
-  "kind": "closed_loop",
-  "fluid": {
-    "amount": 500,
-    "tag": "c:cryotheum"
-  },
-  "energy_multiplier": 11600
-}

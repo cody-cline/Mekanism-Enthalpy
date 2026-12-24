@@ -10,16 +10,11 @@ import mekanism.common.registration.impl.ChemicalDeferredRegister;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.ColorRGBA;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.ColoredFallingBlock;
-import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
@@ -35,7 +30,6 @@ public final class FoundationMaterials {
         INVAR("invar", 0xA4A897, false),
         ELECTRUM("electrum", 0xE7C76A, false),
         CONSTANTAN("constantan", 0xB28855, false),
-        ROSE_GOLD("rose_gold", 0xD68B74, false),
         SIGNALUM("signalum", 0xE98246, false),
         LUMIUM("lumium", 0xF5D888, false),
         ENDERIUM("enderium", 0x4AAB9A, false);
@@ -59,7 +53,9 @@ public final class FoundationMaterials {
         }
     }
 
-    public static final List<String> MINED = List.of("silver", "nickel", "apatite", "cinnabar", "niter", "sulfur", "ruby", "sapphire");
+    private static final List<String> AMPLIFIER_METALS = List.of("soul_infused", "twinite", "shellite", "dragonsteel",
+            "abyssal", "prismalium", "melodium", "stellarium");
+    public static final List<String> MINED = List.of("silver", "nickel", "apatite", "cinnabar", "sulfur");
     private static final List<String> FORM_SUFFIXES = List.of("ingot", "dust", "nugget", "plate", "gear");
     private static final List<String> PROCESS_PREFIXES = List.of("clump", "shard", "dirty_dust", "crystal");
 
@@ -70,33 +66,14 @@ public final class FoundationMaterials {
 
     static {
         ITEMS.registerSimpleItem("slag");
-        for (String recovered : List.of("rich_slag", "cinnabar_dust", "copper_nugget", "apatite_dust", "niter_dust", "ender_pearl_dust")) {
+        for (String recovered : List.of("rich_slag", "cinnabar_dust", "copper_nugget", "apatite_dust", "ender_pearl_dust")) {
             ITEMS.registerSimpleItem(recovered);
         }
-        for (String metal : List.of("copper", "gold", "netherite", "steel", "tin", "lead", "bronze")) {
-            ITEMS.registerSimpleItem(metal + "_plate");
-            ITEMS.registerSimpleItem(metal + "_gear");
-        }
-        for (String metal : List.of("iron", "signalum", "lumium", "enderium", "netherite", "steel", "rose_gold",
-                "bronze", "constantan", "electrum", "invar", "lead", "nickel", "silver", "tin")) {
-            ITEMS.registerSimpleItem(metal + "_coin");
+        for (String part : List.of("copper_plate", "copper_gear", "gold_gear", "steel_plate", "tin_gear", "lead_plate", "lead_gear", "bronze_plate")) {
+            ITEMS.registerSimpleItem(part);
         }
         ITEMS.registerSimpleItem("netherite_nugget");
         ITEMS.registerSimpleItem("sulfur_crystal");
-        for (String crop : List.of("apple", "beetroot", "carrot", "potato")) {
-            block(crop + "_block", BlockBehaviour.Properties.of().strength(1.5F).sound(SoundType.CROP));
-        }
-        for (String slag : List.of("slag", "rich_slag")) {
-            for (String name : List.of(slag + "_block", "polished_" + slag, "chiseled_" + slag, slag + "_bricks", "cracked_" + slag + "_bricks")) {
-                block(name, BlockBehaviour.Properties.of().strength(1.5F, 6F).sound(SoundType.BASALT).requiresCorrectToolForDrops());
-            }
-        }
-        block("sugar_cane_block", () -> new SugarCaneStorageBlock(BlockBehaviour.Properties.of().strength(1F)
-                .sound(SoundType.CROP).ignitedByLava()));
-        block("gunpowder_block", () -> new PackedGunpowderBlock(
-                BlockBehaviour.Properties.of().strength(0.5F).sound(SoundType.SAND)));
-        block("sawdust_block", () -> new ColoredFallingBlock(new ColorRGBA(0xFF876238),
-                BlockBehaviour.Properties.of().strength(1F).sound(SoundType.SAND).ignitedByLava()), 2_400);
         for (var glass : ReinforcedGlassBlock.Finish.values()) {
             block(glass.getSerializedName() + "_glass", () -> new ReinforcedGlassBlock(glass.properties(), glass));
         }
@@ -104,15 +81,11 @@ public final class FoundationMaterials {
             block(ore + "_ore", BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_ORE));
             block("deepslate_" + ore + "_ore", BlockBehaviour.Properties.ofFullCopy(Blocks.DEEPSLATE_IRON_ORE));
         }
-        for (String mineral : List.of("apatite", "cinnabar", "niter", "ruby", "sapphire")) {
+        for (String mineral : List.of("apatite", "cinnabar")) {
             ITEMS.registerSimpleItem(mineral);
             storage(mineral + "_block");
         }
-        for (String gem : List.of("diamond", "emerald", "lapis", "quartz")) {
-            ITEMS.registerSimpleItem(gem + "_gear");
-        }
-        for (String gem : List.of("ruby", "sapphire")) {
-            ITEMS.registerSimpleItem(gem + "_dust");
+        for (String gem : List.of("diamond", "emerald", "lapis")) {
             ITEMS.registerSimpleItem(gem + "_gear");
         }
         block("sulfur_block", () -> new SulfurStorageBlock(BlockBehaviour.Properties.of().strength(3F, 3F)
@@ -130,6 +103,17 @@ public final class FoundationMaterials {
                 }
                 CHEMICALS.registerSlurry(metal.id, builder -> builder.tint(metal.tint));
             }
+        }
+        ITEMS.registerSimpleItem("soul_sand_dust");
+        ITEMS.registerSimpleItem("ancient_dust");
+        for (String metal : AMPLIFIER_METALS) {
+            for (String form : List.of("ingot", "dust", "nugget")) {
+                ITEMS.registerSimpleItem(metal + "_" + form);
+            }
+            if (!metal.equals("stellarium")) {
+                ITEMS.registerSimpleItem(metal + "_gear");
+            }
+            storage(metal + "_block");
         }
     }
 
@@ -198,24 +182,6 @@ public final class FoundationMaterials {
         @Override
         public boolean isFireSource(BlockState state, LevelReader level, BlockPos pos, Direction side) {
             return side == Direction.UP;
-        }
-    }
-
-    private static final class SugarCaneStorageBlock extends RotatedPillarBlock {
-        private static final MapCodec<SugarCaneStorageBlock> CODEC = simpleCodec(SugarCaneStorageBlock::new);
-
-        private SugarCaneStorageBlock(Properties properties) {
-            super(properties);
-        }
-
-        @Override
-        public MapCodec<? extends RotatedPillarBlock> codec() {
-            return CODEC;
-        }
-
-        @Override
-        public void fallOn(Level level, BlockState state, BlockPos pos, Entity entity, float distance) {
-            entity.causeFallDamage(distance, 0.6F, level.damageSources().fall());
         }
     }
 }

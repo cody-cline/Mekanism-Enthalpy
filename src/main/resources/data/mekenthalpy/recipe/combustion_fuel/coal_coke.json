@@ -1,9 +1,0 @@
-{
-  "type": "mekenthalpy:combustion_fuel",
-  "input": {
-    "tag": "c:coal_coke",
-    "count": 1
-  },
-  "burn_ticks": 320,
-  "energy_per_tick": 40
-}

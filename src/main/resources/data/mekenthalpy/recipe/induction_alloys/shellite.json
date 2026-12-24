@@ -1,0 +1,21 @@
+{
+  "type": "mekenthalpy:metal_reclaiming",
+  "scrap": {
+    "item": "minecraft:shulker_shell",
+    "count": 2
+  },
+  "flux": {
+    "tag": "c:ingots/lead",
+    "count": 1
+  },
+  "additive": {
+    "tag": "c:ingots/nickel",
+    "count": 1
+  },
+  "result": {
+    "id": "mekenthalpy:shellite_ingot",
+    "count": 2
+  },
+  "ticks": 200,
+  "energy_per_tick": 50
+}

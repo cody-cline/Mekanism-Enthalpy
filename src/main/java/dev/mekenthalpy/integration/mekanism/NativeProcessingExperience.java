@@ -17,8 +17,6 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.jetbrains.annotations.Nullable;
-import net.neoforged.neoforge.fluids.SimpleFluidContent;
-import net.neoforged.neoforge.fluids.FluidStack;
 
 public final class NativeProcessingExperience implements ITileComponent, ExperienceSource {
     private static final int HUNDREDTHS = 100;
@@ -28,21 +26,15 @@ public final class NativeProcessingExperience implements ITileComponent, Experie
             DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, Enthalpy.MOD_ID);
     private static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> CARRIED =
             COMPONENTS.registerComponentType("native_processing_experience", builder -> builder.persistent(Codec.intRange(0, CAPACITY)));
-    private static final DeferredHolder<DataComponentType<?>, DataComponentType<SimpleFluidContent>> SAP =
-            COMPONENTS.registerComponentType("saw_resin", builder -> builder.persistent(SimpleFluidContent.CODEC)
-                  .networkSynchronized(SimpleFluidContent.STREAM_CODEC));
-    final ResinFunnel funnel;
     private final TileEntityMekanism tile;
     private int amount;
 
     public NativeProcessingExperience(TileEntityMekanism tile) {
         this.tile = tile;
-        funnel = MekanismMachineSupport.isNativeSawing(tile) ? new ResinFunnel(tile) : null;
     }
 
     public static void register(IEventBus bus) {
         COMPONENTS.register(bus);
-        bus.addListener(ResinFunnel::register);
     }
 
     @Nullable
@@ -92,18 +84,16 @@ public final class NativeProcessingExperience implements ITileComponent, Experie
     }
 
     boolean hasBalance() {
-        return amount > 0 || funnel != null && !funnel.tank.isEmpty();
+        return amount > 0;
     }
 
     void saveToDrop(ItemStack drop) {
-        if (funnel != null && !funnel.tank.isEmpty()) drop.set(SAP.get(), SimpleFluidContent.copyOf(funnel.tank.getFluid()));
         if (amount > 0) {
             drop.set(CARRIED.get(), amount);
         }
     }
 
     void restoreFromItem(DataComponentMap components) {
-        if (funnel != null && components.has(SAP.get())) funnel.tank.setStack(components.get(SAP.get()).copy());
         amount = components.getOrDefault(CARRIED.get(), 0);
     }
 
@@ -114,14 +104,12 @@ public final class NativeProcessingExperience implements ITileComponent, Experie
 
     @Override
     public void deserialize(CompoundTag componentTag, HolderLookup.Provider provider) {
-        if (funnel != null) funnel.tank.setStack(FluidStack.parseOptional(provider, componentTag.getCompound("resin")));
         amount = Math.clamp(componentTag.getInt("hundredths"), 0, CAPACITY);
     }
 
     @Override
     public CompoundTag serialize(HolderLookup.Provider provider) {
         var tag = new CompoundTag();
-        if (funnel != null && !funnel.tank.isEmpty()) tag.put("resin", funnel.tank.getFluid().save(provider));
         if (amount > 0) {
             tag.putInt("hundredths", amount);
         }

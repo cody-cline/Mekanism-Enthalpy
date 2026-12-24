@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "mekenthalpy:dragonsteel_block"
+    }
+  ],
+  "result": {
+    "id": "mekenthalpy:dragonsteel_ingot",
+    "count": 9
+  }
+}

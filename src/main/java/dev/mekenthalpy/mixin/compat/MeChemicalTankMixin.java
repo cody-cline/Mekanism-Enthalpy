@@ -3,7 +3,7 @@ package dev.mekenthalpy.mixin.compat;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.mekenthalpy.integration.mekanism.AugmentableChemicalTank;
-import dev.mekenthalpy.integration.mekanism.MeSingleMachine;
+import dev.mekenthalpy.integration.mekanism.MekanismMachineSupport;
 import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 import mekanism.api.AutomationType;
@@ -48,7 +48,7 @@ abstract class MeChemicalTankMixin {
     private IChemicalTank mekenthalpy$meInput(long capacity, Predicate<ChemicalStack> insert, Predicate<ChemicalStack> validator,
             IContentsListener listener, Operation<IChemicalTank> original) {
         var host = (TileEntityMekanism) (Object) this;
-        if (!MeSingleMachine.supports(host)) return original.call(capacity, insert, validator, listener);
+        if (!MekanismMachineSupport.hasProcessTanks(host)) return original.call(capacity, insert, validator, listener);
         return new AugmentableChemicalTank(host, capacity, ConstantPredicates.notExternal(), (stack, automation) -> insert.test(stack), validator, listener);
     }
 
@@ -57,7 +57,7 @@ abstract class MeChemicalTankMixin {
     private IChemicalTank mekenthalpy$meSimpleInput(long capacity, Predicate<ChemicalStack> validator, IContentsListener listener,
             Operation<IChemicalTank> original) {
         var host = (TileEntityMekanism) (Object) this;
-        if (!MeSingleMachine.supports(host)) return original.call(capacity, validator, listener);
+        if (!MekanismMachineSupport.hasProcessTanks(host)) return original.call(capacity, validator, listener);
         return new AugmentableChemicalTank(host, capacity, ConstantPredicates.notExternal(), ConstantPredicates.alwaysTrueBi(), validator, listener);
     }
 
@@ -65,7 +65,7 @@ abstract class MeChemicalTankMixin {
             target = "Lmekanism/api/chemical/BasicChemicalTank;output(JLmekanism/api/IContentsListener;)Lmekanism/api/chemical/IChemicalTank;"))
     private IChemicalTank mekenthalpy$meOutput(long capacity, IContentsListener listener, Operation<IChemicalTank> original) {
         var host = (TileEntityMekanism) (Object) this;
-        if (!MeSingleMachine.supports(host)) return original.call(capacity, listener);
+        if (!MekanismMachineSupport.hasProcessTanks(host)) return original.call(capacity, listener);
         return new AugmentableChemicalTank(host, capacity, ConstantPredicates.alwaysTrueBi(), ConstantPredicates.internalOnly(),
                 ConstantPredicates.alwaysTrue(), ChemicalAttributeValidator.ALWAYS_ALLOW, listener);
     }
@@ -76,7 +76,7 @@ abstract class MeChemicalTankMixin {
             BiPredicate<ChemicalStack, AutomationType> insert, Predicate<ChemicalStack> validator, IContentsListener listener,
             Operation<IChemicalTank> original) {
         var host = (TileEntityMekanism) (Object) this;
-        return MeSingleMachine.supports(host) ? new AugmentableChemicalTank(host, capacity, extract, insert, validator, listener)
+        return MekanismMachineSupport.hasProcessTanks(host) ? new AugmentableChemicalTank(host, capacity, extract, insert, validator, listener)
                 : original.call(capacity, extract, insert, validator, listener);
     }
 
@@ -86,7 +86,7 @@ abstract class MeChemicalTankMixin {
             BiPredicate<ChemicalStack, AutomationType> insert, Predicate<ChemicalStack> validator, ChemicalAttributeValidator attributes,
             IContentsListener listener, Operation<IChemicalTank> original) {
         var host = (TileEntityMekanism) (Object) this;
-        return MeSingleMachine.supports(host) ? new AugmentableChemicalTank(host, capacity, extract, insert, validator,
+        return MekanismMachineSupport.hasProcessTanks(host) ? new AugmentableChemicalTank(host, capacity, extract, insert, validator,
                 attributes == null ? ChemicalAttributeValidator.DEFAULT : attributes, listener)
                 : original.call(capacity, extract, insert, validator, attributes, listener);
     }

@@ -4,7 +4,6 @@ import dev.mekenthalpy.Enthalpy;
 import dev.mekenthalpy.item.filter.IngressFilter;
 import dev.mekenthalpy.item.filter.IngressFilterItem;
 import dev.mekenthalpy.machine.WorkbenchTile;
-import dev.mekenthalpy.rail.RailMinecart;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
 import java.util.function.BiPredicate;
 import java.util.function.Predicate;
@@ -105,16 +104,6 @@ public final class IngressFilterMenu extends AbstractContainerMenu {
         }
         return openInstalled(player, new InstalledSource(owner -> canEditBlock(owner, tile) && tile.filterWorkpiece(owner) == workpiece,
                 () -> tile.installedPart(socket), (expected, preset) -> tile.editEquipmentFilter(player, socket, expected, preset)));
-    }
-
-    public static boolean openRail(ServerPlayer player, RailMinecart cart) {
-        return openInstalled(player, new InstalledSource(cart::cargoAccessibleTo, cart::installedPart,
-                (expected, preset) -> cart.editInstalledFilter(player, expected, preset)));
-    }
-
-    public static boolean openDuct(ServerPlayer player, dev.mekenthalpy.duct.DuctTile tile) {
-        return openInstalled(player, new InstalledSource(tile::canConfigure, tile::filterPart,
-              (expected, preset) -> tile.editFilter(player, expected, preset)));
     }
 
     private static boolean openInstalled(ServerPlayer player, InstalledSource source) {

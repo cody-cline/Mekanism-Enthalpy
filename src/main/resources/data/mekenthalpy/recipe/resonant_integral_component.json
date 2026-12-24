@@ -14,7 +14,7 @@
       "tag": "c:gears/lumium"
     },
     "G": {
-      "item": "mekenthalpy:enderium_glass"
+      "tag": "mekenthalpy:reinforced_glass"
     },
     "H": {
       "item": "mekenthalpy:reinforced_integral_component"

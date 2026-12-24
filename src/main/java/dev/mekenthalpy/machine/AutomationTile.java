@@ -159,11 +159,16 @@ public final class AutomationTile extends EnthalpyConfigurableTile {
     private Batch price(int ticks, long rate) {
         var stats = dev.mekenthalpy.upgrade.MachineUpgrades.stats(this);
         int period = stats.processingTicks(mekanism.common.util.MekanismUtils.getTicks(this, ticks));
+        // Speed amplifiers shorten the wait to one tick at most, and each action costs as many times more.
+        double speed = Math.min(period, dev.mekenthalpy.upgrade.MachineUpgrades.amplifierSpeed(this));
         long unit = Math.max(1, stats.processingEnergyPerTick(this, ticks,
               mekanism.common.util.MekanismUtils.getEnergyPerTick(this, rate)));
         long cost = unit > Long.MAX_VALUE / period ? Long.MAX_VALUE : unit * period;
         // Higher than a full default disenchantment cycle even with energy upgrades.
-        return new Batch(variant() == Variant.ARCANE ? Math.max(64000, cost) : cost, period);
+        if (variant() == Variant.ARCANE) cost = Math.max(64000, cost);
+        cost = mekanism.api.math.MathUtils.ceilToLong(cost * speed * dev.mekenthalpy.upgrade.MachineUpgrades.amplifierPower(this));
+        setLaneUsage(cost);
+        return new Batch(cost, (int) Math.ceil(period / speed));
     }
 
     private boolean canPay(long fee) {
@@ -194,6 +199,7 @@ public final class AutomationTile extends EnthalpyConfigurableTile {
     }
 
     private void process(ServerLevel level) {
+        setLaneUsage(0);
         var first = inputs.getFirst();
         if (variant() == Variant.ARCANE) {
             if (first.isEmpty() || extra.isEmpty() || tank.isEmpty()) return;

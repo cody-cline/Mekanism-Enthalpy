@@ -41,13 +41,13 @@ public final class ThermalRecipeCoverageTest {
         var manager = level.getRecipeManager();
         var cultures = manager.getAllRecipesFor(OrganicInfusingRecipe.TYPE.get()).stream()
                 .filter(holder -> holder.id().getPath().startsWith("organic_infusing/cultivation/")).toList();
-        test.assertTrue(cultures.size() == 83 && cultures.stream().allMatch(holder -> holder.value().nutrient().isEmpty()
+        test.assertTrue(cultures.size() == 66 && cultures.stream().allMatch(holder -> holder.value().nutrient().isEmpty()
                         && !holder.value().seed().ingredient().hasNoItems()),
-                "All 83 source cultures must load with a valid seed and an optional catalyst");
-        var corn = (OrganicInfusingRecipe) manager.byKey(id("organic_infusing/cultivation/corn")).orElseThrow().value();
-        test.assertTrue(corn.liquid().amount() == 750 && corn.ticks() * corn.energyPerTick() == 75_000
-                        && corn.cultivation().orElseThrow().harvestWeight() == 25_000 && corn.experienceHundredths() == 20
-                        && !corn.seedReturn().isEmpty(), "Corn must match the upstream unboosted harvest, water, cost, experience and seed return");
+                "All 66 source cultures must load with a valid seed and an optional catalyst");
+        var pumpkin = (OrganicInfusingRecipe) manager.byKey(id("organic_infusing/cultivation/pumpkin")).orElseThrow().value();
+        test.assertTrue(pumpkin.liquid().amount() == 1_000 && pumpkin.ticks() * pumpkin.energyPerTick() == 100_000
+                        && pumpkin.cultivation().orElseThrow().harvestWeight() == 11_000 && pumpkin.experienceHundredths() == 25
+                        && !pumpkin.seedReturn().isEmpty(), "Pumpkin must match the upstream unboosted harvest, water, cost, experience and seed return");
 
         var singlePos = new BlockPos(0, 1, 0);
         var factoryPos = new BlockPos(2, 1, 0);
@@ -111,7 +111,7 @@ public final class ThermalRecipeCoverageTest {
             test.assertTrue(harvest(test, legacy, 0) == 1 && legacy.liquid().isEmpty() && legacy.energy().getEnergy() == 0
                             && port(test, legacy, RelativeSide.RIGHT).getStackInSlot(0).isEmpty(),
                     "Old paid work must still finish once using the previous recipe and remaining charge");
-            LogUtils.getLogger().info("MKE_CULTIVATION_PARITY_OK 83 routes, 50000 J neutral, 40000 J with bone meal, old 2100 J remainder");
+            LogUtils.getLogger().info("MKE_CULTIVATION_PARITY_OK 66 routes, 50000 J neutral, 40000 J with bone meal, old 2100 J remainder");
             test.succeed();
         });
     }
@@ -125,7 +125,7 @@ public final class ThermalRecipeCoverageTest {
         test.assertTrue(packing.size() == 20, "All 20 new packing definitions must load");
         var fixedMilling = manager.getAllRecipesFor(MetalReclaimingRecipe.MILLING_TYPE.get()).stream()
                 .filter(holder -> holder.id().getPath().startsWith("dry_milling/fixed/")).toList();
-        test.assertTrue(fixedMilling.size() == 40, "All grinding routes must load");
+        test.assertTrue(fixedMilling.size() == 44, "All grinding routes must load");
         for (var holder : fixedMilling) {
             test.assertTrue(holder.value().scrap().getItems().length > 0, "Missing grinding input for " + holder.id());
         }
@@ -158,14 +158,13 @@ public final class ThermalRecipeCoverageTest {
         }
 
         test.runAfterDelay(910, () -> {
-            var frostMelon = (ReclaimingSawingRecipe) manager.byKey(id("reclaiming_sawing/frost_melon")).orElseThrow().value();
-            test.assertTrue(ItemStack.matches(frostMelon.getMainOutputRaw().orElseThrow(),
-                            new ItemStack(BuiltInRegistries.ITEM.get(id("frost_melon_slice")), 8))
-                            && frostMelon.getSecondaryOutputRaw().orElseThrow().is(BuiltInRegistries.ITEM.get(id("frost_melon_seeds")))
-                            && frostMelon.getSecondaryChance() == 0.25, "Native sawing must show eight slices and a 25% seed return");
+            var mosaic = (ReclaimingSawingRecipe) manager.byKey(id("reclaiming_sawing/bamboo_mosaic")).orElseThrow().value();
+            test.assertTrue(ItemStack.matches(mosaic.getMainOutputRaw().orElseThrow(), new ItemStack(Items.BAMBOO_SLAB))
+                            && mosaic.getSecondaryOutputRaw().orElseThrow().is(BuiltInRegistries.ITEM.get(ResourceLocation.parse("mekanism:sawdust")))
+                            && mosaic.getSecondaryChance() == 0.25, "Native sawing must show one slab and a 25% sawdust return");
             test.assertTrue(port(test, mill, RelativeSide.FRONT).getStackInSlot(0).is(BuiltInRegistries.ITEM.get(id("invar_dust")))
                             && mill.energy().getEnergy() == 0, "Milling a plate must produce one dust at the expected energy cost");
-            LogUtils.getLogger().info("MKE_RECIPE_PARITY_OK 40 press routes, invar grinding and frost melon sawing");
+            LogUtils.getLogger().info("MKE_RECIPE_PARITY_OK 40 press routes, invar grinding and bamboo mosaic sawing");
             test.succeed();
         });
     }

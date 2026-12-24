@@ -60,7 +60,7 @@ public final class HiveHopperTile extends EnthalpyConfigurableTile implements Ma
     }
 
     private int capacity() {
-        return getLevel() instanceof ServerLevel ? MachineUpgrades.stats(this).deviceTankCapacity(HiveHarvestRecipe.BASE_CAPACITY)
+        return getLevel() instanceof ServerLevel && !isRemoved() ? MachineUpgrades.stats(this).deviceTankCapacity(HiveHarvestRecipe.BASE_CAPACITY)
                 : Math.max(HiveHarvestRecipe.BASE_CAPACITY, syncedCapacity);
     }
 

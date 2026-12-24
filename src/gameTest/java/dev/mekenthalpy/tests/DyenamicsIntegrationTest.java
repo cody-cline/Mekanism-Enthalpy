@@ -1,16 +1,13 @@
 package dev.mekenthalpy.tests;
 
 import com.mojang.logging.LogUtils;
-import dev.mekenthalpy.machine.BufferBlocks;
-import dev.mekenthalpy.machine.BufferTile;
 import dev.mekenthalpy.machine.FluidTransposerBlocks;
 import dev.mekenthalpy.machine.FluidTransposerTile;
 import java.util.ArrayList;
 import java.util.List;
 import mekanism.api.RelativeSide;
-import mekanism.common.lib.transmitter.TransmissionType;
+import mekanism.api.fluid.IExtendedFluidTank;
 import mekanism.common.registries.MekanismBlocks;
-import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.transmitter.TileEntityMechanicalPipe;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -58,19 +55,11 @@ public final class DyenamicsIntegrationTest {
         var ref = test.absolutePos(new BlockPos(1, 1, 1));
         var chunk = new ChunkPos(ref);
         var start = new BlockPos(chunk.getMinBlockX() + 3, ref.getY() + 294, chunk.getMinBlockZ() + 3);
-        var sources = new ArrayList<BufferTile>();
+        var sources = new ArrayList<IExtendedFluidTank>();
         var machines = new ArrayList<FluidTransposerTile>();
         for (int bank = 0; bank < 2; bank++) {
             var at = start.south(4 * bank);
-            level.setBlockAndUpdate(at, BufferBlocks.Variant.FLUIDS.block().defaultBlockState()
-                    .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST));
-            var source = (BufferTile) level.getBlockEntity(at);
-            var config = source.getConfig().getConfig(TransmissionType.FLUID);
-            config.setDataType(DataType.OUTPUT_1, RelativeSide.FRONT);
-            source.getConfig().sideChanged(TransmissionType.FLUID, RelativeSide.FRONT);
-            config.setEjecting(true);
-            source.tank(0).setStack(new FluidStack(Fluids.WATER, 9_000));
-            sources.add(source);
+            sources.add(FluidSource.place(level, at, Direction.EAST, new FluidStack(Fluids.WATER, 9_000)));
             level.setBlockAndUpdate(at.east(2), FluidTransposerBlocks.Variant.ULTIMATE.block().defaultBlockState()
                     .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST));
             var tile = (FluidTransposerTile) level.getBlockEntity(at.east(2));
@@ -87,7 +76,7 @@ public final class DyenamicsIntegrationTest {
         test.runAfterDelay(55, () -> {
             for (int bank = 0; bank < machines.size(); bank++) {
                 var tile = machines.get(bank);
-                test.assertTrue(sources.get(bank).tank(0).isEmpty(), "The real source tank must distribute all 9,000 mB");
+                test.assertTrue(sources.get(bank).isEmpty(), "The real source tank must distribute all 9,000 mB");
                 for (int line = 0; line < 9; line++) {
                     test.assertTrue(tile.inputTank(line).getFluidAmount() == 1_000 && tile.progressTicks(line) == 0,
                             "Every seeded line must receive one measured dose, still unpaid");

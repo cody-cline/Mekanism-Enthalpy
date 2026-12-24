@@ -1,5 +1,4 @@
 {
-  "equipment_types": ["mekenthalpy:potion_infuser", "mekenthalpy:potion_quiver"],
   "machine_types": [
     "mekenthalpy:decoctive_diffuser"
   ],

@@ -1,7 +1,0 @@
-{
-  "replace": false,
-  "values": [
-    "mekenthalpy:refined_fuel",
-    "mekenthalpy:flowing_refined_fuel"
-  ]
-}

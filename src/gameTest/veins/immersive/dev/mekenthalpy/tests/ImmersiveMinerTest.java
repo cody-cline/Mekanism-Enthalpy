@@ -50,7 +50,7 @@ public final class ImmersiveMinerTest {
         var tile = (TileEntityDigitalMiner) world.getBlockEntity(pos);
         tile.setOwnerUUID(owner.getUUID());
         owner.setPos(pos.getCenter());
-        MachineUpgrades.installComponent(tile, EnthalpyItems.ANTIMATTER_INTEGRAL_COMPONENT.toStack());
+        MachineUpgrades.installComponent(tile, EnthalpyItems.ABYSSAL_INTEGRAL_COMPONENT.toStack());
         MachineUpgrades.installAugment(tile, 0, EnthalpyItems.VEIN_RESONATOR.toStack());
         for (var entry : java.util.Map.of(1, EnthalpyItems.PARALLEL_MINING_AUGMENT, 2, EnthalpyItems.VEIN_CONSERVATION_AUGMENT,
                 3, EnthalpyItems.SILK_EFFICIENCY_AUGMENT, 4, EnthalpyItems.PARALLEL_MINING_AUGMENT).entrySet()) {

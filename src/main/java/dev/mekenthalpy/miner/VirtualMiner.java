@@ -75,6 +75,11 @@ public final class VirtualMiner {
     private int roundSpeed = 1;
     private Remainder remainder = Remainder.EMPTY;
     private Remainder nextRemainder = Remainder.EMPTY;
+    // The price the present shares of work and power belong to.
+    private int paidTicks;
+    private long paidJoules;
+    // Jobs saved with another price version can never match, so they start over instead of locking the miner.
+    private static final int PRICE_VERSION = 3;
     private String contract = "";
     private String status = "idle";
     private String label = "";
@@ -336,13 +341,12 @@ public final class VirtualMiner {
         }
 
         private static Quote basePrice(TileEntityDigitalMiner tile, VeinRules.Cost cost, boolean remote, boolean cross, boolean silk, Terms settings) {
-            double power = MachineUpgrades.mineralRate(tile) / cost.referenceRate();
-            double speed = 1 / MekanismUtils.getTicksD(tile, 1);
+            double speed = MachineUpgrades.speed(tile);
             double energy = Math.pow(MekanismConfig.general.maxUpgradeMultiplier.get(), MekanismUtils.fractionUpgrades(tile, Upgrade.ENERGY));
             double factor = !remote ? 1 : settings.remoteMultiplier(cross ? cost.cross() : cost.same());
-            double required = Math.max(cost.minimum(), cost.joules() * (speed / energy)) * factor;
+            double required = Math.max(cost.minimum(), cost.joules() * (speed * MachineUpgrades.amplifierPower(tile) / energy)) * factor;
             if (silk) required *= Math.max(1, cost.silkMultiplier() * settings.silkCost());
-            double duration = cost.ticks() / (speed * power);
+            double duration = cost.ticks() * cost.referenceRate() / speed;
             if (!Double.isFinite(required) || required <= 0 || required >= Long.MAX_VALUE
                     || !Double.isFinite(duration) || duration <= 0 || duration > Integer.MAX_VALUE) return null;
             long unit = (long) Math.ceil(required);
@@ -456,6 +460,15 @@ public final class VirtualMiner {
         return null;
     }
 
+    /** New parts change the speed and price of a job at once. Its finished and paid shares stay the same. */
+    private void followPrice() {
+        worked = Math.min(quote.ticks - 1, (int) ((double) worked * quote.ticks / paidTicks));
+        paid = Math.min(quote.joules - 1, (long) ((double) paid * quote.joules / paidJoules));
+        paidTicks = quote.ticks;
+        paidJoules = quote.joules;
+        tile.markForSave();
+    }
+
     private Plan prepare(ServerLevel level, boolean commit) {
         rules = VeinRules.get(level);
         refresh = level.getGameTime() + 10;
@@ -556,7 +569,10 @@ public final class VirtualMiner {
         }
         if (plan == null) return null;
         if (quote == null) return pause("disabled");
-        if (!contract.isEmpty() && !contract.equals(plan.fingerprint)) return pause("locked_job");
+        if (!contract.isEmpty()) {
+            if (!contract.equals(plan.fingerprint)) return pause("locked_job");
+            if (paidTicks != quote.ticks || paidJoules != quote.joules) followPrice();
+        }
         status = running ? "working" : "idle";
         if (commit) cached = plan;
         return plan;
@@ -653,8 +669,7 @@ public final class VirtualMiner {
         remoteFactor = terms.remoteMultiplier(link);
         quote = price(cost, level != world, silkApplied, prefix, id);
         if (quote == null) return pause("disabled");
-        // Unmodified jobs keep the pre-RC.4 contract hash, including partially paid ones.
-        var fingerprint = new StringBuilder(prefix).append('/').append(id).append('/').append(quote).append(outputs);
+        var fingerprint = new StringBuilder(prefix).append('/').append(id).append('/').append(outputs);
         if (!terms.equals(Terms.STANDARD)) fingerprint.append('/').append(terms);
         return new Plan(hash(fingerprint.toString()), VeinLedger.Region.at(world, pos).toString(), zone, reserve, delivery, null);
     }
@@ -714,7 +729,7 @@ public final class VirtualMiner {
         if (!provider.equals(VeinSources.IE)) key = provider + "/" + key;
         // Depletion of one overlapping vein changes the live drops but does not reprice another paid bucket.
         var pool = site instanceof ImmersiveVeins.Site ie ? ie.contractResults() : site.outcomes();
-        var start = prefix + "/" + key + "/" + quote + "/";
+        var start = prefix + "/" + key + "/";
         var suffix = terms.equals(Terms.STANDARD) ? "" : "/" + terms;
         String fingerprint = hash(start + pool + suffix);
         if (site instanceof ImmersiveVeins.Site && !contract.isEmpty() && !contract.equals(fingerprint)
@@ -764,6 +779,8 @@ public final class VirtualMiner {
             paidVariable = sourceView.grade() > 0;
             paidTerms = terms;
             paidSpeed = roundSpeed;
+            paidTicks = quote.ticks;
+            paidJoules = quote.joules;
         }
         contract = plan.fingerprint;
         status = available < due ? "limited" : "working";
@@ -863,6 +880,11 @@ public final class VirtualMiner {
             tag.putInt("cadence_credit", remainder.credit());
         }
         tag.putString("contract", contract);
+        tag.putInt("price_version", PRICE_VERSION);
+        if (!contract.isEmpty()) {
+            tag.putInt("paid_ticks", paidTicks);
+            tag.putLong("paid_joules", paidJoules);
+        }
         tag.putString("core", core);
         tag.putString("source", source);
         if (paidColumn != null) tag.putLong("paid_column", paidColumn.asLong());
@@ -882,10 +904,12 @@ public final class VirtualMiner {
         paidVariable = tag.getBoolean("paid_variable");
         selected = Math.clamp(tag.getInt("selected"), 0, 27);
         owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
-        contract = tag.getString("contract");
+        contract = tag.getInt("price_version") == PRICE_VERSION ? tag.getString("contract") : "";
         paidTerms = contract.isEmpty() ? Terms.STANDARD : Terms.read(tag.getCompound("paid_mining"));
         paid = contract.isEmpty() ? 0 : Math.max(0L, tag.getLong("paid"));
         worked = contract.isEmpty() ? 0 : Math.max(0, tag.getInt("worked"));
+        paidTicks = Math.max(1, tag.getInt("paid_ticks"));
+        paidJoules = Math.max(1, tag.getLong("paid_joules"));
         paidSpeed = contract.isEmpty() ? 1 : Math.clamp(tag.getInt("paid_speed"), 1, 1024);
         remainder = new Remainder(tag.getString("cadence_key"), Math.clamp(tag.getInt("cadence_credit"), 0, 1023));
         nextRemainder = Remainder.EMPTY;

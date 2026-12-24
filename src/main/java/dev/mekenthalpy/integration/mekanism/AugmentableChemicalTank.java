@@ -1,6 +1,5 @@
 package dev.mekenthalpy.integration.mekanism;
 
-import dev.mekenthalpy.upgrade.MachineUpgrades;
 import java.util.function.BiPredicate;
 import java.util.function.LongSupplier;
 import java.util.function.Predicate;
@@ -44,7 +43,7 @@ public final class AugmentableChemicalTank extends VariableCapacityChemicalTank 
     @Override
     public long getCapacity() {
         if (host != null && host.getLevel() instanceof ServerLevel level && level.getServer().isSameThread() && !host.isRemoved()) {
-            return MachineUpgrades.stats(host).processingChemicalCapacity(super.getCapacity());
+            return LaneStats.of(host).chemicalCapacity(super.getCapacity(), this);
         }
         return clientCapacity < 0 ? super.getCapacity() : clientCapacity;
     }

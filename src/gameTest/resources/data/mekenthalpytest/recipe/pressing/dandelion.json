@@ -1,0 +1,14 @@
+{
+  "type": "mekenthalpy:pressing",
+  "input": {
+    "item": "minecraft:dandelion",
+    "count": 1
+  },
+  "liquid": {
+    "id": "mekenthalpy:honey",
+    "amount": 50
+  },
+  "ticks": 20,
+  "energy_per_tick": 20,
+  "experience_hundredths": 15
+}

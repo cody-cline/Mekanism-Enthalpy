@@ -1,0 +1,13 @@
+{
+  "inherits": "mekenthalpy:resonant_integral_component",
+  "augment_slots": 4,
+  "energy_capacity_multiplier": 5,
+  "device_rate_multiplier": 2.5,
+  "processing_rate_multiplier": 5,
+  "device_tank_multiplier": 5,
+  "item_storage_multiplier": 5,
+  "processing_fluid_capacity_multiplier": 5,
+  "processing_chemical_capacity_multiplier": 5,
+  "satchel_rows": 5,
+  "equipment_integral": { "capacity_multiplier": 5, "transfer_multiplier": 2.5 }
+}

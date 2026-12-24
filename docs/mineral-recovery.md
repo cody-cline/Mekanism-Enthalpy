@@ -1,6 +1,6 @@
 # 1.21.1 矿物回收与催化剂
 
-感应炉及四档工厂接收铜、铁、金、锡、铅、镍、银、煤、钻石、绿宝石、青金石、红石、下界石英、磷灰石、朱砂、硝石与硫矿，另有远古残骸、七种粗矿和沙砾。常规配方每批 6,400 J，远古残骸每批 14,400 J。配方沿用各矿物通用标签，单个副产物的产量按发行构件对照。 [热力膨胀发行包](https://www.curseforge.com/minecraft/mc-mods/thermal-expansion/files/5372749) · [热力基础](https://modrinth.com/mod/thermal-foundation/version/44ilyZbi)
+感应炉及四档工厂接收铜、铁、金、锡、铅、镍、银、煤、钻石、绿宝石、青金石、红石、下界石英、磷灰石、朱砂与硫矿，另有远古残骸、七种粗矿和沙砾。常规配方每批 6,400 J，远古残骸每批 14,400 J。配方沿用各矿物通用标签，单个副产物的产量按发行构件对照。 [热力膨胀发行包](https://www.curseforge.com/minecraft/mc-mods/thermal-expansion/files/5372749) · [热力基础](https://modrinth.com/mod/thermal-foundation/version/44ilyZbi)
 
 锡、铅、镍、银的矿石分别可抽到磷灰石、银锭、铜锭和铅锭，并有额外富矿渣。粗铅、粗镍、粗银每批分别结算一粒银、铜、铅，粗锡抽取磷灰石。四种粗矿的主产量以一锭保底并有 50% 概率再出一锭。催化剂保留这一主产量规则。
 

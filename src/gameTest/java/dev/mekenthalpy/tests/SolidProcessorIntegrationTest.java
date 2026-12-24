@@ -1,6 +1,5 @@
 package dev.mekenthalpy.tests;
 
-import dev.mekenthalpy.fluid.EnthalpyFluids;
 import dev.mekenthalpy.item.EnthalpyItems;
 import dev.mekenthalpy.machine.SolidProcessorBlocks;
 import dev.mekenthalpy.machine.SolidProcessorBlocks.Variant;
@@ -14,13 +13,16 @@ import java.util.function.Consumer;
 import mekanism.common.inventory.container.slot.InventoryContainerSlot;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import mekanism.api.RelativeSide;
+import mekanism.api.Upgrade;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.registries.MekanismBlocks;
+import mekanism.common.registries.MekanismFluids;
 import mekanism.common.registries.MekanismItems;
 import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.machine.TileEntityFormulaicAssemblicator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -28,6 +30,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
@@ -52,9 +55,8 @@ import net.neoforged.neoforge.network.registration.NetworkRegistry;
 public final class SolidProcessorIntegrationTest {
     private static final BlockPos MACHINE = new BlockPos(0, 1, 0);
     private static final long SEPARATION_ENERGY = 3_000;
-    private static final long PYROLYSIS_ENERGY = 6_400;
-    private static final long PLATE_ENERGY = 1_600;
-    private static final long GEAR_ENERGY = 2_400;
+    private static final long PLATE_ENERGY = 6_000;
+    private static final long GEAR_ENERGY = 6_000;
     private static final long SALT_ENERGY = 3_600;
     private static final long BREWING_ENERGY = 2_400;
 
@@ -224,8 +226,9 @@ public final class SolidProcessorIntegrationTest {
             int paid = source.progressTicks(0);
             long energy = source.energy().getEnergy();
             test.assertTrue(paid > 0 && energy == SEPARATION_ENERGY - 60L * paid, "The single machine must have paid part of its first batch");
-            test.assertTrue(MachineUpgrades.installAugment(source, 0, new ItemStack(EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT.get()))
-                    == InstallResult.INSTALLED, "The centrifuge must accept standard energy efficiency");
+            test.assertTrue(MachineUpgrades.installAugment(source, 0, new ItemStack(EnthalpyItems.ENERGY_COIL_AUGMENT.get()))
+                    == InstallResult.INSTALLED, "The centrifuge must accept a standard energy coil");
+            source.getComponent().addUpgrades(Upgrade.ENERGY, 8);
             var pos = source.getBlockPos();
             var player = test.makeMockServerPlayerInLevel();
             NetworkRegistry.configureMockConnection(player.connection.getConnection());
@@ -255,7 +258,7 @@ public final class SolidProcessorIntegrationTest {
             test.runAfterDelay(56, () -> {
                 assertCentrifuged(test, restored, 0);
                 test.assertTrue(restored.liquid().getFluidAmount() == 375 && restored.energy().getEnergy() == 0,
-                        "Saved work must finish its original 60 J rate even after energy efficiency is fitted");
+                        "Saved work must finish its original 60 J rate even after energy upgrades are fitted");
                 for (int i = 1; i < 9; i++) {
                     test.assertTrue(restored.progressTicks(i) == 0 && restored.getInventorySlots(null).get(centrifugeInput(i)).isEmpty(),
                             "New lanes must not duplicate the original input or paid progress");
@@ -265,53 +268,18 @@ public final class SolidProcessorIntegrationTest {
         });
     }
 
-    @GameTest(template = "phase2", timeoutTicks = 120)
-    public static void pyrolysisRunsItsOwnRecipeInTheSingleMachineAndNineLineFactory(GameTestHelper test) {
-        var single = place(test, MACHINE, Variant.PYROLYZER);
-        var ultimate = place(test, new BlockPos(2, 1, 0), Variant.ULTIMATE_PYROLYZING);
-        test.assertTrue(test.getLevel().getRecipeManager().byKey(ResourceLocation.fromNamespaceAndPath("mekenthalpy", "pyrolyzer")).isPresent()
-                        && test.getLevel().getRecipeManager().byKey(ResourceLocation.fromNamespaceAndPath("mekenthalpy", "pyrolyzing/kelp")).isPresent(),
-                "The pyrolyzer craft and initial wet biomass recipe must load");
-        for (var tile : List.of(single, ultimate)) {
-            var input = test.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, tile.getBlockPos(),
-                    RelativeSide.LEFT.getDirection(tile.getDirection()));
-            test.assertTrue(input != null && input.insertItem(0, new ItemStack(Items.PACKED_MUD), false).is(Items.PACKED_MUD),
-                    "The pyrolyzer must decline a centrifuging-only input");
-            for (int i = 0; i < tile.lineCount(); i++) {
-                tile.getInventorySlots(null).get(pyrolyzerInput(i)).setStack(new ItemStack(Items.KELP, 8));
-            }
-            tile.energy().setEnergy(tile.lineCount() * PYROLYSIS_ENERGY);
-        }
-        test.runAfterDelay(87, () -> {
-            test.assertTrue(single.lineCount() == 1 && ultimate.lineCount() == 9, "The pyrolyzer must retain the single and nine-line forms");
-            for (var tile : List.of(single, ultimate)) {
-                for (int i = 0; i < tile.lineCount(); i++) {
-                    int base = pyrolyzerInput(i);
-                    test.assertTrue(tile.getInventorySlots(null).get(base).isEmpty() && tile.progressTicks(i) == 0
-                                    && ItemStack.matches(tile.getInventorySlots(null).get(base + 1).getStack(), new ItemStack(Items.CHARCOAL)),
-                            "Every pyrolysis line must consume 8 kelp and settle one charcoal");
-                }
-                test.assertTrue(tile.getInventorySlots(null).size() == 2 * tile.lineCount() + 2
-                                && tile.getInventorySlots(null).getLast().isEmpty()
-                                && tile.liquid().getFluidAmount() == 250 * tile.lineCount() && tile.energy().getEnergy() == 0,
-                        "Kelp must use the per-line solid slots and common liquid tank while leaving the new shared residue slot empty");
-            }
-            test.succeed();
-        });
-    }
-
     private static void assertPaid(GameTestHelper test, SolidProcessorTile tile, int ticks, long energy) {
         test.assertTrue(tile.progressTicks(0) == ticks && tile.energy().getEnergy() == energy && tile.liquid().getFluidAmount() == 250
                         && tile.getInventorySlots(null).getFirst().getStack().is(Items.PACKED_MUD)
-                        && MachineUpgrades.augment(tile, 0).is(EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT.get()),
+                        && MachineUpgrades.augment(tile, 0).is(EnthalpyItems.ENERGY_COIL_AUGMENT.get()),
                 "Upgrade and reload must preserve the input, liquid, augment, energy and paid work");
     }
 
-    @GameTest(template = "phase2", timeoutTicks = 155)
+    @GameTest(template = "phase2", timeoutTicks = 280)
     public static void pressChangesDiesAndSettlesExactMetalAndEnergy(GameTestHelper test) {
         var tile = place(test, MACHINE, Variant.PRESS);
         var level = test.getLevel();
-        for (String id : List.of("mechanical_press", "gear_die", "pressing/iron_plate", "pressing/iron_gear", "brine_crystallizer")) {
+        for (String id : List.of("mechanical_press", "foundation/gem_parts/gear_die", "pressing/iron_plate", "pressing/iron_gear", "brine_crystallizer")) {
             test.assertTrue(level.getRecipeManager().byKey(ResourceLocation.fromNamespaceAndPath("mekenthalpy", id)).isPresent(),
                     "The metalworking progression must load " + id);
         }
@@ -330,27 +298,26 @@ public final class SolidProcessorIntegrationTest {
         test.runAfterDelay(7, () -> {
             test.assertTrue(tile.progressTicks(0) == 0 && tile.energy().getEnergy() == PLATE_ENERGY + GEAR_ENERGY,
                     "One ingot and a gear die must not start either recipe");
-            slots.get(3).setStack(EnthalpyItems.FORMING_MOLD.toStack());
-            test.runAfterDelay(46, () -> {
+            slots.get(3).setStack(ItemStack.EMPTY);
+            test.runAfterDelay(126, () -> {
                 test.assertTrue(slots.getFirst().isEmpty()
                                 && ItemStack.matches(output.extractItem(0, 1, false), EnthalpyItems.IRON_PLATE.toStack())
-                                && slots.get(3).getStack().is(EnthalpyItems.FORMING_MOLD.get())
                                 && tile.energy().getEnergy() == GEAR_ENERGY,
-                        "Plate forming must consume one ingot and 1600 J while retaining the die");
+                        "Plate forming must consume one ingot and 6,000 J with an empty die slot");
                 slots.get(3).setStack(EnthalpyItems.GEAR_DIE.toStack());
                 test.assertTrue(input.insertItem(0, new ItemStack(Items.IRON_INGOT, 4), false).isEmpty(), "Gear feed must fit");
-                test.runAfterDelay(66, () -> {
+                test.runAfterDelay(126, () -> {
                     test.assertTrue(slots.getFirst().isEmpty()
                                     && ItemStack.matches(output.extractItem(0, 1, false), EnthalpyItems.IRON_GEAR.toStack())
                                     && slots.get(3).getStack().is(EnthalpyItems.GEAR_DIE.get()) && tile.energy().getEnergy() == 0,
-                            "Gear pressing must consume four ingots and 2400 J while retaining the die");
+                            "Gear pressing must consume four ingots and 6,000 J while retaining the die");
                     test.succeed();
                 });
             });
         });
     }
 
-    @GameTest(template = "phase2", timeoutTicks = 120)
+    @GameTest(template = "phase2", timeoutTicks = 180)
     public static void pressFactoriesPreserveTheDieAndPaidWorkThroughEveryUpgrade(GameTestHelper test) {
         var tile = place(test, MACHINE, Variant.PRESS);
         tile.getInventorySlots(null).getFirst().setStack(new ItemStack(Items.IRON_INGOT, 4));
@@ -359,7 +326,7 @@ public final class SolidProcessorIntegrationTest {
         test.runAfterDelay(12, () -> {
             int paid = tile.progressTicks(0);
             long energy = tile.energy().getEnergy();
-            test.assertTrue(paid > 0 && energy == GEAR_ENERGY * 2 - 40L * paid, "The source must have partially paid for one gear");
+            test.assertTrue(paid > 0 && energy == GEAR_ENERGY * 2 - 50L * paid, "The source must have partially paid for one gear");
             var restored = readRegion(test, upgradeAll(test, tile, List.of(
                     Variant.BASIC_PRESSING, Variant.ADVANCED_PRESSING, Variant.ELITE_PRESSING, Variant.ULTIMATE_PRESSING), current -> {
                 var slots = current.getInventorySlots(null);
@@ -375,7 +342,7 @@ public final class SolidProcessorIntegrationTest {
             var slots = restored.getInventorySlots(null);
             slots.get(4).setStack(new ItemStack(Items.IRON_INGOT, 4));
             slots.get(6).setStack(new ItemStack(Items.IRON_INGOT));
-            test.runAfterDelay(67, () -> {
+            test.runAfterDelay(127, () -> {
                 test.assertTrue(slots.getFirst().isEmpty() && slots.get(4).isEmpty()
                                 && slots.get(1).getStack().is(EnthalpyItems.IRON_GEAR.get())
                                 && slots.get(5).getStack().is(EnthalpyItems.IRON_GEAR.get())
@@ -393,26 +360,26 @@ public final class SolidProcessorIntegrationTest {
         var level = test.getLevel();
         var pos = tile.getBlockPos();
         var rear = level.getCapability(Capabilities.FluidHandler.BLOCK, pos, RelativeSide.BACK.getDirection(tile.getDirection()));
-        var brine = EnthalpyFluids.CONCENTRATED_BRINE.get();
+        var brine = MekanismFluids.BRINE.get();
         var slots = tile.getInventorySlots(null);
         test.assertTrue(rear != null && rear.getTanks() == 1
                         && rear.fill(new FluidStack(Fluids.WATER, 500), FluidAction.SIMULATE) == 500
                         && rear.fill(new FluidStack(Fluids.LAVA, 500), FluidAction.EXECUTE) == 0
-                        && rear.fill(new FluidStack(brine, 499), FluidAction.EXECUTE) == 499
-                        && rear.drain(500, FluidAction.EXECUTE).isEmpty(),
+                        && rear.fill(new FluidStack(brine, 1_999), FluidAction.EXECUTE) == 1_999
+                        && rear.drain(2_000, FluidAction.EXECUTE).isEmpty(),
                 "The rear capability must offer one fill-only water or brine tank and reject unlisted liquids");
         for (int line = 0; line < tile.lineCount(); line++) {
-            slots.get(pyrolyzerInput(line)).setStack(MekanismItems.SALT.asStack());
+            slots.get(crystallizerInput(line)).setStack(MekanismItems.SALT.asStack());
         }
         slots.get(1).setStack(MekanismItems.SALT.asStack(63));
         tile.energy().setEnergy(3 * SALT_ENERGY);
         test.runAfterDelay(8, () -> {
             test.assertTrue(tile.progressTicks(1) == 0 && tile.progressTicks(2) == 0 && tile.energy().getEnergy() == 3 * SALT_ENERGY,
                     "Partial fluid doses must not advance any column");
-            test.assertTrue(rear.fill(new FluidStack(brine, 501), FluidAction.EXECUTE) == 501, "The full two doses must fit");
+            test.assertTrue(rear.fill(new FluidStack(brine, 2_001), FluidAction.EXECUTE) == 2_001, "The full two doses must fit");
             test.runAfterDelay(64, () -> {
                 for (int line : List.of(1, 2)) {
-                    int base = pyrolyzerInput(line);
+                    int base = crystallizerInput(line);
                     test.assertTrue(slots.get(base).isEmpty()
                                     && ItemStack.matches(slots.get(base + 1).getStack(), MekanismItems.SALT.asStack(2)),
                             "Every available column must independently consume one seed and settle two salt");
@@ -422,7 +389,7 @@ public final class SolidProcessorIntegrationTest {
                                 && tile.liquid().isEmpty() && tile.energy().getEnergy() == SALT_ENERGY,
                         "The blocked column must spend neither fluid nor energy");
                 slots.get(1).setStack(ItemStack.EMPTY);
-                test.assertTrue(rear.fill(new FluidStack(brine, 500), FluidAction.EXECUTE) == 500, "One fresh dose must fit");
+                test.assertTrue(rear.fill(new FluidStack(brine, 2_000), FluidAction.EXECUTE) == 2_000, "One fresh dose must fit");
                 test.runAfterDelay(64, () -> {
                     test.assertTrue(slots.getFirst().isEmpty() && ItemStack.matches(slots.get(1).getStack(), MekanismItems.SALT.asStack(2))
                                     && tile.liquid().isEmpty() && tile.energy().getEnergy() == 0,
@@ -437,20 +404,21 @@ public final class SolidProcessorIntegrationTest {
     public static void paidCrystallizingAndBrineSurviveNativeInstallersAndRegionRead(GameTestHelper test) {
         var tile = place(test, MACHINE, Variant.CRYSTALLIZER);
         tile.getInventorySlots(null).getFirst().setStack(MekanismItems.SALT.asStack());
-        tile.liquid().setStack(EnthalpyFluids.CONCENTRATED_BRINE.asStack(750));
+        tile.liquid().setStack(MekanismFluids.BRINE.asStack(3_000));
         tile.energy().setEnergy(SALT_ENERGY);
         test.runAfterDelay(12, () -> {
             int paid = tile.progressTicks(0);
             long energy = tile.energy().getEnergy();
             test.assertTrue(paid > 0 && energy == SALT_ENERGY - 60L * paid, "The single machine must have partially paid for crystallizing");
             test.assertTrue(MachineUpgrades.installComponent(tile, EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.toStack()) == InstallResult.INSTALLED
-                            && MachineUpgrades.installAugment(tile, 0, EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT.toStack()) == InstallResult.INSTALLED,
+                            && MachineUpgrades.installAugment(tile, 0, EnthalpyItems.ENERGY_COIL_AUGMENT.toStack()) == InstallResult.INSTALLED,
                     "Both shared upgrades must be installable while a batch is paid");
+            tile.getComponent().addUpgrades(Upgrade.ENERGY, 8);
             Consumer<SolidProcessorTile> assertState = current ->
                     test.assertTrue(current.progressTicks(0) == paid && current.energy().getEnergy() == energy
-                                    && current.liquid().getFluidAmount() == 750 && current.liquid().getFluid().is(EnthalpyFluids.CONCENTRATED_BRINE.get())
+                                    && current.liquid().getFluidAmount() == 3_000 && current.liquid().getFluid().is(MekanismFluids.BRINE.get())
                                     && current.getInventorySlots(null).getFirst().getStack().is(MekanismItems.SALT.get())
-                                    && MachineUpgrades.augment(current, 0).is(EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT.get()),
+                                    && MachineUpgrades.augment(current, 0).is(EnthalpyItems.ENERGY_COIL_AUGMENT.get()),
                             "Native upgrades and disk restore must retain brine, seed, paid work and augmentation");
             var restored = readRegion(test, upgradeAll(test, tile, List.of(
                     Variant.BASIC_CRYSTALLIZING, Variant.ADVANCED_CRYSTALLIZING, Variant.ELITE_CRYSTALLIZING, Variant.ULTIMATE_CRYSTALLIZING), assertState));
@@ -459,7 +427,7 @@ public final class SolidProcessorIntegrationTest {
             test.runAfterDelay(63, () -> {
                 var slots = restored.getInventorySlots(null);
                 test.assertTrue(slots.getFirst().isEmpty() && ItemStack.matches(slots.get(1).getStack(), MekanismItems.SALT.asStack(2))
-                                && restored.liquid().getFluidAmount() == 250 && restored.energy().getEnergy() == 0,
+                                && restored.liquid().getFluidAmount() == 1_000 && restored.energy().getEnergy() == 0,
                         "The resumed batch must keep its original price and complete exactly once");
                 test.succeed();
             });
@@ -558,7 +526,7 @@ public final class SolidProcessorIntegrationTest {
         });
     }
 
-    @GameTest(template = "phase2", timeoutTicks = 165)
+    @GameTest(template = "phase2", timeoutTicks = 245)
     public static void nativeAssemblicatorCraftsTheGearDieFromPressedParts(GameTestHelper test) {
         var press = place(test, MACHINE, Variant.ULTIMATE_PRESSING);
         var assemblerPos = new BlockPos(2, 1, 0);
@@ -575,21 +543,20 @@ public final class SolidProcessorIntegrationTest {
         test.assertTrue(pressOutput != null && assembledOutput != null, "Both machines must expose a native output");
 
         var pressSlots = press.getInventorySlots(null);
-        pressSlots.get(3).setStack(EnthalpyItems.FORMING_MOLD.toStack());
         for (int index : List.of(0, 4, 6, 8)) {
-            pressSlots.get(index).setStack(new ItemStack(Items.IRON_INGOT));
+            pressSlots.get(index).setStack(new ItemStack(item("invar_ingot")));
         }
         press.energy().setEnergy(4 * PLATE_ENERGY);
-        test.runAfterDelay(43, () -> {
+        test.runAfterDelay(123, () -> {
             var assemblerSlots = assembler.getInventorySlots(null);
             int firstGridSlot = 19;
             int[] platePositions = {1, 3, 5, 7};
             for (int column = 0; column < platePositions.length; column++) {
                 ItemStack plate = pressOutput.extractItem(column, 1, false);
-                test.assertTrue(plate.is(EnthalpyItems.IRON_PLATE.get()), "The auto-crafter must receive a physically pressed plate");
+                test.assertTrue(plate.is(item("invar_plate")), "The auto-crafter must receive a physically pressed plate");
                 assemblerSlots.get(firstGridSlot + platePositions[column]).setStack(plate);
             }
-            assemblerSlots.get(firstGridSlot + 4).setStack(new ItemStack(Items.FLINT));
+            assemblerSlots.get(firstGridSlot + 4).setStack(new ItemStack(item("diamond_gear")));
             assembler.encodeFormula();
             test.runAfterDelay(3, () -> {
                 assembler.nextMode();
@@ -602,7 +569,7 @@ public final class SolidProcessorIntegrationTest {
                     test.assertTrue(ItemStack.matches(assembledOutput.extractItem(0, 2, false), EnthalpyItems.GEAR_DIE.toStack())
                                     && assemblerSlots.subList(1, firstGridSlot + 9).stream().allMatch(slot -> slot.isEmpty())
                                     && assembler.hasValidFormula() && energy.getEnergy() < supplied,
-                            "The native automation must consume exactly four plates and one flint, producing one gear die");
+                            "The native automation must consume exactly four plates and one diamond gear, producing one gear die");
                     test.succeed();
                 });
             });
@@ -665,11 +632,15 @@ public final class SolidProcessorIntegrationTest {
                 "Each completed centrifuging batch must produce one dirt and one wheat");
     }
 
+    private static Item item(String name) {
+        return BuiltInRegistries.ITEM.getOptional(ResourceLocation.fromNamespaceAndPath("mekenthalpy", name)).orElseThrow();
+    }
+
     private static int centrifugeInput(int line) {
         return line == 0 ? 0 : 3 * line + 1;
     }
 
-    private static int pyrolyzerInput(int line) {
+    private static int crystallizerInput(int line) {
         return line == 0 ? 0 : 2 * line + 1;
     }
 }

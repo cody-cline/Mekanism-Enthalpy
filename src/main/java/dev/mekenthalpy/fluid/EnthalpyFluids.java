@@ -2,7 +2,9 @@ package dev.mekenthalpy.fluid;
 
 import dev.mekenthalpy.Enthalpy;
 import java.util.List;
+import java.util.function.UnaryOperator;
 import mekanism.common.registration.impl.FluidDeferredRegister;
+import mekanism.common.registration.impl.FluidDeferredRegister.FluidTypeRenderProperties;
 import mekanism.common.registration.impl.FluidDeferredRegister.MekanismFluidType;
 import mekanism.common.registration.impl.FluidRegistryObject;
 import net.minecraft.resources.ResourceLocation;
@@ -11,46 +13,18 @@ import net.minecraft.world.level.block.LiquidBlock;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.fluids.BaseFlowingFluid;
+import net.neoforged.neoforge.fluids.FluidType;
 
 public final class EnthalpyFluids {
     private static final FluidDeferredRegister FLUIDS = new FluidDeferredRegister(Enthalpy.MOD_ID);
-    public static final FluidRegistryObject<MekanismFluidType, BaseFlowingFluid.Source, BaseFlowingFluid.Flowing, LiquidBlock, BucketItem> CONCENTRATED_BRINE =
-            FLUIDS.register("concentrated_brine", properties -> properties.density(1_250).viscosity(1_350).canConvertToSource(false),
-                    render -> render.texture(ResourceLocation.withDefaultNamespace("block/water_still"),
-                            ResourceLocation.withDefaultNamespace("block/water_flow")).tint(0xFF8EBDAD));
-    public static final FluidRegistryObject<MekanismFluidType, BaseFlowingFluid.Source, BaseFlowingFluid.Flowing, LiquidBlock, BucketItem> BIOMASS_OIL =
-            FLUIDS.register("biomass_oil", properties -> properties.density(900).viscosity(1_600).canConvertToSource(false),
-                    render -> render.texture(ResourceLocation.withDefaultNamespace("block/water_still"),
-                            ResourceLocation.withDefaultNamespace("block/water_flow")).tint(0xFFAD7829));
-
-    public static final FluidRegistryObject<MekanismFluidType, BaseFlowingFluid.Source, BaseFlowingFluid.Flowing, LiquidBlock, BucketItem> LATEX = register("latex", 1060, 2100, 0xFFF2E4BB);
-    public static final FluidRegistryObject<MekanismFluidType, BaseFlowingFluid.Source, BaseFlowingFluid.Flowing, LiquidBlock, BucketItem> RESIN = register("resin", 1100, 3800, 0xFFE3A15B);
-    public static final FluidRegistryObject<MekanismFluidType, BaseFlowingFluid.Source, BaseFlowingFluid.Flowing, LiquidBlock, BucketItem> SAP = register("sap", 1020, 1250, 0xFFBFD88E);
-    public static final FluidRegistryObject<MekanismFluidType, BaseFlowingFluid.Source, BaseFlowingFluid.Flowing, LiquidBlock, BucketItem> TREE_OIL = register("tree_oil", 860, 1450, 0xFFCCA552);
-    public static final FluidRegistryObject<MekanismFluidType, BaseFlowingFluid.Source, BaseFlowingFluid.Flowing, LiquidBlock, BucketItem> CRUDE_OIL = register("crude_oil", 970, 2900, 0xFF343436);
-    public static final FluidRegistryObject<MekanismFluidType, BaseFlowingFluid.Source, BaseFlowingFluid.Flowing, LiquidBlock, BucketItem> LIGHT_OIL = register("light_oil", 860, 1400, 0xFFE2A157);
-    public static final FluidRegistryObject<MekanismFluidType, BaseFlowingFluid.Source, BaseFlowingFluid.Flowing, LiquidBlock, BucketItem> HEAVY_OIL = register("heavy_oil", 1070, 4200, 0xFF604C48);
-    public static final FluidRegistryObject<MekanismFluidType, BaseFlowingFluid.Source, BaseFlowingFluid.Flowing, LiquidBlock, BucketItem> REFINED_FUEL = register("refined_fuel", 820, 950, 0xFFDBB656);
-    public static final FluidRegistryObject<MekanismFluidType, BaseFlowingFluid.Source, BaseFlowingFluid.Flowing, LiquidBlock, BucketItem> CREOSOTE = register("creosote", 1080, 2000, 0xFF895939);
     public static final FluidRegistryObject<MekanismFluidType, BaseFlowingFluid.Source, BaseFlowingFluid.Flowing, LiquidBlock, BucketItem> REDSTONE =
-            register("redstone", 1250, 2050, 0xFFE05255, 5);
+            molten("redstone", 1250, 2050, 0xFFF0403A, 5);
     public static final FluidRegistryObject<MekanismFluidType, BaseFlowingFluid.Source, BaseFlowingFluid.Flowing, LiquidBlock, BucketItem> GLOWSTONE =
-            register("glowstone", 800, 1280, 0xFFF4D071, 15);
+            molten("glowstone", 800, 1280, 0xFFFFF08A, 15);
     public static final FluidRegistryObject<MekanismFluidType, BaseFlowingFluid.Source, BaseFlowingFluid.Flowing, LiquidBlock, BucketItem> ENDER =
-            register("ender", 1040, 1650, 0xFF46A995, 3);
-    public static final FluidRegistryObject<MekanismFluidType, BaseFlowingFluid.Source, BaseFlowingFluid.Flowing, LiquidBlock, BucketItem> SYRUP =
-            register("syrup", 1120, 3250, 0xFFAD7645);
+            thick("ender", 1040, 1650, 0xFF46A995, 3);
     public static final FluidRegistryObject<MekanismFluidType, BaseFlowingFluid.Source, BaseFlowingFluid.Flowing, LiquidBlock, BucketItem> HONEY =
-            register("honey", 1400, 5000, 0xFFE99737);
-
-    public static final FluidRegistryObject<MekanismFluidType, BaseFlowingFluid.Source, BaseFlowingFluid.Flowing, LiquidBlock, BucketItem> PYROTHEUM =
-            register("pyrotheum", 2000, 3500, 0xFFFF6B13, 15);
-    public static final FluidRegistryObject<MekanismFluidType, BaseFlowingFluid.Source, BaseFlowingFluid.Flowing, LiquidBlock, BucketItem> CRYOTHEUM =
-            register("cryotheum", 1500, 2500, 0xFF52E7FF, 6);
-    public static final FluidRegistryObject<MekanismFluidType, BaseFlowingFluid.Source, BaseFlowingFluid.Flowing, LiquidBlock, BucketItem> AEROTHEUM =
-            register("aerotheum", 250, 750, 0xFFCEFF81, 4);
-    public static final FluidRegistryObject<MekanismFluidType, BaseFlowingFluid.Source, BaseFlowingFluid.Flowing, LiquidBlock, BucketItem> PETROTHEUM =
-            register("petrotheum", 2600, 4000, 0xFFAF723E);
+            thick("honey", 1400, 5000, 0xFFE99737, 0);
 
     private EnthalpyFluids() {
     }
@@ -67,25 +41,33 @@ public final class EnthalpyFluids {
     }
 
     public static List<FluidRegistryObject<MekanismFluidType, BaseFlowingFluid.Source, BaseFlowingFluid.Flowing, LiquidBlock, BucketItem>> entries() {
-        return List.of(CONCENTRATED_BRINE, BIOMASS_OIL, LATEX, RESIN, SAP, TREE_OIL,
-                CRUDE_OIL, LIGHT_OIL, HEAVY_OIL, REFINED_FUEL, CREOSOTE, REDSTONE, GLOWSTONE, ENDER, SYRUP, HONEY,
-                PYROTHEUM, CRYOTHEUM, AEROTHEUM, PETROTHEUM);
+        return List.of(REDSTONE, GLOWSTONE, ENDER, HONEY);
     }
 
-    private static FluidRegistryObject<MekanismFluidType, BaseFlowingFluid.Source, BaseFlowingFluid.Flowing, LiquidBlock, BucketItem> register(
-            String name, int density, int viscosity, int tint) {
-        return register(name, density, viscosity, tint, 0);
-    }
-
-    private static FluidRegistryObject<MekanismFluidType, BaseFlowingFluid.Source, BaseFlowingFluid.Flowing, LiquidBlock, BucketItem> register(
+    /** Glows from orange to white like lava. The tint is the brightest colour. */
+    private static FluidRegistryObject<MekanismFluidType, BaseFlowingFluid.Source, BaseFlowingFluid.Flowing, LiquidBlock, BucketItem> molten(
             String name, int density, int viscosity, int tint, int light) {
+        return register(name, density, viscosity, light, render -> opaque(render, "molten").tint(tint));
+    }
+
+    private static FluidRegistryObject<MekanismFluidType, BaseFlowingFluid.Source, BaseFlowingFluid.Flowing, LiquidBlock, BucketItem> thick(
+            String name, int density, int viscosity, int tint, int light) {
+        return register(name, density, viscosity, light, render -> opaque(render, "thick").tint(tint));
+    }
+
+    // Water's overlays, for glass and for the player's view, belong to see-through fluids.
+    private static FluidTypeRenderProperties opaque(FluidTypeRenderProperties render, String texture) {
+        return render.texture(ResourceLocation.fromNamespaceAndPath(Enthalpy.MOD_ID, "block/fluid/" + texture + "_still"),
+                ResourceLocation.fromNamespaceAndPath(Enthalpy.MOD_ID, "block/fluid/" + texture + "_flow"), null).renderOverlay(null);
+    }
+
+    public static boolean isOpaque(FluidType type) {
+        return type instanceof MekanismFluidType fluid && fluid.stillTexture.getNamespace().equals(Enthalpy.MOD_ID);
+    }
+
+    private static FluidRegistryObject<MekanismFluidType, BaseFlowingFluid.Source, BaseFlowingFluid.Flowing, LiquidBlock, BucketItem> register(
+            String name, int density, int viscosity, int light, UnaryOperator<FluidTypeRenderProperties> look) {
         return FLUIDS.register(name, properties -> properties.density(density).viscosity(viscosity).lightLevel(light)
-                        .temperature(switch (name) {
-                            case "pyrotheum" -> 4000;
-                            case "cryotheum" -> 50;
-                            default -> 300;
-                        }).canConvertToSource(false),
-                render -> render.texture(ResourceLocation.withDefaultNamespace("block/water_still"),
-                        ResourceLocation.withDefaultNamespace("block/water_flow")).tint(tint));
+                        .temperature(300).canConvertToSource(false), look);
     }
 }

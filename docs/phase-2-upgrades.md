@@ -7,7 +7,6 @@
 | 物品 | 注册 ID | 默认规则 |
 | --- | --- | --- |
 | 硬化整体组件 | `mekenthalpy:hardened_integral_component` | 提供 1 个增幅槽。能源容量上限按原生值乘 1.5 |
-| 能源效率增幅 | `mekenthalpy:energy_efficiency_augment` | 需要硬化整体组件。每台最多 1 个，单条生产线每 tick 能耗按原生值乘 0.8 |
 
 这组倍率用于首轮验证。默认适用类型是电力熔炼炉的方块实体 ID `mekanism:energized_smelter`。Phase 2 通过 `MachineUpgrades` 的服务端接口操作。物品模型现阶段引用 Minecraft 自带贴图。电力熔炼炉、合成配方和界面已在下一阶段接入。 [Phase 3 电力熔炼炉](phase-3-smelter.md)
 
@@ -18,7 +17,7 @@
 | 相对路径 | 字段与范围 |
 | --- | --- |
 | `data/mekenthalpy/mekenthalpy/integral_components/hardened_integral_component.json` | `machine_types` 为非空方块实体类型 ID 列表，`augment_slots` 为 0–8 的整数，`energy_capacity_multiplier` 为 1–16 |
-| `data/mekenthalpy/mekenthalpy/augments/energy_efficiency_augment.json` | `machine_types` 为非空方块实体类型 ID 列表，`required_component` 为前置物品 ID，`max_per_machine` 为 1–8 的整数，`energy_usage_multiplier` 为 0.01–1 |
+| `data/mekenthalpy/mekenthalpy/augments/<增幅>.json` | `machine_types` 为非空方块实体类型 ID 列表，`required_component` 为前置物品 ID，`max_per_machine` 为 1–8 的整数，`energy_usage_multiplier` 为 0.01–1 |
 
 规则文件映射至同命名空间和相对文件名的已注册物品。资源层按正常数据包优先级覆盖。同一个物品拥有两类规则，或有任一规则解析错误时，整次重载失败并保留先前有效的规则。
 

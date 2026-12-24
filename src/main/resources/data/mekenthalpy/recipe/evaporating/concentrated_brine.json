@@ -1,5 +1,0 @@
-{
-  "type": "mekanism:evaporating",
-  "input": {"fluid": "mekenthalpy:concentrated_brine", "amount": 5},
-  "output": {"id": "mekanism:lithium", "amount": 2}
-}

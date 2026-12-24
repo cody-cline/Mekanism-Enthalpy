@@ -2,8 +2,6 @@ package dev.mekenthalpy.tests;
 
 import com.mojang.logging.LogUtils;
 import dev.mekenthalpy.item.EnthalpyItems;
-import dev.mekenthalpy.machine.BufferBlocks;
-import dev.mekenthalpy.machine.BufferTile;
 import dev.mekenthalpy.machine.FluidTransposerBlocks;
 import dev.mekenthalpy.machine.FluidTransposerTile;
 import dev.mekenthalpy.machine.OrganicInfuserBlocks;
@@ -12,10 +10,10 @@ import dev.mekenthalpy.upgrade.MachineUpgrades;
 import java.util.ArrayList;
 import java.util.List;
 import mekanism.api.RelativeSide;
-import mekanism.common.lib.transmitter.TransmissionType;
+import mekanism.common.lib.transmitter.ConnectionType;
 import mekanism.common.registries.MekanismBlocks;
+import mekanism.common.tile.TileEntityFluidTank;
 import mekanism.common.tile.base.TileEntityMekanism;
-import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.transmitter.TileEntityMechanicalPipe;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -61,8 +59,6 @@ public final class FarmersDelightIntegrationTest {
             test.assertTrue(manager.byKey(id("organic_infusing/" + crop.name())).isPresent() == enabled,
                     "Each third-party recipe must follow its mod condition");
         }
-        test.assertTrue(manager.byKey(ResourceLocation.fromNamespaceAndPath("mekenthalpy", "organic_infusing/tomato")).isPresent(),
-                "The original native crop route must remain registered");
         if (!enabled) {
             test.succeed();
             return;
@@ -90,11 +86,6 @@ public final class FarmersDelightIntegrationTest {
             tiles.add(tile);
             seeds.add(seed);
         }
-        var nativeMke = placeInfuser(test, area.south(2));
-        seed(test, nativeMke, stack("mekenthalpy:tomato_seeds", 1));
-        test.assertTrue(port(test, nativeMke, RelativeSide.RIGHT).insertItem(0, new ItemStack(Items.BONE_MEAL), false).isEmpty(),
-                "The legacy native tomato fixture must accept its required bone meal");
-        nativeMke.energy().setEnergy(2_400);
 
         test.runAfterDelay(13, () -> {
             for (int i = 0; i < CROPS.size(); i++) {
@@ -137,9 +128,6 @@ public final class FarmersDelightIntegrationTest {
                                 && tile.saveWithoutMetadata(level.registryAccess()).getInt("mekenthalpy_device_experience_hundredths") == 15,
                         "The original IDs and exact saved results must settle once for " + crop.name());
             }
-            test.assertTrue(ItemStack.matches(port(test, nativeMke, RelativeSide.FRONT).getStackInSlot(0), stack("mekenthalpy:tomato", 1))
-                            && nativeMke.energy().getEnergy() == 0,
-                    "The original MKE seed must still produce the original tomato with the old cost");
             LogUtils.getLogger().info("MKE_FD_QA: all four cultures settled saved samples without fertilizer");
             test.succeed();
         });
@@ -167,20 +155,15 @@ public final class FarmersDelightIntegrationTest {
             return;
         }
 
-        level.setBlockAndUpdate(at, BufferBlocks.Variant.FLUIDS.block().defaultBlockState()
-                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST));
-        BufferTile source = (BufferTile) level.getBlockEntity(at);
-        var inputSide = RelativeSide.LEFT.getDirection(source.getDirection());
-        var input = level.getCapability(Capabilities.FluidHandler.BLOCK, at, inputSide);
-        test.assertTrue(input != null, "The MEK-compatible reservoir must expose the native fill side");
+        level.setBlockAndUpdate(at, MekanismBlocks.BASIC_FLUID_TANK.get().defaultBlockState());
+        var source = ((TileEntityFluidTank) level.getBlockEntity(at)).fluidTank;
+        var input = level.getCapability(Capabilities.FluidHandler.BLOCK, at, Direction.UP);
+        test.assertTrue(input != null, "The MEK tank must expose the native fill side");
         var emptied = FluidUtil.tryEmptyContainer(milk, input, 1_000, null, true);
-        test.assertTrue(emptied.isSuccess() && emptied.getResult().is(Items.BUCKET) && source.tank(0).getFluidAmount() == 1_000,
+        test.assertTrue(emptied.isSuccess() && emptied.getResult().is(Items.BUCKET) && source.getFluidAmount() == 1_000,
                 "The real vanilla bucket must return one empty bucket and deliver exactly one full dose source");
-        var config = source.getConfig().getConfig(TransmissionType.FLUID);
-        config.setDataType(DataType.OUTPUT_1, RelativeSide.FRONT);
-        source.getConfig().sideChanged(TransmissionType.FLUID, RelativeSide.FRONT);
-        config.setEjecting(true);
         level.setBlockAndUpdate(at.east(), MekanismBlocks.BASIC_MECHANICAL_PIPE.get().defaultBlockState());
+        ((TileEntityMechanicalPipe) level.getBlockEntity(at.east())).getTransmitter().setConnectionTypeRaw(Direction.WEST, ConnectionType.PULL);
         var inlet = port(test, bottler, RelativeSide.LEFT);
         for (int line = 0; line < 4; line++) {
             test.assertTrue(inlet.insertItem(line, new ItemStack(Items.GLASS_BOTTLE), false).isEmpty(),
@@ -195,7 +178,7 @@ public final class FarmersDelightIntegrationTest {
                         "Each fed bottle must contain one Farmer's Delight milk dose");
             }
             var pipe = (TileEntityMechanicalPipe) level.getBlockEntity(at.east());
-            test.assertTrue(outputs.getStackInSlot(4).isEmpty() && bottler.inputTank(4).isEmpty() && source.tank(0).isEmpty()
+            test.assertTrue(outputs.getStackInSlot(4).isEmpty() && bottler.inputTank(4).isEmpty() && source.isEmpty()
                             && pipe.getTransmitter().getBufferWithFallback().isEmpty() && bottler.energy().getEnergy() == 0,
                     "One milk bucket and 8,000 J must produce exactly four bottles and no liquid remainder");
             LogUtils.getLogger().info("MKE_FD_QA: the real milk bucket produced four bottles via a Mekanism pipe");

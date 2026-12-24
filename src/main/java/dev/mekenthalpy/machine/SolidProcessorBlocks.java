@@ -57,7 +57,6 @@ public final class SolidProcessorBlocks {
         boolean centrifuge = variant.kind.hasSecondary();
         String description = "description.mekenthalpy." + switch (variant.kind) {
             case CENTRIFUGING -> "centrifuge";
-            case PYROLYZING -> "pyrolyzer";
             case PRESSING -> "mechanical_press";
             case CRYSTALLIZING -> "brine_crystallizer";
             case BREWING -> "potion_brewer";
@@ -65,7 +64,6 @@ public final class SolidProcessorBlocks {
         var sound = centrifuge ? MekanismSounds.ROTARY_CONDENSENTRATOR : MekanismSounds.ENERGIZED_SMELTER;
         long baseUsage = switch (variant.kind) {
             case CENTRIFUGING, CRYSTALLIZING -> 60L;
-            case PYROLYZING -> 80L;
             case PRESSING -> 40L;
             case BREWING -> 30L;
         };
@@ -99,11 +97,6 @@ public final class SolidProcessorBlocks {
         ADVANCED_CENTRIFUGING("advanced_centrifuging_factory", Kind.CENTRIFUGING, FactoryTier.ADVANCED),
         ELITE_CENTRIFUGING("elite_centrifuging_factory", Kind.CENTRIFUGING, FactoryTier.ELITE),
         ULTIMATE_CENTRIFUGING("ultimate_centrifuging_factory", Kind.CENTRIFUGING, FactoryTier.ULTIMATE),
-        PYROLYZER("pyrolyzer", Kind.PYROLYZING, null),
-        BASIC_PYROLYZING("basic_pyrolyzing_factory", Kind.PYROLYZING, FactoryTier.BASIC),
-        ADVANCED_PYROLYZING("advanced_pyrolyzing_factory", Kind.PYROLYZING, FactoryTier.ADVANCED),
-        ELITE_PYROLYZING("elite_pyrolyzing_factory", Kind.PYROLYZING, FactoryTier.ELITE),
-        ULTIMATE_PYROLYZING("ultimate_pyrolyzing_factory", Kind.PYROLYZING, FactoryTier.ULTIMATE),
         PRESS("mechanical_press", Kind.PRESSING, null),
         BASIC_PRESSING("basic_pressing_factory", Kind.PRESSING, FactoryTier.BASIC),
         ADVANCED_PRESSING("advanced_pressing_factory", Kind.PRESSING, FactoryTier.ADVANCED),

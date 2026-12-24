@@ -1,0 +1,8 @@
+{
+  "type": "mekenthalpy:pressing",
+  "input": {"item": "minecraft:sweet_berries", "count": 3},
+  "primary": {"id": "minecraft:honey_bottle"},
+  "reagent": {"item": "minecraft:glass_bottle", "count": 1},
+  "ticks": 40,
+  "energy_per_tick": 40
+}

@@ -4,6 +4,7 @@ import dev.mekenthalpy.Enthalpy;
 import dev.mekenthalpy.integration.mekanism.MekanismMachineSupport;
 import dev.mekenthalpy.integration.mekanism.MultiblockGeneratorSupport;
 import dev.mekenthalpy.integration.mekanism.NativeProcessingExperience;
+import dev.mekenthalpy.item.filter.IngressFilterItem;
 import dev.mekenthalpy.machine.EnthalpyConfigurableTile;
 import dev.mekenthalpy.machine.ExperienceSource;
 import dev.mekenthalpy.miner.MinerBridge;
@@ -18,13 +19,19 @@ import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
 import java.util.Arrays;
 import java.util.List;
+import mekanism.api.Action;
+import mekanism.api.AutomationType;
+import mekanism.api.Upgrade;
 import mekanism.api.security.IBlockSecurityUtils;
 import mekanism.common.Mekanism;
 import mekanism.common.inventory.container.SelectedWindowData;
 import mekanism.common.inventory.container.sync.SyncableByteArray;
 import mekanism.common.inventory.container.sync.SyncableItemStack;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
+import mekanism.common.item.interfaces.IUpgradeItem;
 import mekanism.common.tile.base.TileEntityMekanism;
+import mekanism.common.tile.machine.TileEntityFormulaicAssemblicator;
+import mekanism.common.util.UpgradeUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -38,25 +45,38 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.neoforged.neoforge.items.wrapper.PlayerMainInvWrapper;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import org.jetbrains.annotations.Nullable;
 
 public final class MachineAugmentControl {
     public static final int EJECTION_PART = MachineUpgrades.EJECTION_SOCKET + 1;
     public static final int PARTS = MachineUpgrades.AUGMENT_SLOT_COUNT + 1;
+    public static final int SPEED_PART = PARTS;
+    /** Mekanism's own upgrades follow, in the order of its enum. */
+    public static final int NATIVE_PART = SPEED_PART + MachineUpgrades.SPEED_SOCKETS;
 
     private MachineAugmentControl() {
     }
 
     public static void register(IEventBus bus) {
         bus.addListener(MachineAugmentControl::registerPackets);
+        NeoForge.EVENT_BUS.addListener(MachineAugmentControl::returnLooseUpgrades);
     }
 
     private static void registerPackets(RegisterPayloadHandlersEvent event) {
-        event.registrar("2")
+        event.registrar("3")
                 .playToServer(PartClick.TYPE, PartClick.CODEC, (packet, context) -> {
                     if (context.player() instanceof ServerPlayer player) {
                         handle(player, packet);
+                    }
+                })
+                .playToServer(PartTake.TYPE, PartTake.CODEC, (packet, context) -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        take(player, packet);
                     }
                 })
                 .playToServer(SortToggle.TYPE, SortToggle.CODEC, (packet, context) -> {
@@ -88,20 +108,48 @@ public final class MachineAugmentControl {
     }
 
     public static void handle(ServerPlayer player, PartClick packet) {
-        var menu = usableMenu(player, packet.menuId());
-        if (menu == null || packet.slot() < 0 || packet.slot() >= PARTS) {
-            return;
-        }
+        var menu = partMenu(player, packet.menuId(), packet.slot());
+        if (menu == null) return;
         var machine = menu.getTileEntity();
-        if (!MekanismMachineSupport.supports(machine)) {
+        if (packet.slot() >= NATIVE_PART) {
+            changeUpgrade(menu, machine, packet.slot(), packet.single(), player);
+        } else if (packet.single() && menu.getCarried().isEmpty() && isFilterPart(packet.slot(), installedPart(machine, packet.slot()))) {
+            IngressFilterMenu.openInstalled(player, machine, packet.slot() - 1);
+            return;
+        } else {
+            changePart(menu, machine, packet.slot(), packet.single(), player);
+        }
+        menu.broadcastChanges();
+    }
+
+    /** Moves everything in one slot to the player's inventory. What does not fit stays in the machine. */
+    public static void take(ServerPlayer player, PartTake packet) {
+        var menu = partMenu(player, packet.menuId(), packet.slot());
+        if (menu == null) return;
+        var machine = menu.getTileEntity();
+        var upgrade = packet.slot() >= NATIVE_PART ? upgradeAt(machine, packet.slot()) : null;
+        if (packet.slot() >= NATIVE_PART && upgrade == null) return;
+        var part = upgrade == null ? installedPart(machine, packet.slot())
+                : UpgradeUtils.getStack(upgrade, machine.getComponent().getUpgrades(upgrade));
+        if (part.isEmpty()) return;
+        int room = part.getCount() - ItemHandlerHelper.insertItemStacked(new PlayerMainInvWrapper(player.getInventory()), part, true).getCount();
+        if (room == 0) {
+            player.displayClientMessage(Component.translatable("message.mekenthalpy.inventory_full"), true);
             return;
         }
-        if (!packet.filter()) {
-            changePart(menu, machine, packet.slot(), player);
-            menu.broadcastChanges();
-        } else if (packet.slot() > 0 && packet.slot() < EJECTION_PART && menu.getCarried().isEmpty()) {
-            IngressFilterMenu.openInstalled(player, machine, packet.slot() - 1);
-        }
+        ItemHandlerHelper.giveItemToPlayer(player,
+                upgrade == null ? removePart(player, machine, packet.slot(), room) : removeUpgrade(machine, upgrade, room));
+        menu.broadcastChanges();
+    }
+
+    @Nullable
+    private static MekanismTileContainer<?> partMenu(ServerPlayer player, int menuId, int slot) {
+        var menu = usableMenu(player, menuId);
+        return menu != null && slot >= 0 && MekanismMachineSupport.supports(menu.getTileEntity()) ? menu : null;
+    }
+
+    public static boolean isFilterPart(int slot, ItemStack part) {
+        return slot > 0 && slot < EJECTION_PART && part.getItem() instanceof IngressFilterItem;
     }
 
     public static boolean claimExperience(ServerPlayer player, int menuId) {
@@ -120,7 +168,7 @@ public final class MachineAugmentControl {
     }
 
     @Nullable
-    static ExperienceSource experienceSource(TileEntityMekanism machine) {
+    public static ExperienceSource experienceSource(TileEntityMekanism machine) {
         return machine instanceof ExperienceSource source ? source : NativeProcessingExperience.find(machine);
     }
 
@@ -145,20 +193,39 @@ public final class MachineAugmentControl {
         return MekanismMachineSupport.supports(machine) && MachineUpgrades.canInstall(machine);
     }
 
-    private static void changePart(AbstractContainerMenu menu, TileEntityMekanism machine, int slot, ServerPlayer player) {
+    private static ItemStack installedPart(TileEntityMekanism machine, int slot) {
+        if (slot == 0) return MachineUpgrades.component(machine);
+        return slot < SPEED_PART ? MachineUpgrades.augment(machine, slot - 1) : MachineUpgrades.speedAmplifier(machine, slot - SPEED_PART);
+    }
+
+    private static ItemStack removePart(ServerPlayer player, TileEntityMekanism machine, int slot, int max) {
+        var removed = slot == 0 ? MachineUpgrades.removeComponent(machine, max)
+                : slot < SPEED_PART ? MachineUpgrades.removeAugment(machine, slot - 1) : MachineUpgrades.removeSpeed(machine, slot - SPEED_PART, max);
+        if (removed.isEmpty() && MultiblockGeneratorSupport.isPart(machine) && !installedPart(machine, slot).isEmpty()) {
+            player.displayClientMessage(Component.translatable("message.mekenthalpy.multiblock_drain_before_removal"), true);
+        }
+        return removed;
+    }
+
+    private static ItemStack removeUpgrade(TileEntityMekanism machine, Upgrade type, int max) {
+        var component = machine.getComponent();
+        int amount = Math.min(max, component.getUpgrades(type));
+        // Mekanism hands removed upgrades to its output slot, all of them or one at a time.
+        for (int i = 0; i < amount; i++) component.removeUpgrade(type, false);
+        // It only tells players nearby about added mufflers, and their volume depends on the count.
+        if (type == Upgrade.MUFFLING && amount > 0) machine.sendUpdatePacket();
+        return component.getUpgradeOutputSlot().extractItem(amount, Action.EXECUTE, AutomationType.MANUAL);
+    }
+
+    private static void changePart(AbstractContainerMenu menu, TileEntityMekanism machine, int slot, boolean single, ServerPlayer player) {
         var carried = menu.getCarried();
         if (carried.isEmpty()) {
-            var removed = slot == 0 ? MachineUpgrades.removeComponent(machine) : MachineUpgrades.removeAugment(machine, slot - 1);
-            if (removed.isEmpty() && MultiblockGeneratorSupport.isPart(machine)
-                    && !(slot == 0 ? MachineUpgrades.component(machine) : MachineUpgrades.augment(machine, slot - 1)).isEmpty()) {
-                player.displayClientMessage(Component.translatable("message.mekenthalpy.multiblock_drain_before_removal"), true);
-            }
-            menu.setCarried(removed);
+            menu.setCarried(removePart(player, machine, slot, single ? 1 : Integer.MAX_VALUE));
         } else if (canEquip(machine)) {
             boolean local = carried.getItem() instanceof VeinResonatorItem card && !card.remote();
-            var result = MachineUpgrades.installMachinePart(machine, carried, slot - 1);
+            var result = MachineUpgrades.installMachinePart(machine, carried, slot - 1, single ? 1 : Integer.MAX_VALUE);
             if (result == MachineUpgrades.InstallResult.INSTALLED) {
-                // Give menu synchronization a fresh cursor value after the one-item install.
+                // Give menu synchronization a fresh cursor value after the install.
                 menu.setCarried(carried.isEmpty() ? ItemStack.EMPTY : carried.copy());
                 if (local) warnAboutRange(player, machine);
             } else {
@@ -166,6 +233,54 @@ public final class MachineAugmentControl {
             }
         } else {
             player.displayClientMessage(Component.translatable("message.mekenthalpy.recovery_only"), true);
+        }
+    }
+
+    @Nullable
+    private static Upgrade supportedUpgrade(TileEntityMekanism machine, ItemStack stack) {
+        var type = stack.getItem() instanceof IUpgradeItem item ? item.getUpgradeType(stack) : null;
+        return type != null && acceptsUpgrade(machine, type) ? type : null;
+    }
+
+    private static boolean acceptsUpgrade(TileEntityMekanism machine, Upgrade type) {
+        return type != Upgrade.SPEED && machine.supportsUpgrades() && machine.getComponent().supports(type);
+    }
+
+    @Nullable
+    private static Upgrade upgradeAt(TileEntityMekanism machine, int slot) {
+        int ordinal = slot - NATIVE_PART;
+        return ordinal < Upgrade.values().length && acceptsUpgrade(machine, Upgrade.values()[ordinal]) ? Upgrade.values()[ordinal] : null;
+    }
+
+    private static void changeUpgrade(AbstractContainerMenu menu, TileEntityMekanism machine, int slot, boolean single, ServerPlayer player) {
+        var type = upgradeAt(machine, slot);
+        if (type == null) return;
+        var carried = menu.getCarried();
+        if (carried.isEmpty()) {
+            menu.setCarried(removeUpgrade(machine, type, single ? 1 : Integer.MAX_VALUE));
+        } else if (supportedUpgrade(machine, carried) == type) {
+            int added = machine.getComponent().addUpgrades(type, single ? 1 : carried.getCount());
+            if (added > 0) {
+                menu.setCarried(carried.getCount() == added ? ItemStack.EMPTY : carried.copyWithCount(carried.getCount() - added));
+            } else {
+                player.displayClientMessage(Component.translatable("message.mekenthalpy.install.upgrade_full"), true);
+            }
+        } else {
+            player.displayClientMessage(Component.translatable("message.mekenthalpy.install.wrong_socket"), true);
+        }
+    }
+
+    /** The hidden Mekanism tab could still hold upgrades from an older save in its two slots. */
+    private static void returnLooseUpgrades(PlayerContainerEvent.Open event) {
+        var player = event.getEntity();
+        if (player.isFakePlayer() || !(event.getContainer() instanceof MekanismTileContainer<?> menu)
+                || ((MenuView) menu).mekenthalpy$parts() == null || !menu.getTileEntity().supportsUpgrades()
+                || !canUse(player, menu)) return;
+        var component = menu.getTileEntity().getComponent();
+        for (var slot : List.of(component.getUpgradeSlot(), component.getUpgradeOutputSlot())) {
+            var stack = slot.getStack().copy();
+            slot.setEmpty();
+            ItemHandlerHelper.giveItemToPlayer(player, stack);
         }
     }
 
@@ -182,8 +297,10 @@ public final class MachineAugmentControl {
     public static boolean handleNativePartClick(MekanismTileContainer<?> menu, int slotId, int button, ClickType action, Player player) {
         if (slotId < 0 || slotId >= menu.slots.size() || button < 0 || button > 1) return false;
         var tile = menu.getTileEntity();
-        if (tile.getBlockState().getBlockHolder().unwrapKey().filter(key -> key.location().getNamespace().equals(Mekanism.MODID)).isEmpty()) return false;
         var window = player instanceof ServerPlayer ? menu.getSelectedWindow(player.getUUID()) : menu.getSelectedWindow();
+        // Other machines can use these items as ingredients, so they only take them as parts while a window is open.
+        if (window == null && (tile instanceof TileEntityFormulaicAssemblicator || tile.getBlockState().getBlockHolder().unwrapKey()
+                .filter(key -> key.location().getNamespace().equals(Mekanism.MODID)).isEmpty())) return false;
         Slot slot = menu.getSlot(slotId);
         boolean fromInventory = action == ClickType.QUICK_MOVE && slot.container == player.getInventory()
                 && slot.getContainerSlot() < 36 && slot.mayPickup(player);
@@ -195,18 +312,28 @@ public final class MachineAugmentControl {
         }
         var source = fromInventory ? slot.getItem() : menu.getCarried();
         if (source.isEmpty()) return false;
+        var upgrade = fromInventory ? supportedUpgrade(tile, source) : null;
         // The server sends the exact remainder through normal menu synchronization.
-        if (!(player instanceof ServerPlayer serverPlayer)) return UpgradeTooltips.isClientMachinePart(source);
-        if (!MachineUpgrades.isMachinePart(serverPlayer.serverLevel(), source)) return false;
+        if (!(player instanceof ServerPlayer serverPlayer)) return upgrade != null || UpgradeTooltips.isClientMachinePart(source);
+        if (upgrade == null && !MachineUpgrades.isMachinePart(serverPlayer.serverLevel(), source)) return false;
         if (serverPlayer.containerMenu != menu || !canUse(player, menu)) return true;
+        if (upgrade != null) {
+            int added = tile.getComponent().addUpgrades(upgrade, source.getCount());
+            if (added == 0) return false;
+            var installed = source.copyWithCount(added);
+            slot.setByPlayer(source.getCount() == added ? ItemStack.EMPTY : source.copyWithCount(source.getCount() - added));
+            player.displayClientMessage(Component.translatable("message.mekenthalpy.part_installed", UpgradeTooltips.counted(installed)), true);
+            return true;
+        }
         var remainder = source.copy();
         var result = MachineUpgrades.installMachinePart(tile, remainder, -1);
         if (result == MachineUpgrades.InstallResult.INSTALLED) {
             var left = remainder.isEmpty() ? ItemStack.EMPTY : remainder;
+            var installed = source.copyWithCount(source.getCount() - left.getCount());
             if (fromInventory) slot.setByPlayer(left);
             else menu.setCarried(left);
             if (!(source.getItem() instanceof VeinResonatorItem card && !card.remote() && warnAboutRange(serverPlayer, tile))) {
-                player.displayClientMessage(Component.translatable("message.mekenthalpy.part_installed", source.getHoverName()), true);
+                player.displayClientMessage(Component.translatable("message.mekenthalpy.part_installed", UpgradeTooltips.counted(installed)), true);
             }
         } else {
             player.displayClientMessage(UpgradeTooltips.installationFailure(serverPlayer.serverLevel(), source, result), true);
@@ -231,8 +358,10 @@ public final class MachineAugmentControl {
                 CompatibleAugment::new
         ).apply(ByteBufCodecs.list());
 
-        private final ItemStack[] parts = new ItemStack[PARTS];
+        private final ItemStack[] parts = new ItemStack[NATIVE_PART];
+        private final TileEntityMekanism machine;
         private MachineAugmentPreview preview = MachineAugmentPreview.EMPTY;
+        private MachineSpeedPreview speed = MachineSpeedPreview.EMPTY;
         private boolean trackCompatibility;
         @Nullable private BlockPos accessPort;
         private final MachineUpgrades.AugmentCatalogue catalogue;
@@ -242,14 +371,19 @@ public final class MachineAugmentControl {
 
         public View(MekanismTileContainer<?> menu) {
             Arrays.fill(parts, ItemStack.EMPTY);
-            var machine = menu.getTileEntity();
+            machine = menu.getTileEntity();
             catalogue = new MachineUpgrades.AugmentCatalogue(machine);
             for (int slot = 0; slot < parts.length; slot++) {
                 int index = slot;
-                menu.track(SyncableItemStack.create(
-                        () -> index == 0 ? MachineUpgrades.component(machine) : MachineUpgrades.augment(machine, index - 1),
-                        stack -> parts[index] = stack));
+                // When only the count changes, the client resizes the stack this getter returns.
+                // A player's menu is still synchronized once after the machine is broken.
+                menu.track(SyncableItemStack.create(() -> machine.isRemote() ? parts[index]
+                        : machine.isRemoved() ? ItemStack.EMPTY : installedPart(machine, index), stack -> parts[index] = stack));
             }
+            menu.track(SyncableByteArray.create(() -> MachineSpeedPreview.capture(machine).pack(),
+                    data -> speed = MachineSpeedPreview.unpack(data)));
+            // Mekanism only sends these while its own upgrade window is open.
+            if (machine.supportsUpgrades()) machine.getComponent().getSpecificSyncableData().forEach(menu::track);
             menu.track(SyncableByteArray.create(() -> MachineAugmentPreview.capture(machine).pack(),
                     data -> preview = MachineAugmentPreview.unpack(data)));
             menu.track(SyncableByteArray.create(() -> trackCompatibility && !machine.isRemoved() ? packCompatibility() : NOT_TRACKING,
@@ -260,24 +394,43 @@ public final class MachineAugmentControl {
             return parts[slot];
         }
 
+        /** Mekanism upgrades this machine takes, in their native order. */
+        public List<Upgrade> upgrades() {
+            return Arrays.stream(Upgrade.values()).filter(type -> acceptsUpgrade(machine, type)).toList();
+        }
+
+        public int installed(Upgrade upgrade) {
+            return machine.getComponent().getUpgrades(upgrade);
+        }
+
         public void openedFromPort(BlockPos position) {
             accessPort = position.immutable();
         }
 
         public boolean showTab() {
-            return !preview.recoveryOnly() || preview.experience() > 0 || Arrays.stream(parts).anyMatch(stack -> !stack.isEmpty());
+            return showParts() || preview.experience() > 0 || !upgrades().isEmpty();
+        }
+
+        /** Installed parts stay reachable when the server no longer allows new ones. */
+        public boolean showParts() {
+            return !preview.recoveryOnly() || Arrays.stream(parts).anyMatch(stack -> !stack.isEmpty());
         }
 
         public boolean usable(int slot) {
-            return !preview.recoveryOnly() && (slot == EJECTION_PART ? preview.ejectionSocket() : preview.sockets() >= slot);
+            return !preview.recoveryOnly() && (slot >= SPEED_PART ? speed.supported()
+                    : slot == EJECTION_PART ? preview.ejectionSocket() : preview.sockets() >= slot);
         }
 
         public boolean active(int slot) {
-            return slot == 0 ? usable(0) : usable(slot) && (preview.activeMask() & 1 << (slot - 1)) != 0;
+            return slot == 0 || slot >= SPEED_PART ? usable(slot) : usable(slot) && (preview.activeMask() & 1 << (slot - 1)) != 0;
         }
 
         public MachineAugmentPreview preview() {
             return preview;
+        }
+
+        public MachineSpeedPreview speed() {
+            return speed;
         }
 
         @Nullable
@@ -333,16 +486,31 @@ public final class MachineAugmentControl {
         }
     }
 
-    public record PartClick(int menuId, int slot, boolean filter) implements CustomPacketPayload {
+    /** A single click (right button) moves one item, or opens the filter when the cursor is empty. */
+    public record PartClick(int menuId, int slot, boolean single) implements CustomPacketPayload {
         public static final Type<PartClick> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Enthalpy.MOD_ID, "machine_part_click"));
         private static final StreamCodec<ByteBuf, PartClick> CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, PartClick::menuId,
                 ByteBufCodecs.VAR_INT, PartClick::slot,
-                ByteBufCodecs.BOOL, PartClick::filter,
+                ByteBufCodecs.BOOL, PartClick::single,
                 PartClick::new);
 
         @Override
         public Type<PartClick> type() {
+            return TYPE;
+        }
+    }
+
+    /** A shift-click on an installed part. */
+    public record PartTake(int menuId, int slot) implements CustomPacketPayload {
+        public static final Type<PartTake> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Enthalpy.MOD_ID, "machine_part_take"));
+        private static final StreamCodec<ByteBuf, PartTake> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, PartTake::menuId,
+                ByteBufCodecs.VAR_INT, PartTake::slot,
+                PartTake::new);
+
+        @Override
+        public Type<PartTake> type() {
             return TYPE;
         }
     }

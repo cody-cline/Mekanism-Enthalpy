@@ -1,12 +1,23 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "pattern": ["ICI", "RTR", "ICI"],
+  "pattern": [
+    " G ",
+    "PCP",
+    " G "
+  ],
   "key": {
-    "I": {"item": "mekanism:alloy_infused"},
-    "C": {"tag": "c:ingots/copper"},
-    "R": {"item": "minecraft:redstone"},
-    "T": {"item": "mekanism:upgrade_speed"}
+    "G": {
+      "tag": "c:gears/lead"
+    },
+    "P": {
+      "tag": "c:plates/electrum"
+    },
+    "C": {
+      "item": "mekenthalpy:redstone_flux_coil"
+    }
   },
-  "result": {"id": "mekenthalpy:machine_speed_augment"}
+  "result": {
+    "id": "mekenthalpy:machine_speed_augment"
+  }
 }

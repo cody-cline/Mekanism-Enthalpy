@@ -226,20 +226,14 @@ public final class UtilityDeviceScreens {
                 int modeX = tile.fluidFilterSamples() > PAGE_SIZE ? 102 : 32;
                 addControl(UtilityDeviceMenu.FLUID_MODE, modeX, 16, 18);
                 addControl(UtilityDeviceMenu.EXACT_MODE, modeX + 21, 16, 18);
-                if (!tile.variant().servo()) {
-                    addControl(UtilityDeviceMenu.FLOW_PULL, 7, 36, 17);
-                    addControl(UtilityDeviceMenu.FLOW_FILTER_DIRECTION, 7, 54, 17);
-                }
+                addControl(UtilityDeviceMenu.FLOW_PULL, 7, 36, 17);
+                addControl(UtilityDeviceMenu.FLOW_FILTER_DIRECTION, 7, 54, 17);
                 addRenderableWidget(new FluidTankGauge(tile::tank, () -> tile.getFluidTanks(null), GaugeType.SMALL_MED, this, 151, 18));
             } else {
                 addRenderableWidget(new GuiVerticalPowerBar(this, tile.energy(), 151, 18));
             }
-            if (tile.variant().adjustableRate(true)) {
-                addRateButtons(true, inputY());
-            }
-            if (tile.variant().adjustableRate(false)) {
-                addRateButtons(false, inputY() + 17);
-            }
+            addRateButtons(true, inputY());
+            addRateButtons(false, inputY() + 17);
         }
 
         @Override
@@ -272,12 +266,7 @@ public final class UtilityDeviceScreens {
         protected void drawForegroundText(GuiGraphics graphics, int mouseX, int mouseY) {
             super.drawForegroundText(graphics, mouseX, mouseY);
             drawRate(graphics, true, inputY());
-            if (tile.variant() == FlowRegulatorBlocks.Variant.SERVO) {
-                graphics.drawString(font, Component.translatable("menu.mekenthalpy.servo_credit", tile.pullCredit()),
-                        26, inputY() + 21, titleTextColor(), false);
-            } else if (!tile.variant().servo()) {
-                drawRate(graphics, false, inputY() + 17);
-            }
+            drawRate(graphics, false, inputY() + 17);
         }
 
         private int inputY() {

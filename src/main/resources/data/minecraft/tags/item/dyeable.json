@@ -1,7 +1,6 @@
 {
   "replace": false,
   "values": [
-    "mekenthalpy:watering_can",
     "mekenthalpy:satchel"
   ]
 }

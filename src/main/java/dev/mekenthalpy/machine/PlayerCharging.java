@@ -18,7 +18,7 @@ public final class PlayerCharging {
     private static final TagKey<Item> RECEIVERS = TagKey.create(Registries.ITEM,
           ResourceLocation.fromNamespaceAndPath(Enthalpy.MOD_ID, "wireless_receivers"));
 
-    public static long transfer(ServerPlayer player, IEnergyContainer bank, long budget, boolean wireless) {
+    public static long transfer(ServerPlayer player, IEnergyContainer bank, long budget) {
         if (!player.isAlive() || player.isSpectator() || budget <= 0) return 0;
         var inventory = player.getInventory();
         int size = inventory.getContainerSize();
@@ -26,7 +26,7 @@ public final class PlayerCharging {
         for (int offset = 0; offset < size && spent < budget; offset++) {
             int index = Math.floorMod(player.tickCount + offset, size);
             ItemStack stack = inventory.getItem(index);
-            if (stack.getCount() != 1 || wireless && !stack.is(RECEIVERS)
+            if (stack.getCount() != 1 || !stack.is(RECEIVERS)
                   || !IItemSecurityUtils.INSTANCE.canAccess(player, stack)) continue;
             var target = EnergyCompatUtils.getStrictEnergyHandler(stack);
             if (target == null) continue;

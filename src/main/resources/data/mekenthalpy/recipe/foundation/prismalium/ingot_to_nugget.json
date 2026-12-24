@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "mekenthalpy:prismalium_ingot"
+    }
+  ],
+  "result": {
+    "id": "mekenthalpy:prismalium_nugget",
+    "count": 9
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "type": "mekanism:crushing",
+  "input": {
+    "tag": "c:ingots/stellarium",
+    "count": 1
+  },
+  "output": {
+    "id": "mekenthalpy:stellarium_dust"
+  }
+}

@@ -5,8 +5,8 @@
     "count": 1
   },
   "fluid_input": {
-    "fluid": "mekenthalpy:concentrated_brine",
-    "amount": 500
+    "tag": "c:brine",
+    "amount": 2000
   },
   "primary": {
     "id": "mekanism:salt",

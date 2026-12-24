@@ -36,16 +36,16 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class VirtualMinerTest {
     private static final BlockPos POS = new BlockPos(2, 1, 2);
 
-    private static TileEntityDigitalMiner miner(GameTestHelper test, ServerPlayer player, boolean atomic) {
-        return miner(test, player, atomic, POS);
+    private static TileEntityDigitalMiner miner(GameTestHelper test, ServerPlayer player, boolean dragonsteel) {
+        return miner(test, player, dragonsteel, POS);
     }
 
-    private static TileEntityDigitalMiner miner(GameTestHelper test, ServerPlayer player, boolean atomic, BlockPos position) {
+    private static TileEntityDigitalMiner miner(GameTestHelper test, ServerPlayer player, boolean dragonsteel, BlockPos position) {
         test.setBlock(position, MekanismBlocks.DIGITAL_MINER.get());
         var tile = (TileEntityDigitalMiner) test.getBlockEntity(position);
         tile.setOwnerUUID(player.getUUID());
         test.assertTrue(MachineUpgrades.canInstall(tile), "The original miner must expose the component tab");
-        var component = atomic ? EnthalpyItems.ATOMIC_INTEGRAL_COMPONENT.toStack() : EnthalpyItems.RESONANT_INTEGRAL_COMPONENT.toStack();
+        var component = dragonsteel ? EnthalpyItems.DRAGONSTEEL_INTEGRAL_COMPONENT.toStack() : EnthalpyItems.RESONANT_INTEGRAL_COMPONENT.toStack();
         test.assertTrue(MachineUpgrades.installComponent(tile, component) == MachineUpgrades.InstallResult.INSTALLED, "Install integral");
         return tile;
     }
@@ -73,11 +73,11 @@ public final class VirtualMinerTest {
         filter.requiresReplacement = true;
         tile.getFilterManager().addFilter(filter);
         test.assertTrue(MachineUpgrades.installAugment(tile, 0, EnthalpyItems.REMOTE_VEIN_RESONATOR.toStack())
-                == MachineUpgrades.InstallResult.COMPONENT_REQUIRED, "Remote requires atomic or better");
+                == MachineUpgrades.InstallResult.COMPONENT_REQUIRED, "Remote requires dragonsteel or better");
         equip(test, owner, tile, EnthalpyItems.VEIN_RESONATOR.toStack());
         var state = MinerBridge.of(tile);
         var view = state.snapshot();
-        test.assertTrue(view.name().equals("packprobe:field") && view.ticks() == 4 && view.energy() == 4000
+        test.assertTrue(view.name().equals("packprobe:field") && view.ticks() == 4 && view.energy() == 16_000
                 && view.entries().get(1).locked(), "External namespace, custom cost and sample gate: " + view);
         test.assertTrue(!tile.getFilterManager().getFilters().get(0).requiresReplacement, "No replacement material in virtual mode");
         test.assertTrue(VeinRules.get(world).available(VeinRules.get(world).zone(world)).size() == 2, "Disabled and unavailable rules excluded");
@@ -102,7 +102,7 @@ public final class VirtualMinerTest {
         owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.RAW_COPPER));
         test.assertTrue(state.control(owner, VirtualMining.Action.CALIBRATE) && owner.getMainHandItem().getCount() == 1,
                 "Matching sample is required and retained");
-        tile.getEnergyContainer().setEnergy(4000);
+        tile.getEnergyContainer().setEnergy(20_000);
         tile.start();
         test.runAtTickTime(9, () -> {
             test.assertTrue(tile.getEnergyContainer().getEnergy() == 0 && count(tile, Items.RAW_IRON) == 9
@@ -118,7 +118,7 @@ public final class VirtualMinerTest {
             test.assertTrue(EnthalpyItems.REMOTE_VEIN_RESONATOR.get().survey(owner, InteractionHand.MAIN_HAND, point), "Record local point");
             var copy = ItemStack.parse(level.registryAccess(), remote.save(level.registryAccess())).orElseThrow();
             test.assertTrue(MachineUpgrades.installAugment(tile, 0, copy) == MachineUpgrades.InstallResult.INSTALLED, "Reinsert saved remote target");
-            tile.getEnergyContainer().setEnergy(6000);
+            tile.getEnergyContainer().setEnergy(30_000);
             tile.start();
         });
         test.runAtTickTime(19, () -> {
@@ -126,7 +126,7 @@ public final class VirtualMinerTest {
                     && count(tile, Items.RAW_COPPER) == 4 && state.snapshot().balance() == 0, "Remote shares existing reserve: " + state.snapshot());
             tile.stop();
             test.assertTrue(state.control(owner, VirtualMining.Action.MODE) && !tile.isRunning(), "Can safely return to physical mode");
-            LogUtils.getLogger().info("MKE_VEINS_SHARED_OK 4000+6000 J, iron=12, copper=4");
+            LogUtils.getLogger().info("MKE_VEINS_SHARED_OK 20000+30000 J, iron=12, copper=4");
             test.succeed();
         });
     }
@@ -138,24 +138,24 @@ public final class VirtualMinerTest {
         equip(test, owner, tile, EnthalpyItems.VEIN_RESONATOR.toStack());
         var state = MinerBridge.of(tile);
         state.control(owner, VirtualMining.Action.LAYER);
-        tile.getEnergyContainer().setEnergy(1500);
+        tile.getEnergyContainer().setEnergy(6_000);
         tile.start();
         test.runAtTickTime(6, () -> {
-            test.assertTrue(state.paid() == 1500 && tile.getEnergyContainer().isEmpty(), "Only the available 1500 J is paid: " + state.snapshot());
+            test.assertTrue(state.paid() == 6_000 && tile.getEnergyContainer().isEmpty(), "Only the available 6000 J is paid: " + state.snapshot());
             var saved = tile.saveWithFullMetadata(test.getLevel().registryAccess());
             tile.reset();
             tile.loadWithComponents(saved, test.getLevel().registryAccess());
-            test.assertTrue(state.paid() == 1500 && tile.isRunning(), "Preserve paid progress and mode on reload");
+            test.assertTrue(state.paid() == 6_000 && tile.isRunning(), "Preserve paid progress and mode on reload");
             for (int i = 0; i < 27; i++) tile.getInventorySlots(null).get(i).setStack(new ItemStack(Items.COBBLESTONE, 64));
-            tile.getEnergyContainer().setEnergy(2500);
+            tile.getEnergyContainer().setEnergy(10_000);
         });
         test.runAtTickTime(13, () -> {
-            test.assertTrue(state.paid() == 1500 && tile.getEnergyContainer().getEnergy() == 2500, "No charge while full");
+            test.assertTrue(state.paid() == 6_000 && tile.getEnergyContainer().getEnergy() == 10_000, "No charge while full");
             tile.getInventorySlots(null).getFirst().setStack(ItemStack.EMPTY);
         });
         test.runAtTickTime(22, () -> {
             test.assertTrue(tile.getEnergyContainer().isEmpty() && state.paid() == 0 && count(tile, Items.RAW_IRON) == 2,
-                    "Deliver one base batch for exactly 4000 J: " + state.snapshot());
+                    "Deliver one base batch for exactly 16000 J: " + state.snapshot());
             test.succeed();
         });
     }
@@ -178,7 +178,7 @@ public final class VirtualMinerTest {
         equip(test, owner, tile, remote);
         tile.toggleSilkTouch();
         test.assertTrue(!MinerBridge.of(tile).snapshot().silkAvailable(), "Explicit pack opt-out overrides the source ore");
-        tile.getEnergyContainer().setEnergy(8000);
+        tile.getEnergyContainer().setEnergy(40_000);
         tile.start();
         test.runAtTickTime(10, () -> {
             var state = MinerBridge.of(tile);
@@ -187,11 +187,11 @@ public final class VirtualMinerTest {
             tile.stop();
             var other = MinerOwner.create(test);
             tile.setOwnerUUID(other.getUUID());
-            tile.getEnergyContainer().setEnergy(8000);
+            tile.getEnergyContainer().setEnergy(40_000);
             tile.start();
         });
         test.runAtTickTime(20, () -> {
-            test.assertTrue(tile.getEnergyContainer().getEnergy() == 8000 && count(tile, Items.QUARTZ) == 4,
+            test.assertTrue(tile.getEnergyContainer().getEnergy() == 40_000 && count(tile, Items.QUARTZ) == 4,
                     "Transferring the miner cannot grant remote access");
             tile.stop();
             nether.setBlockAndUpdate(pos, before);
@@ -215,7 +215,7 @@ public final class VirtualMinerTest {
             owner.setItemInHand(InteractionHand.MAIN_HAND, remote);
             test.assertTrue(EnthalpyItems.REMOTE_VEIN_RESONATOR.get().survey(owner, InteractionHand.MAIN_HAND, pos), "Record shared point");
             equip(test, owner, machine, remote);
-            machine.getEnergyContainer().setEnergy(6000);
+            machine.getEnergyContainer().setEnergy(30_000);
             machine.start();
         }
         test.runAtTickTime(15, () -> {
@@ -238,8 +238,8 @@ public final class VirtualMinerTest {
         long maximum = energy.getMaxEnergy();
         energy.setEnergy(maximum);
         var recovered = MachineUpgrades.removeComponent(tile);
-        test.assertTrue(energy.getMaxEnergy() * 4 == maximum && energy.getEnergy() == maximum && energy.getNeeded() == 0,
-                "Keep surplus when removing atomic integral");
+        test.assertTrue(energy.getMaxEnergy() * 5 == maximum && energy.getEnergy() == maximum && energy.getNeeded() == 0,
+                "Keep surplus when removing dragonsteel integral");
         test.assertTrue(energy.insert(1, mekanism.api.Action.EXECUTE, mekanism.api.AutomationType.EXTERNAL) == 1,
                 "Do not accept incoming energy while over capacity");
         test.assertTrue(energy.extract(17, mekanism.api.Action.EXECUTE, mekanism.api.AutomationType.INTERNAL) == 17
@@ -264,8 +264,8 @@ public final class VirtualMinerTest {
         tile.toggleSilkTouch();
         var view = state.snapshot();
         long multiplier = MekanismConfig.general.minerSilkMultiplier.get();
-        test.assertTrue(view.silkAvailable() && view.silkApplied() && view.energy() == 4000 * multiplier
-                && view.perTick() == 1000 * multiplier && view.ticks() == 4, "Read the configurable MEK price once: " + view);
+        test.assertTrue(view.silkAvailable() && view.silkApplied() && view.energy() == 16_000 * multiplier
+                && view.perTick() == 4_000 * multiplier && view.ticks() == 4, "Read the configurable MEK price once: " + view);
         test.assertTrue(view.entries().getFirst().item().equals(ResourceLocation.parse("minecraft:iron_ore"))
                 && view.entries().get(1).locked(), "Switch to original ore, retaining the sample gate");
         owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COPPER_ORE));
@@ -289,10 +289,10 @@ public final class VirtualMinerTest {
         var state = MinerBridge.of(tile);
         state.control(owner, VirtualMining.Action.LAYER);
         var energy = tile.getEnergyContainer();
-        energy.setEnergy(1500);
+        energy.setEnergy(6_000);
         tile.start();
         test.runAtTickTime(7, () -> {
-            test.assertTrue(state.paid() == 1500, "Initial normal debit");
+            test.assertTrue(state.paid() == 6_000, "Initial normal debit");
             tile.toggleSilkTouch();
             var saved = tile.saveWithFullMetadata(test.getLevel().registryAccess());
             tile.reset();
@@ -300,25 +300,51 @@ public final class VirtualMinerTest {
         });
         test.runAtTickTime(12, () -> {
             var view = state.snapshot();
-            test.assertTrue(view.pendingSilk() && !view.silkApplied() && view.energy() == 4000 && state.paid() == 1500,
+            test.assertTrue(view.pendingSilk() && !view.silkApplied() && view.energy() == 16_000 && state.paid() == 6_000,
                     "Old quote must survive a toggle and NBT reload: " + view);
-            energy.setEnergy(5500);
+            energy.setEnergy(22_000);
         });
         test.runAtTickTime(22, () -> {
             var view = state.snapshot();
             test.assertTrue(count(tile, Items.RAW_IRON) == 2 && count(tile, Items.DEEPSLATE_IRON_ORE) == 0
-                    && view.silkApplied() && state.paid() == 3000 && view.energy() == 12000,
+                    && view.silkApplied() && state.paid() == 12_000 && view.energy() == 48_000,
                     "Old output delivered, next batch uses the pack price and item: " + view);
             tile.toggleSilkTouch();
             var saved = tile.saveWithFullMetadata(test.getLevel().registryAccess());
             tile.reset();
             tile.loadWithComponents(saved, test.getLevel().registryAccess());
-            energy.setEnergy(9000);
+            energy.setEnergy(36_000);
         });
         test.runAtTickTime(34, () -> {
             test.assertTrue(count(tile, Items.RAW_IRON) == 2 && count(tile, Items.DEEPSLATE_IRON_ORE) == 1
                     && count(tile, Items.IRON_ORE) == 0 && state.paid() == 0 && energy.isEmpty() && !tile.getSilkTouch(),
-                    "Finish exactly one silk batch for 12000 J after turning it off");
+                    "Finish exactly one silk batch for 48000 J after turning it off");
+            tile.stop();
+            test.succeed();
+        });
+    }
+
+    @GameTest(template = "phase2", batch = "veins", timeoutTicks = 60)
+    public static void newAmplifiersSpeedUpTheRunningJobAtOnce(GameTestHelper test) {
+        var owner = MinerOwner.create(test);
+        var tile = miner(test, owner, false);
+        equip(test, owner, tile, EnthalpyItems.VEIN_RESONATOR.toStack());
+        var state = MinerBridge.of(tile);
+        state.control(owner, VirtualMining.Action.LAYER);
+        var energy = tile.getEnergyContainer();
+        energy.setEnergy(6_000);
+        tile.start();
+        test.runAtTickTime(7, () -> {
+            test.assertTrue(state.paid() == 6_000 && state.snapshot().energy() == 16_000, "Three eighths of the job are paid");
+            AddonPowerTest.amplify(test, tile, 0, EnthalpyItems.MACHINE_SPEED_AUGMENT.toStack());
+        });
+        test.runAtTickTime(9, () -> {
+            test.assertTrue(state.snapshot().energy() == 35_200 && state.paid() == 13_200 && state.status().equals("power"),
+                    "Twice the speed costs 2.2 times the power, with the same share paid: " + state.paid() + " " + state.snapshot());
+            energy.setEnergy(22_000);
+        });
+        test.runAtTickTime(16, () -> {
+            test.assertTrue(count(tile, Items.RAW_IRON) == 2 && energy.isEmpty() && state.paid() == 0, "The rest of the price must finish the job");
             tile.stop();
             test.succeed();
         });
@@ -345,7 +371,7 @@ public final class VirtualMinerTest {
         var state = MinerBridge.of(tile);
         state.control(owner, VirtualMining.Action.LAYER);
         tile.toggleSilkTouch();
-        tile.getEnergyContainer().setEnergy(12000);
+        tile.getEnergyContainer().setEnergy(48_000);
         tile.start();
         test.runAtTickTime(14, () -> {
             test.assertTrue(count(tile, Items.DEEPSLATE_IRON_ORE) == 1 && receiver.isEmpty(), "Keep output when ejection is off");
@@ -355,7 +381,7 @@ public final class VirtualMinerTest {
             test.assertTrue(count(tile, Items.DEEPSLATE_IRON_ORE) == 0 && receiver.countItem(Items.DEEPSLATE_IRON_ORE) == 1
                     && supply.countItem(Items.STONE) == 16 && tile.getEnergyContainer().isEmpty(), "Real upper rear port, exact charge, no pull");
             tile.toggleAutoEject();
-            tile.getEnergyContainer().setEnergy(12000);
+            tile.getEnergyContainer().setEnergy(48_000);
         });
         test.runAtTickTime(48, () -> {
             test.assertTrue(receiver.countItem(Items.DEEPSLATE_IRON_ORE) == 1 && count(tile, Items.DEEPSLATE_IRON_ORE) == 1
@@ -374,18 +400,21 @@ public final class VirtualMinerTest {
         var reserve = VeinLedger.get(end).region(end, new BlockPos(65, 64, -1), rules, zone, false);
         test.assertTrue(reserve != null && reserve.balance(now, zone) == 4096 && zone.rechargeTicks() == 1200,
                 "Use the actual built-in reserve and recovery interval");
+        // Dragonsteel x5 and three stellar amplifiers give x50 speed and x50 times 1.5 cubed energy, a tenth of it with eight energy upgrades.
         var tile = miner(test, MinerOwner.create(test), true);
-        tile.getComponent().addUpgrades(mekanism.api.Upgrade.SPEED, 8);
+        for (int slot = 0; slot < 3; slot++) {
+            AddonPowerTest.amplify(test, tile, slot, EnthalpyItems.STELLAR_FLUX_LINKAGE_AMPLIFIER.toStack());
+        }
         tile.getComponent().addUpgrades(mekanism.api.Upgrade.ENERGY, 8);
         int duration = 16;
         var price = VirtualMiner.Quote.of(tile, rules.cost(ResourceLocation.parse("mekenthalpy:a")), false, false);
-        test.assertTrue(price.ticks() == duration && price.joules() == 3_200_000 && price.perTick() == 200_000,
-                "Atomic A-tier job should run eight times faster at the original price " + price);
+        test.assertTrue(price.ticks() == duration && price.joules() == 54_000_000 && price.perTick() == 3_375_000,
+                "An amplified A-tier job should run eight times faster without raising its price again " + price);
         for (var entry : java.util.Map.of("a", 16, "b", 24, "c", 32, "d", 48, "ie", 2).entrySet()) {
             var cost = rules.cost(ResourceLocation.parse("mekenthalpy:" + entry.getKey()));
             var quote = VirtualMiner.Quote.of(tile, cost, false, false);
-            test.assertTrue(cost.speedMultiplier() == 8 && quote.ticks() == entry.getValue() && quote.joules() == cost.joules(),
-                    "Expected original joules and faster first delivery for " + entry.getKey() + ": " + quote);
+            test.assertTrue(cost.speedMultiplier() == 8 && quote.ticks() == entry.getValue() && 1_000 * quote.joules() == 16_875 * cost.joules(),
+                    "Expected 16.875 times the joules and faster first delivery for " + entry.getKey() + ": " + quote);
         }
         test.assertTrue(rules.cost(ResourceLocation.parse("packprobe:cheap")).speedMultiplier() == 1,
                 "An existing pack's own price file keeps its original speed");

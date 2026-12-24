@@ -1,6 +1,0 @@
-{
-  "parent": "mekenthalpy:block/wet_sieve",
-  "textures": {
-    "front": "mekenthalpy:block/machine/wet_sieve_active"
-  }
-}

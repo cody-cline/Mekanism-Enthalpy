@@ -1,8 +1,7 @@
 {
   "machine_types": [
     "mekenthalpy:vacuumulator",
-    "mekenthalpy:aquatic_entangler",
-    "mekenthalpy:batch_composter"
+    "mekenthalpy:aquatic_entangler"
   ],
   "required_component": "mekenthalpy:hardened_integral_component",
   "max_per_machine": 1,

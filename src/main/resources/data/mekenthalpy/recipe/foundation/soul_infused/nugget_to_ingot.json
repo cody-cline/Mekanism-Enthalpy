@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "XXX",
+    "XIX",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "tag": "c:nuggets/soul_infused"
+    },
+    "I": {
+      "item": "mekenthalpy:soul_infused_nugget"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:soul_infused_ingot"
+  }
+}

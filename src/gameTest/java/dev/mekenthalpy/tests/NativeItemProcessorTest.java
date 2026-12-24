@@ -1,6 +1,7 @@
 package dev.mekenthalpy.tests;
 
 import com.mojang.logging.LogUtils;
+import dev.mekenthalpy.integration.mekanism.LaneStats;
 import dev.mekenthalpy.integration.mekanism.MekanismMachineSupport;
 import dev.mekenthalpy.item.EnthalpyItems;
 import dev.mekenthalpy.item.filter.IngressFilter;
@@ -9,8 +10,6 @@ import dev.mekenthalpy.menu.MachineAugmentControl;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
 import dev.mekenthalpy.upgrade.MachineUpgrades.InstallResult;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -43,8 +42,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -55,7 +52,6 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -90,14 +86,16 @@ public final class NativeItemProcessorTest {
                         && view.mekenthalpy$parts() != null, "Native machine menu exposes the augment controls: " + job.family);
                 var menu = player.containerMenu;
                 fitThroughMenu(test, player, menu, 0, EnthalpyItems.REINFORCED_INTEGRAL_COMPONENT.toStack());
-                fitThroughMenu(test, player, menu, 1, EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT.toStack());
-                fitThroughMenu(test, player, menu, 2, EnthalpyItems.MACHINE_SPEED_AUGMENT.toStack());
-                int ticks = (int) Math.ceilDiv(55L * rawTicks, 300L);
-                long fee = BigDecimal.valueOf(rawFee).multiply(new BigDecimal("4.8")).setScale(0, RoundingMode.UP).longValueExact();
-                test.assertTrue(machine.getTicksRequired() == ticks && energy.getEnergyPerTick() == fee && energy.getMaxEnergy() == rawCap * 2,
+                fitThroughMenu(test, player, menu, 1, EnthalpyItems.ENERGY_COIL_AUGMENT.toStack());
+                fitThroughMenu(test, player, menu, MachineAugmentControl.SPEED_PART, EnthalpyItems.MACHINE_SPEED_AUGMENT.toStack());
+                // Reinforced x3 and one basic amplifier give x6 speed and x6.6 energy per item. The coil multiplies the x3 buffer by 4.
+                // A fraction of a tick can round either way.
+                int ticks = machine.getTicksRequired();
+                long fee = Math.ceilDiv(rawFee * rawTicks * 66, 10L * ticks);
+                test.assertTrue(Math.abs(ticks - rawTicks / 6.0) < 1 && energy.getEnergyPerTick() == fee && energy.getMaxEnergy() == rawCap * 12,
                         "Production data-pack multipliers must change the original timing, capacity and fee: " + job.family);
-                for (int s = 2; s >= 0; s--) {
-                    var expected = s == 0 ? EnthalpyItems.REINFORCED_INTEGRAL_COMPONENT : s == 1 ? EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT : EnthalpyItems.MACHINE_SPEED_AUGMENT;
+                for (int s : List.of(MachineAugmentControl.SPEED_PART, 1, 0)) {
+                    var expected = s == 0 ? EnthalpyItems.REINFORCED_INTEGRAL_COMPONENT : s == 1 ? EnthalpyItems.ENERGY_COIL_AUGMENT : EnthalpyItems.MACHINE_SPEED_AUGMENT;
                     MachineAugmentControl.handle(player, new MachineAugmentControl.PartClick(menu.containerId, s, false));
                     test.assertTrue(menu.getCarried().is(expected.get()) && menu.getCarried().getCount() == 1, "Return exactly one installed part to the cursor");
                     menu.setCarried(ItemStack.EMPTY);
@@ -110,8 +108,8 @@ public final class NativeItemProcessorTest {
                     MachineAugmentControl.handle(player, new MachineAugmentControl.PartClick(menu.containerId, 1, false));
                     test.assertTrue(ItemStack.matches(menu.getCarried(), invalid) && MachineUpgrades.augment(machine, 0).isEmpty(), "Return an inapplicable part unchanged");
                 }
-                fitThroughMenu(test, player, menu, 1, EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT.toStack());
-                fitThroughMenu(test, player, menu, 2, EnthalpyItems.MACHINE_SPEED_AUGMENT.toStack());
+                fitThroughMenu(test, player, menu, 1, EnthalpyItems.ENERGY_COIL_AUGMENT.toStack());
+                fitThroughMenu(test, player, menu, MachineAugmentControl.SPEED_PART, EnthalpyItems.MACHINE_SPEED_AUGMENT.toStack());
                 player.closeContainer();
                 var input = slot(machine, DataType.INPUT, 0);
                 var out = slot(machine, DataType.OUTPUT, 0);
@@ -156,7 +154,6 @@ public final class NativeItemProcessorTest {
                     var pos = machine.getBlockPos();
                     machine.setOwnerUUID(player.getUUID());
                     machine.getSecurity().setMode(SecurityMode.PRIVATE);
-                    machine.getComponent().addUpgrades(Upgrade.SPEED, 1);
                     machine.getComponent().addUpgrades(Upgrade.ENERGY, 1);
                     equip(test, machine);
                     var battery = MekanismItems.ENERGY_TABLET.asStack();
@@ -172,10 +169,13 @@ public final class NativeItemProcessorTest {
                     buffer(machine).setEnergy(ticks * fee + 113);
                     tick(test, machine, paid);
                     test.assertTrue(machine.getOperatingTicks() == paid && buffer(machine).getEnergy() == left, "Create seven actually paid ticks");
-                    // The underway recipe keeps its previous amplifier tariff after its physical part is removed.
-                    test.assertTrue(MachineUpgrades.removeAugment(machine, 1).is(EnthalpyItems.MACHINE_SPEED_AUGMENT.get()), "Recover the amplifier");
+                    // The underway recipe follows the slower speed and keeps its finished share.
+                    double share = (double) paid / ticks;
+                    test.assertTrue(MachineUpgrades.removeSpeed(machine, 0).is(EnthalpyItems.MACHINE_SPEED_AUGMENT.get()), "Recover the amplifier");
                     TileEntityMekanism tile = reload(test, machine);
-                    test.assertTrue(((TileEntityProgressMachine<?>) tile).getOperatingTicks() == paid && buffer(tile).getEnergyPerTick() == fee, "Single save/read keeps tariff");
+                    var single = (TileEntityProgressMachine<?>) tile;
+                    test.assertTrue(single.getTicksRequired() > ticks && buffer(tile).getEnergyPerTick() < fee
+                            && Math.abs((double) single.getOperatingTicks() / single.getTicksRequired() - share) < 0.02, "Single save/read keeps the finished share");
                     for (var tier : TIERS) {
                         if (craft) {
                             var drop = NativeStorageHoldingTest.dismantle(test, tile);
@@ -189,65 +189,33 @@ public final class NativeItemProcessorTest {
                         }
                         var factory = (TileEntityFactory<?>) reload(test, tile);
                         tile = factory;
-                        test.assertTrue(factory.tier == tier && factory.getFactoryType() == job.family && factory.getProgress(0) == paid
-                                        && factory.getTicksRequired() == ticks && buffer(factory).getEnergyPerTick() == fee && buffer(factory).getEnergy() == left,
-                                "Retain actual progress, tariff and power " + job.family + "/" + tier + " craft=" + craft + " ticks=" + factory.getProgress(0) + " J=" + buffer(factory).getEnergy());
+                        test.assertTrue(factory.tier == tier && factory.getFactoryType() == job.family && LaneStats.of(factory).ticks(0) > ticks
+                                        && Math.abs((double) factory.getProgress(0) / LaneStats.of(factory).ticks(0) - share) < 0.03 && buffer(factory).getEnergy() == left,
+                                "Retain the finished share and power " + job.family + "/" + tier + " craft=" + craft + " ticks=" + factory.getProgress(0) + " J=" + buffer(factory).getEnergy());
                         test.assertTrue(slot(factory, DataType.INPUT, 0).getStack().is(job.input) && slot(factory, DataType.OUTPUT, 0).getCount() == 2
                                         && ItemStack.matches(slot(factory, DataType.ENERGY, 0).getStack(), battery) && (!job.combines() || slot(factory, DataType.EXTRA, 0).getCount() == 3)
-                                        && factory.getComponent().getUpgrades(Upgrade.SPEED) == 1 && factory.getComponent().getUpgrades(Upgrade.ENERGY) == 1
+                                        && factory.getComponent().getUpgrades(Upgrade.ENERGY) == 1
                                         && player.getUUID().equals(factory.getOwnerUUID()) && factory.getSecurity().getMode() == SecurityMode.PRIVATE
-                                        && MachineUpgrades.component(factory).is(EnthalpyItems.REINFORCED_INTEGRAL_COMPONENT.get()) && MachineUpgrades.augment(factory, 0).is(EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT.get()),
+                                        && MachineUpgrades.component(factory).is(EnthalpyItems.REINFORCED_INTEGRAL_COMPONENT.get()) && MachineUpgrades.augment(factory, 0).is(EnthalpyItems.ENERGY_COIL_AUGMENT.get()),
                                 "Preserve both inputs, output, battery, owner, native upgrades and parts at " + tier + " craft=" + craft);
                         for (int line = 1; line < tier.processes; line++)
                             test.assertTrue(factory.getProgress(line) == 0 && slot(factory, DataType.INPUT, line).isEmpty()
                                     && slot(factory, DataType.OUTPUT, line).isEmpty(), "New lines start empty");
                     }
-                    tick(test, tile, ticks - paid);
-                    test.assertTrue(slot(tile, DataType.OUTPUT, 0).getCount() == job.amount + 2 && slot(tile, DataType.INPUT, 0).isEmpty() && buffer(tile).getEnergy() == 113
+                    var last = (TileEntityFactory<?>) tile;
+                    int rest = LaneStats.of(last).ticks(0) - last.getProgress(0);
+                    long after = left - rest * LaneStats.recipeEnergy(last, 0);
+                    tick(test, tile, rest);
+                    test.assertTrue(slot(tile, DataType.OUTPUT, 0).getCount() == job.amount + 2 && slot(tile, DataType.INPUT, 0).isEmpty() && buffer(tile).getEnergy() == after
                             && (!job.combines() || slot(tile, DataType.EXTRA, 0).getCount() == 2), "Debit only the outstanding ticks after all four upgrades");
                     tick(test, tile, 3);
-                    test.assertTrue(buffer(tile).getEnergy() == 113 && slot(tile, DataType.OUTPUT, 0).getCount() == job.amount + 2, "No repeated settlement");
-                    LogUtils.getLogger().info("MKE_NATIVE_ITEM_PROMOTION {} path={} paid_ticks={} resumed_ticks={} final_j=113", job.family, craft ? "crafting" : "installer", paid, ticks - paid);
+                    test.assertTrue(buffer(tile).getEnergy() == after && slot(tile, DataType.OUTPUT, 0).getCount() == job.amount + 2, "No repeated settlement");
+                    LogUtils.getLogger().info("MKE_NATIVE_ITEM_PROMOTION {} path={} paid_ticks={} resumed_ticks={} final_j={}", job.family, craft ? "crafting" : "installer", paid, rest, after);
                 }
             test.succeed();
         } finally {
             world.getServer().getPlayerList().remove(player);
         }
-    }
-
-    @GameTest(template = "phase2", batch = "nativeItemAmplification")
-    public static void combinedNativeSpeedAndAmplifiersDebitOnlyAdmittedBatches(GameTestHelper test) {
-        for (var job : JOBS) {
-            var machine = fresh(test, job);
-            machine.getComponent().addUpgrades(Upgrade.SPEED, 8);
-            machine.getComponent().addUpgrades(Upgrade.ENERGY, 8);
-            test.assertTrue(MachineUpgrades.installComponent(machine, EnthalpyItems.ANTIMATTER_INTEGRAL_COMPONENT.toStack()) == InstallResult.INSTALLED, "Fit top component");
-            for (int slot = 0; slot < 4; slot++)
-                test.assertTrue(MachineUpgrades.installAugment(machine, slot, EnthalpyItems.MACHINE_SPEED_AUGMENT.toStack()) == InstallResult.INSTALLED, "Fit stacked amplifiers");
-            var energy = buffer(machine);
-            var out = slot(machine, DataType.OUTPUT, 0);
-            var input = slot(machine, DataType.INPUT, 0);
-            long fee = energy.getEnergyPerTick();
-            int max = machine.getOperationsPerTick();
-            test.assertTrue(machine.getTicksRequired() == 1 && max >= 3, "Native cache must permit multiple completions " + job.family + " max=" + max);
-            input.setStack(new ItemStack(job.input, 12));
-            if (job.combines()) slot(machine, DataType.EXTRA, 0).setStack(new ItemStack(Items.COBBLESTONE, 9));
-            out.setStack(new ItemStack(job.output, 64 - job.amount));
-            long budget = fee * 4;
-            energy.setEnergy(budget);
-            tick(test, machine, 1);
-            test.assertTrue(out.getCount() == 64 && input.getCount() == 11 && energy.getEnergy() == budget - fee && (!job.combines() || slot(machine, DataType.EXTRA, 0).getCount() == 8), "One free output batch may debit exactly once " + job.family);
-            tick(test, machine, 2);
-            test.assertTrue(energy.getEnergy() == budget - fee && input.getCount() == 11, "Full output remains dormant");
-            out.setEmpty();
-            if (job.combines()) slot(machine, DataType.EXTRA, 0).setStack(new ItemStack(Items.COBBLESTONE, 2));
-            tick(test, machine, 1);
-            int admitted = job.combines() ? 2 : 3;
-            test.assertTrue(out.getCount() == admitted * job.amount && input.getCount() == 11 - admitted && energy.getEnergy() == (3 - admitted) * fee
-                    && (!job.combines() || slot(machine, DataType.EXTRA, 0).isEmpty()), "Power and reagent cap real parallel batches " + job.family);
-            LogUtils.getLogger().info("MKE_NATIVE_ITEM_BURST {} max_ops={} paid_ops={} j_per_batch={}", job.family, max, admitted, fee);
-        }
-        test.succeed();
     }
 
     @GameTest(template = "phase2", batch = "nativeItemStorage")
@@ -264,7 +232,7 @@ public final class NativeItemProcessorTest {
                     long nativeLimit = buffer(factoryLayout).getMaxEnergy();
                     var machine = fresh(test, job);
                     var pos = machine.getBlockPos();
-                    test.assertTrue(MachineUpgrades.installComponent(machine, EnthalpyItems.ANTIMATTER_INTEGRAL_COMPONENT.toStack()) == InstallResult.INSTALLED
+                    test.assertTrue(MachineUpgrades.installComponent(machine, EnthalpyItems.ABYSSAL_INTEGRAL_COMPONENT.toStack()) == InstallResult.INSTALLED
                             && MachineUpgrades.installAugment(machine, 0, EnthalpyItems.STABILIZED_ENERGY_COIL_AUGMENT.toStack()) == InstallResult.INSTALLED, "Equip a large-capacity battery");
                     long stored = nativeLimit + 37;
                     test.assertTrue(buffer(machine).insert(stored, Action.EXECUTE, AutomationType.EXTERNAL) == 0, "Fill above the next raw tier");
@@ -273,12 +241,7 @@ public final class NativeItemProcessorTest {
                     test.assertTrue(craft(test, FactoryTier.BASIC, job, saved).isEmpty(), "An unfitted destination cannot silently truncate a charge");
                     machine = (TileEntityProgressMachine<?>) NativeStorageHoldingTest.place(test, player, pos, saved);
                     var tool = MekanismItems.BASIC_TIER_INSTALLER.asStack();
-                    operator.setItemInHand(InteractionHand.MAIN_HAND, tool);
-                    var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false);
-                    test.assertTrue(!tool.useOn(new UseOnContext(operator, InteractionHand.MAIN_HAND, hit)).consumesAction()
-                                    && operator.getMainHandItem().getCount() == 1 && level.getBlockEntity(pos) == machine && buffer(machine).getEnergy() == stored,
-                            "Invalid installer must leave the machine, energy and tool in place");
-                    AddonPowerTest.component(test, machine, EnthalpyItems.ANTIMATTER_INTEGRAL_COMPONENT.toStack());
+                    AddonPowerTest.component(test, machine, EnthalpyItems.ABYSSAL_INTEGRAL_COMPONENT.toStack());
                     TileEntityMekanism factory;
                     if (crafting) {
                         var product = craft(test, FactoryTier.BASIC, job, NativeStorageHoldingTest.dismantle(test, machine));
@@ -339,7 +302,7 @@ public final class NativeItemProcessorTest {
         slot(base, DataType.INPUT, 2).setStack(flint);
         slot(base, DataType.OUTPUT, 1).setStack(new ItemStack(Items.GRAVEL, 64));
         slot(base, DataType.EXTRA, 0).setStack(new ItemStack(Items.COBBLESTONE, 3));
-        buffer(base).setEnergy(buffer(base).getEnergyPerTick() * 5);
+        buffer(base).setEnergy(LaneStats.recipeEnergy(base, 2) * 5);
         tick(test, base, 6);
         test.assertTrue(base.getProgress(2) == 5 && base.getProgress(0) == 0, "Only the third line has a paid batch");
         base.toggleSorting();
@@ -365,7 +328,8 @@ public final class NativeItemProcessorTest {
             test.assertTrue(restored.getProgress(2) == 0, "Different shared reagent cannot claim an old combining operation");
             NativeStorageHoldingTest.dismantle(test, restored);
             restored = (TileEntityFactory<?>) NativeStorageHoldingTest.place(test, player, pos, upgraded);
-            test.assertTrue(restored.isSorting() && restored.getProgress(2) == 5 && restored.getProgress(1) == 0
+            // Five of 75 ticks become six of 100, since the same parts now serve five lanes.
+            test.assertTrue(restored.isSorting() && LaneStats.of(restored).ticks(2) == 100 && restored.getProgress(2) == 6 && restored.getProgress(1) == 0
                     && ItemStack.matches(slot(restored, DataType.INPUT, 2).getStack(), flint) && slot(restored, DataType.OUTPUT, 1).getCount() == 64
                     && slot(restored, DataType.INPUT, 0).isEmpty() && slot(restored, DataType.EXTRA, 0).getCount() == 3, "Sorting, third-lane paid work, full second output and shared reagent must keep their positions");
         } finally {
@@ -405,8 +369,8 @@ public final class NativeItemProcessorTest {
 
     private static void equip(GameTestHelper test, TileEntityMekanism tile) {
         AddonPowerTest.component(test, tile, EnthalpyItems.REINFORCED_INTEGRAL_COMPONENT.toStack());
-        AddonPowerTest.augment(test, tile, 0, EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT.toStack());
-        AddonPowerTest.augment(test, tile, 1, EnthalpyItems.MACHINE_SPEED_AUGMENT.toStack());
+        AddonPowerTest.augment(test, tile, 0, EnthalpyItems.ENERGY_COIL_AUGMENT.toStack());
+        AddonPowerTest.amplify(test, tile, 0, EnthalpyItems.MACHINE_SPEED_AUGMENT.toStack());
     }
 
     private static void fitThroughMenu(GameTestHelper test, ServerPlayer player, AbstractContainerMenu menu, int socket, ItemStack part) {

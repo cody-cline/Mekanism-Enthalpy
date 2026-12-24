@@ -1,7 +1,6 @@
 {
-  "equipment_types": ["mekenthalpy:flux_drill", "mekenthalpy:flux_saw", "mekenthalpy:flux_magnet", "mekenthalpy:watering_can"],
+  "equipment_types": ["mekenthalpy:flux_drill", "mekenthalpy:flux_saw", "mekenthalpy:flux_magnet"],
   "machine_types": [
-    "mekenthalpy:phyto_soil_infuser",
     "mekenthalpy:aquatic_entangler",
     "mekenthalpy:vacuumulator",
     "mekenthalpy:decoctive_diffuser",

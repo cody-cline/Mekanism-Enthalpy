@@ -1,0 +1,16 @@
+{
+  "type": "mekenthalpy:dry_milling",
+  "scrap": {
+    "tag": "c:ingots/twinite",
+    "count": 1
+  },
+  "result": {
+    "id": "mekenthalpy:twinite_dust",
+    "count": 1
+  },
+  "ticks": 250,
+  "energy_per_tick": 50,
+  "mineral_yield": {
+    "allow_catalyst": false
+  }
+}

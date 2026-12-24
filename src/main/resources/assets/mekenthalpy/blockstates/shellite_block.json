@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "mekenthalpy:block/shellite_block"
+    }
+  }
+}

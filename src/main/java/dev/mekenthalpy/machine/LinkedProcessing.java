@@ -59,24 +59,27 @@ final class LinkedProcessing {
         return new Pair(order, source.holder().value(), target.holder().value());
     }
 
-    /** The phase boundary and both prices are written into the existing paid-line record. */
-    record Price(int duration, long firstFee, int secondStart, long secondFee) {
-        static Price of(IUpgradeTile machine, MachineUpgrades.Stats stats, SolidProcessingRecipe recipe, @Nullable Pair pair) {
+    /** The phase boundary and both prices are written into the existing paid-line record. Each lane has its own. */
+    record Price(int duration, long firstFee, int secondStart, long secondFee, int rounds) {
+        static Price of(IUpgradeTile machine, MachineUpgrades.Stats lane, SolidProcessingRecipe recipe, @Nullable Pair pair, int progress) {
             var first = pair == null ? recipe : pair.first();
-            int ticks = stats.processingTicks(MekanismUtils.getTicks(machine, first.ticks()));
-            long fee = fee(machine, stats, first);
-            if (pair == null) return new Price(ticks, fee, 0, 0);
-            var second = pair.second();
-            int nextTicks = stats.processingTicks(MekanismUtils.getTicks(machine, second.ticks()));
-            long nextFee = fee(machine, stats, second);
-            if (ticks == 1 && nextTicks == 1 && fee <= Long.MAX_VALUE - nextFee && pair.rounds(machine, stats) > 0) {
-                return new Price(1, fee + nextFee, 0, 0);
+            int ticks = lane.processingTicks(MekanismUtils.getTicks(machine, first.ticks()));
+            long fee = fee(machine, lane, first);
+            boolean fresh = progress == 0;
+            if (pair == null) {
+                return new Price(ticks, fee, 0, 0, fresh && ticks == 1 ? lane.processingOperations(machine, first.ticks()) : 1);
             }
-            return new Price(ticks + nextTicks, fee, ticks, nextFee);
+            var second = pair.second();
+            int nextTicks = lane.processingTicks(MekanismUtils.getTicks(machine, second.ticks()));
+            long nextFee = fee(machine, lane, second);
+            if (ticks == 1 && nextTicks == 1 && fee <= Long.MAX_VALUE - nextFee && pair.rounds(machine, lane) > 0) {
+                return new Price(1, fee + nextFee, 0, 0, fresh ? pair.rounds(machine, lane) : 1);
+            }
+            return new Price(ticks + nextTicks, fee, ticks, nextFee, 1);
         }
 
-        private static long fee(IUpgradeTile machine, MachineUpgrades.Stats stats, SolidProcessingRecipe recipe) {
-            return stats.processingEnergyPerTick(machine, recipe.ticks(), MekanismUtils.getEnergyPerTick(machine, recipe.energyPerTick()));
+        private static long fee(IUpgradeTile machine, MachineUpgrades.Stats lane, SolidProcessingRecipe recipe) {
+            return lane.processingEnergyPerTick(machine, recipe.ticks(), MekanismUtils.getEnergyPerTick(machine, recipe.energyPerTick()));
         }
     }
 }

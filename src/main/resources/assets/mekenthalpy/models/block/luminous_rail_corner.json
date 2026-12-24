@@ -1,7 +1,0 @@
-{
-  "parent": "minecraft:block/rail_curved",
-  "render_type": "minecraft:cutout",
-  "textures": {
-    "rail": "mekenthalpy:block/luminous_rail_corner"
-  }
-}

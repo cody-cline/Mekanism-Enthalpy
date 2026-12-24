@@ -1,9 +1,32 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_upgrade": {"trigger": "minecraft:inventory_changed", "conditions": {"items": [{"items": "mekanism:upgrade_speed"}]}},
-    "has_recipe": {"trigger": "minecraft:recipe_unlocked", "conditions": {"recipe": "mekenthalpy:machine_speed_augment"}}
+    "has_ingredient": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "mekenthalpy:redstone_flux_coil"
+          }
+        ]
+      }
+    },
+    "has_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "mekenthalpy:machine_speed_augment"
+      }
+    }
   },
-  "requirements": [["has_upgrade", "has_recipe"]],
-  "rewards": {"recipes": ["mekenthalpy:machine_speed_augment"]}
+  "requirements": [
+    [
+      "has_ingredient",
+      "has_recipe"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "mekenthalpy:machine_speed_augment"
+    ]
+  }
 }

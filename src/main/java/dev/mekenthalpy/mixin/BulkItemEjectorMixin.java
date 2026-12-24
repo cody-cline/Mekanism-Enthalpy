@@ -108,13 +108,7 @@ abstract class BulkItemEjectorMixin {
                     budget--;
                     var response = request.eject(tile, capability, 0, outputColorFunction);
                     if (response.isEmpty()) {
-                        // A full per-tick allowance is not a blocked receiver. Avoid
-                        // stretching a duct's 64 items/t into one request every retry period.
-                        var neighbor = level.getBlockEntity(tile.getBlockPos().relative(side));
-                        boolean rateLimited = neighbor instanceof dev.mekenthalpy.duct.DuctTile duct
-                              && duct.itemInletRateLimited(side.getOpposite());
-                        mekenthalpy$blockedUntil[index] = now + (rateLimited ? 1 : rule.blockedTicks());
-                        if (rateLimited) retryIn = 1;
+                        mekenthalpy$blockedUntil[index] = now + rule.blockedTicks();
                         break;
                     }
                     response.useAll();

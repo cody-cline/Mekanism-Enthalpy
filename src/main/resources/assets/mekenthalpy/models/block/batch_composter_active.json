@@ -1,6 +1,0 @@
-{
-  "parent": "mekenthalpy:block/batch_composter",
-  "textures": {
-    "front": "mekenthalpy:block/machine/batch_composter_active"
-  }
-}

@@ -10,6 +10,12 @@
   "primary": {
     "id": "mekenthalpy:silver_gear"
   },
-  "ticks": 60,
-  "energy_per_tick": 40
+  "ticks": 120,
+  "energy_per_tick": 50,
+  "mekenthalpy:previous_material_fields": [
+    {
+      "ticks": 60,
+      "energy_per_tick": 40
+    }
+  ]
 }

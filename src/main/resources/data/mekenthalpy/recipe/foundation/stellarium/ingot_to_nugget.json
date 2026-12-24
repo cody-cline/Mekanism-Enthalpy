@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "mekenthalpy:stellarium_ingot"
+    }
+  ],
+  "result": {
+    "id": "mekenthalpy:stellarium_nugget",
+    "count": 9
+  }
+}

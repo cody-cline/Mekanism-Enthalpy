@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " P ",
+    "PCP",
+    " P "
+  ],
+  "key": {
+    "P": {
+      "tag": "c:plates/invar"
+    },
+    "C": {
+      "item": "mekenthalpy:redstone_flux_coil"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:augment_smithing_template"
+  }
+}

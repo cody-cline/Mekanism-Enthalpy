@@ -1,0 +1,16 @@
+{
+  "type": "mekenthalpy:dry_milling",
+  "scrap": {
+    "item": "minecraft:dragon_head",
+    "count": 1
+  },
+  "result": {
+    "id": "mekenthalpy:ancient_dust",
+    "count": 1
+  },
+  "ticks": 2500,
+  "energy_per_tick": 50,
+  "mineral_yield": {
+    "allow_catalyst": false
+  }
+}

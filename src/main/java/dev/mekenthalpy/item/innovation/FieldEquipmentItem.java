@@ -27,19 +27,14 @@ import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 
 public abstract class FieldEquipmentItem extends Item implements AugmentableEquipment {
+    private static final int MAX_RECEIVE = 2_000;
     private final int baseEnergy;
-    private final int maxReceive;
     private final int maxExtract;
     private final String[] modes;
 
     protected FieldEquipmentItem(int baseEnergy, int maxExtract, String... modes) {
-        this(baseEnergy, 2_000, maxExtract, modes);
-    }
-
-    FieldEquipmentItem(int baseEnergy, int maxReceive, int maxExtract, String... modes) {
         super(new Properties().stacksTo(1));
         this.baseEnergy = baseEnergy;
-        this.maxReceive = maxReceive;
         this.maxExtract = maxExtract;
         this.modes = modes;
     }
@@ -187,13 +182,13 @@ public abstract class FieldEquipmentItem extends Item implements AugmentableEqui
     }
 
     protected boolean canRemoveAugment(ItemStack stack, EquipmentAugment augment) {
-        return augment.fluidStorage() || augment.capacityMultiplier() == 1
+        return augment.capacityMultiplier() == 1
                 || remainingEnergy(stack) <= Holding.capacity(stack, baseEnergy * integralProfile(stack).capacityMultiplier());
     }
 
     private int energyCapacity(ItemStack stack) {
         int upgraded = EquipmentAugment.capacity(baseEnergy, integralProfile(stack).capacityMultiplier(),
-                activePart(stack, part -> !part.fluidStorage() && part.capacityMultiplier() > 1));
+                activePart(stack, part -> part.capacityMultiplier() > 1));
         return Holding.capacity(stack, upgraded);
     }
 
@@ -328,7 +323,7 @@ public abstract class FieldEquipmentItem extends Item implements AugmentableEqui
         @Override
         public int receiveEnergy(int amount, boolean simulate) {
             int stored = getEnergyStored();
-            int accepted = Math.max(0, Math.min(amount, Math.min(transferLimit(stack, maxReceive), getMaxEnergyStored() - stored)));
+            int accepted = Math.max(0, Math.min(amount, Math.min(transferLimit(stack, MAX_RECEIVE), getMaxEnergyStored() - stored)));
             if (accepted > 0 && !simulate) {
                 stack.set(InnovationItems.ENERGY, stored + accepted);
             }

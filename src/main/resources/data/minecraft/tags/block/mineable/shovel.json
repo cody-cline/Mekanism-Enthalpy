@@ -1,9 +1,0 @@
-{
-  "replace": false,
-  "values": [
-    "mekenthalpy:phytosoil",
-    "mekenthalpy:phytosoil_tilled",
-    "mekenthalpy:oil_sand",
-    "mekenthalpy:oil_red_sand"
-  ]
-}

@@ -1,6 +1,0 @@
-{
-  "type": "neoforge:add_features",
-  "biomes": "#mekenthalpy:rubberwood_grows_in",
-  "features": "mekenthalpy:rubberwood_grove",
-  "step": "vegetal_decoration"
-}

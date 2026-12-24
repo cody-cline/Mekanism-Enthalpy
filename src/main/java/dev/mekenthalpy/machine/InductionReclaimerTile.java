@@ -2,14 +2,6 @@ package dev.mekenthalpy.machine;
 
 import dev.mekenthalpy.integration.mekanism.AugmentableMachineEnergy;
 import dev.mekenthalpy.recipe.AdaptiveProcessingRecipes;
-import dev.mekenthalpy.recipe.ElementalRecipe;
-import dev.mekenthalpy.integration.mekanism.AugmentableFluidTank;
-import mekanism.api.fluid.IExtendedFluidTank;
-import mekanism.common.capabilities.holder.fluid.FluidTankHelper;
-import mekanism.common.capabilities.holder.fluid.IFluidTankHolder;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.tags.TagKey;
-import net.minecraft.world.item.Item;
 import dev.mekenthalpy.recipe.InductionCatalystRecipe;
 import dev.mekenthalpy.recipe.MachineRecipeIndex;
 import dev.mekenthalpy.recipe.MetalReclaimingRecipe;
@@ -63,9 +55,6 @@ public final class InductionReclaimerTile extends ExperienceProducerTile
     private static final String FACTORY_WORK = "mekenthalpy_metal_reclaiming_lines";
     private static final String LANE_ADDITIVES = "mekenthalpy_lane_additives";
     private static final int NO_ROLL = -1;
-    private static final TagKey<Item> ELEMENTAL_ORES = TagKey.create(Registries.ITEM, ResourceLocation.parse("mekenthalpy:elemental_ores"));
-    private final ElementalRecipes elements = new ElementalRecipes();
-    private IExtendedFluidTank elementalTank;
     private final MachineRecipeIndex<MetalReclaimingRecipe.Input, InductionCatalystRecipe> catalysts;
 
     private AugmentableMachineEnergy<InductionReclaimerTile> energy;
@@ -106,26 +95,9 @@ public final class InductionReclaimerTile extends ExperienceProducerTile
         items.setDataType(DataType.OUTPUT_1, RelativeSide.FRONT);
         items.setDataType(DataType.OUTPUT_2, RelativeSide.RIGHT);
         items.setDataType(DataType.ENERGY, RelativeSide.BOTTOM);
-        var fluids = configComponent.setupInputConfig(TransmissionType.FLUID, elementalTank);
-        for (var side : RelativeSide.values()) fluids.setDataType(DataType.INPUT, side);
         setupEnergyInput(energy);
         ejectorComponent = new TileComponentEjector(this);
         ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM);
-    }
-
-    public ElementalRecipe.Kind elementKind() {
-        return variant().dryMilling() ? ElementalRecipe.Kind.MILLING : ElementalRecipe.Kind.SMELTING;
-    }
-
-    public IExtendedFluidTank elementalTank() { return elementalTank; }
-
-    @Override
-    protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener) {
-        var holder = FluidTankHelper.forSideWithConfig(this);
-        elementalTank = holder.addTank(AugmentableFluidTank.input(this, ElementalRecipe.CAPACITY,
-                stack -> !(getLevel() instanceof ServerLevel) || MachineUpgrades.hasElementalMode(this, MachineUpgrades.stats(this), elementKind()),
-                stack -> !(getLevel() instanceof ServerLevel level) || elements.accepts(level, elementKind(), stack), listener));
-        return holder.build();
     }
 
     @Override
@@ -217,7 +189,7 @@ public final class InductionReclaimerTile extends ExperienceProducerTile
         boolean sendUpdate = super.onUpdateServer();
         chargeSlot.fillContainerOrConvert();
         energyUsed = 0;
-        processWithCooling(this::processWork, () -> energyUsed);
+        processLanes(this::processWork);
         setActive(energyUsed > 0);
         return sendUpdate;
     }
@@ -235,9 +207,11 @@ public final class InductionReclaimerTile extends ExperienceProducerTile
         var stats = MachineUpgrades.stats(this);
         boolean enabled = canFunction();
         for (int i = 0; i < lineCount(); i++) {
-            var line = lines.get((firstLine + i) % lineCount());
+            int index = (firstLine + i) % lineCount();
+            var line = lines.get(index);
+            var laneStats = stats.forLane(this, index);
             var candidates = indexed.candidates(line.scrap.recipeStack());
-            energyUsed += ProcessingRounds.process(this, rounds -> process(level, line, candidates, stats, enabled, rounds));
+            energyUsed += ProcessingRounds.process(rounds -> process(level, line, candidates, laneStats, enabled, rounds));
         }
         firstLine = (firstLine + 1) % lineCount();
     }
@@ -305,8 +279,9 @@ public final class InductionReclaimerTile extends ExperienceProducerTile
         }
         long cost = stats.processingEnergyPerTick(this, recipe.ticks(), MekanismUtils.getEnergyPerTick(this, recipe.energyPerTick()));
         if (recipe.mineral().isPresent()) {
-            return processMineral(level, line, match, input, stats, enabled, cost);
+            return processMineral(level, line, match, input, stats, enabled, cost, rounds);
         }
+        rounds.wants(this, cost);
         if (line.progress > 0 && byproduct != null && line.batchRoll == NO_ROLL) {
             resetWork(line);
             if (recipe.resumeOnly() || match.historical()) {
@@ -347,7 +322,8 @@ public final class InductionReclaimerTile extends ExperienceProducerTile
     }
 
     private long processMineral(ServerLevel level, Line line, MachineRecipeIndex.Entry<MetalReclaimingRecipe> match,
-                                MetalReclaimingRecipe.Input input, MachineUpgrades.Stats stats, boolean enabled, long baseCost) {
+                                MetalReclaimingRecipe.Input input, MachineUpgrades.Stats stats, boolean enabled, long baseCost,
+                                ProcessingRounds rounds) {
         var recipe = match.holder().value();
         var mineral = recipe.mineral().orElseThrow();
         var work = line.mineralWork;
@@ -374,18 +350,7 @@ public final class InductionReclaimerTile extends ExperienceProducerTile
         }
 
         var rule = catalyst == null ? null : catalyst.holder().value();
-        int dose = 0;
-        var boost = work == null ? InductionMineralWork.Boost.NONE : work.boost();
-        if (work == null && !mineral.primaryLocked() && input.scrap().is(ELEMENTAL_ORES)
-                && MachineUpgrades.hasElementalMode(this, stats, elementKind())) {
-            var treatment = elements.find(level, elementKind(), elementalTank.getFluid(), ItemStack.EMPTY);
-            if (treatment == null) return 0;
-            long needed = (long) recipe.scrap().count() * treatment.fluid().amount();
-            if (needed > elementalTank.getFluidAmount()) return 0;
-            dose = (int) needed;
-            boost = InductionMineralWork.Boost.of(treatment);
-        }
-        var plan = InductionMineralWork.plan(recipe, mineral, rule, stats).boosted(boost, recipe.result().getMaxStackSize());
+        var plan = InductionMineralWork.plan(recipe, mineral, rule, stats);
         var secondary = recipe.byproduct().orElse(null);
         var residue = mineral.tailings().orElse(null);
         var extra = mineral.extraTailings().orElse(null);
@@ -393,7 +358,7 @@ public final class InductionReclaimerTile extends ExperienceProducerTile
         int catalystEnergy = work != null ? work.catalystEnergyMultiplier()
                 : rule == null ? MachineUpgrades.MAX_CHANCE : stats.catalystEnergyMultiplier();
         long cost = MachineUpgrades.Stats.catalystEnergyPerTick(InductionMineralWork.energy(baseCost, rule), catalystEnergy);
-        cost = MachineUpgrades.Stats.catalystEnergyPerTick(cost, boost.energy());
+        rounds.wants(this, cost);
         if (work != null && (work.primary() < plan.minPrimary() || work.primary() > plan.maxPrimary()
                 || work.secondary() && secondary == null || work.tailings() && residue == null
                 || work.extraTailings() && extra == null)) {
@@ -413,8 +378,7 @@ public final class InductionReclaimerTile extends ExperienceProducerTile
         if (work == null) {
             line.activeRecipe = match.holder().id();
             line.signature = match.signature();
-            if (dose > 0) elementalTank.extract(dose, Action.EXECUTE, AutomationType.INTERNAL);
-            line.mineralWork = plan.sample(level.getRandom(), catalyst, stats, boost);
+            line.mineralWork = plan.sample(level.getRandom(), catalyst, stats);
         }
         if (++line.progress >= line.duration) {
             var paid = line.mineralWork;
@@ -598,6 +562,12 @@ public final class InductionReclaimerTile extends ExperienceProducerTile
 
     public boolean claimExperience(ServerPlayer player) {
         return claimStoredExperience(player);
+    }
+
+    @Override
+    public void changePace(int lane, MachineUpgrades.PaceChange change) {
+        var line = lines.get(lane);
+        line.progress = change.progress(line.progress);
     }
 
     public int progressTicks() {

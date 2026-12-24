@@ -39,7 +39,7 @@ public final class EnthalpyMaterialPlugin implements AlmostUnifiedPlugin {
             fields.output(false, "item_yields", "shared", "stack");
             fields.finish();
         };
-        for (String type : List.of("pressing", "centrifuging", "crystallizing", "pyrolyzing", "brewing")) {
+        for (String type : List.of("pressing", "centrifuging", "crystallizing", "brewing")) {
             registry.registerForRecipeType(id(type), solid);
         }
         RecipeUnifier reclaiming = (helper, recipe) -> {

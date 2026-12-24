@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "DGD",
+    "GCG",
+    "DGD"
+  ],
+  "key": {
+    "D": {
+      "item": "mekenthalpy:ancient_dust"
+    },
+    "G": {
+      "tag": "c:gears/abyssal"
+    },
+    "C": {
+      "item": "mekenthalpy:dragonsteel_integral_component"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:abyssal_integral_component"
+  }
+}

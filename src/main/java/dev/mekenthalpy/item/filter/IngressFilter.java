@@ -22,7 +22,7 @@ public record IngressFilter(List<ItemStack> items, List<FluidStack> fluids, int 
     public enum Kind { ITEM, FLUID }
 
     // ItemStack and FluidStack use identity equality. Cards must compare by sample
-    // value after a network round trip or a duct is dismantled and placed again.
+    // value after a network round trip or a machine is dismantled and placed again.
     @Override
     public boolean equals(Object other) {
         if (this == other) return true;

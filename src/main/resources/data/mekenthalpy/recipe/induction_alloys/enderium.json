@@ -12,8 +12,14 @@
     "id": "mekenthalpy:enderium_ingot",
     "count": 2
   },
-  "ticks": 160,
-  "energy_per_tick": 250,
+  "ticks": 800,
+  "energy_per_tick": 50,
+  "mekenthalpy:previous_material_fields": [
+    {
+      "ticks": 160,
+      "energy_per_tick": 250
+    }
+  ],
   "additive": {
     "tag": "mekenthalpy:alloy_inputs/ender_material",
     "count": 2

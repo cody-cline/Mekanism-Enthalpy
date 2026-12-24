@@ -1,0 +1,16 @@
+{
+  "type": "mekenthalpy:dry_milling",
+  "scrap": {
+    "tag": "minecraft:soul_fire_base_blocks",
+    "count": 1
+  },
+  "result": {
+    "id": "mekenthalpy:soul_sand_dust",
+    "count": 1
+  },
+  "ticks": 2500,
+  "energy_per_tick": 50,
+  "mineral_yield": {
+    "allow_catalyst": false
+  }
+}

@@ -7,5 +7,14 @@
   "output": {
     "id": "mekanism:dust_netherite",
     "count": 1
-  }
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:tag_empty",
+        "tag": "c:plates/netherite"
+      }
+    }
+  ]
 }

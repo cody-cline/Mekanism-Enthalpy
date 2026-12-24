@@ -25,7 +25,8 @@
                 "mekanism:owner",
                 "mekanism:redstone_control",
                 "mekanism:security",
-                "mekanism:side_config"
+                "mekanism:side_config",
+                "mekanism:upgrades"
               ]
             }
           ]

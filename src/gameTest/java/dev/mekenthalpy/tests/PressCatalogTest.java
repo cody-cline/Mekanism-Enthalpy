@@ -3,8 +3,6 @@ package dev.mekenthalpy.tests;
 import dev.mekenthalpy.fluid.EnthalpyFluids;
 import dev.mekenthalpy.item.EnthalpyItems;
 import dev.mekenthalpy.item.innovation.InnovationItems;
-import dev.mekenthalpy.machine.CombustionDynamoBlocks;
-import dev.mekenthalpy.machine.CombustionDynamoTile;
 import dev.mekenthalpy.machine.SolidProcessorBlocks.Variant;
 import dev.mekenthalpy.machine.SolidProcessorTile;
 import dev.mekenthalpy.recipe.AdaptivePressingRecipes;
@@ -13,7 +11,6 @@ import dev.mekenthalpy.recipe.SolidProcessingRecipe.Kind;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import mekanism.api.RelativeSide;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.registries.MekanismBlocks;
@@ -52,33 +49,33 @@ import net.neoforged.neoforge.items.IItemHandler;
 public final class PressCatalogTest {
     private static final String FRACTION = "mekenthalpy_device_experience_hundredths";
 
-    @GameTest(template = "phase2", batch = "foundationParts", timeoutTicks = 75)
-    public static void nativeTinLeadAndBronzeSupplySixPressedPartsAndTwoToolAssemblies(GameTestHelper test) {
-        var metals = List.of("tin", "lead", "bronze");
+    @GameTest(template = "phase2", batch = "foundationParts", timeoutTicks = 155)
+    public static void nativeTinLeadAndBronzeSupplyFourPressedPartsAndTwoToolAssemblies(GameTestHelper test) {
+        var parts = List.of("tin_gear", "lead_plate", "lead_gear", "bronze_plate");
         var machines = new ArrayList<SolidProcessorTile>();
         var area = origin(test, 349);
-        for (var metal : metals) {
-            for (int amount : List.of(1, 4)) {
-                var press = place(test, grid(area, machines.size()), Variant.PRESS);
-                var ingot = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("mekanism:ingot_" + metal)).orElseThrow();
-                put(test, press, RelativeSide.LEFT, 0, new ItemStack(ingot, amount));
-                put(test, press, RelativeSide.RIGHT, 0, amount == 1 ? EnthalpyItems.FORMING_MOLD.toStack() : EnthalpyItems.GEAR_DIE.toStack());
-                press.energy().setEnergy(amount == 1 ? 1_600 : 2_000);
-                machines.add(press);
-            }
+        for (var part : parts) {
+            var metal = part.substring(0, part.indexOf('_'));
+            boolean gear = part.endsWith("_gear");
+            var press = place(test, grid(area, machines.size()), Variant.PRESS);
+            var ingot = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("mekanism:ingot_" + metal)).orElseThrow();
+            put(test, press, RelativeSide.LEFT, 0, new ItemStack(ingot, gear ? 4 : 1));
+            if (gear) put(test, press, RelativeSide.RIGHT, 0, EnthalpyItems.GEAR_DIE.toStack());
+            press.energy().setEnergy(6_000);
+            machines.add(press);
         }
-        test.runAfterDelay(44, () -> {
+        test.runAfterDelay(124, () -> {
             var outputs = new ArrayList<ItemStack>();
             for (int i = 0; i < machines.size(); i++) {
                 var press = machines.get(i);
-                var metal = metals.get(i / 2);
-                boolean plate = i % 2 == 0;
-                var id = plate && metal.equals("lead") && ModList.get().isLoaded("immersiveengineering")
-                        ? ResourceLocation.parse("immersiveengineering:plate_lead") : id(metal + (plate ? "_plate" : "_gear"));
+                var part = parts.get(i);
+                boolean plate = part.endsWith("_plate");
+                var id = part.equals("lead_plate") && ModList.get().isLoaded("immersiveengineering")
+                        ? ResourceLocation.parse("immersiveengineering:plate_lead") : id(part);
                 var output = port(test, press, RelativeSide.FRONT).extractItem(0, 64, false);
                 test.assertTrue(output.getCount() == 1 && BuiltInRegistries.ITEM.getKey(output.getItem()).equals(id)
                                 && port(test, press, RelativeSide.LEFT).getStackInSlot(0).isEmpty()
-                                && mold(press).is(plate ? EnthalpyItems.FORMING_MOLD.get() : EnthalpyItems.GEAR_DIE.get())
+                                && (plate ? mold(press).isEmpty() : mold(press).is(EnthalpyItems.GEAR_DIE.get()))
                                 && press.energy().getEnergy() == 0,
                         "Each active recipe must consume its native material and energy, produce one part and retain the die: " + id);
                 outputs.add(output);
@@ -93,8 +90,8 @@ public final class PressCatalogTest {
             var circuit = new ItemStack(MekanismItems.BASIC_CONTROL_CIRCUIT.get());
             var battery = new ItemStack(MekanismItems.ENERGY_TABLET.get());
             var casing = new ItemStack(MekanismBlocks.STEEL_CASING.get());
-            var tinGear = outputs.get(1);
-            var bronzePlate = outputs.get(4);
+            var tinGear = outputs.getFirst();
+            var bronzePlate = outputs.getLast();
             var drill = craft(test, List.of(empty, drillHead, circuit, bronzePlate, battery, casing, empty, tinGear, empty));
             var saw = craft(test, List.of(empty, circuit, sawBlade, casing, battery, bronzePlate, empty, tinGear, empty));
             test.assertTrue(drill.is(InnovationItems.DRILL.get()) && saw.is(InnovationItems.SAW.get())
@@ -112,10 +109,10 @@ public final class PressCatalogTest {
                 .assemble(input, level.registryAccess());
     }
 
-    @GameTest(template = "phase2", batch = "foundationParts", timeoutTicks = 75)
-    public static void fourVanillaGemGearsWorkAtThePressAndInTools(GameTestHelper test) {
-        var inputs = List.of(Items.DIAMOND, Items.EMERALD, Items.LAPIS_LAZULI, Items.QUARTZ);
-        var gears = List.of("diamond_gear", "emerald_gear", "lapis_gear", "quartz_gear");
+    @GameTest(template = "phase2", batch = "foundationParts", timeoutTicks = 155)
+    public static void threeVanillaGemGearsWorkAtThePressAndInTools(GameTestHelper test) {
+        var inputs = List.of(Items.DIAMOND, Items.EMERALD, Items.LAPIS_LAZULI);
+        var gears = List.of("diamond_gear", "emerald_gear", "lapis_gear");
         var presses = new ArrayList<SolidProcessorTile>();
         var empty = ItemStack.EMPTY;
         var ironNugget = new ItemStack(Items.IRON_NUGGET);
@@ -128,10 +125,10 @@ public final class PressCatalogTest {
             var press = place(test, grid(origin, i), Variant.PRESS);
             put(test, press, RelativeSide.LEFT, 0, gem.copyWithCount(4));
             put(test, press, RelativeSide.RIGHT, 0, EnthalpyItems.GEAR_DIE.toStack());
-            press.energy().setEnergy(2_000);
+            press.energy().setEnergy(6_000);
             presses.add(press);
         }
-        test.runAfterDelay(45, () -> {
+        test.runAfterDelay(125, () -> {
             var products = new ArrayList<ItemStack>();
             for (int i = 0; i < presses.size(); i++) {
                 var press = presses.get(i);
@@ -161,7 +158,7 @@ public final class PressCatalogTest {
         var manager = test.getLevel().getRecipeManager();
         var packing = manager.getAllRecipesFor(Kind.PRESSING.type()).stream()
                 .filter(holder -> holder.id().getPath().startsWith("pressing/catalog/pack/") && !holder.value().resumeOnly()).toList();
-        test.assertTrue(packing.size() == 63, "All 63 original compression directions must load");
+        test.assertTrue(packing.size() == 47, "All 47 original compression directions must load");
         var area = origin(test, 339);
         var pairs = new ArrayList<Pair>();
         for (int i = 0; i < packing.size(); i++) {
@@ -395,69 +392,41 @@ public final class PressCatalogTest {
                 .map(recipe -> recipe.assemble(input, level.registryAccess())).toList();
     }
 
-    @GameTest(template = "phase2", batch = "pressMetalCatalog", timeoutTicks = 250)
-    public static void everyPlateGearAndCoinCommitsAndTheCoinsFuelTheirDynamo(GameTestHelper test) {
+    @GameTest(template = "phase2", batch = "pressMetalCatalog", timeoutTicks = 150)
+    public static void everyPlateAndGearCommitsExactly(GameTestHelper test) {
         var level = test.getLevel();
         var recipes = level.getRecipeManager().getAllRecipesFor(Kind.PRESSING.type()).stream().filter(holder -> {
             String path = holder.id().getPath();
             return path.startsWith("pressing/catalog/plate/") || path.startsWith("pressing/catalog/gear/")
-                    || path.startsWith("pressing/catalog/coin/")
-                    || List.of("pressing/copper_plate", "pressing/gold_plate", "pressing/iron_plate", "pressing/netherite_plate",
-                            "pressing/iron_gear", "pressing/copper_coin", "pressing/gold_coin").contains(path);
+                    || List.of("pressing/copper_plate", "pressing/iron_plate", "pressing/iron_gear").contains(path);
         }).toList();
-        test.assertTrue(recipes.size() == 27, "Seven plates, seven gears, and thirteen minting rules must load");
+        test.assertTrue(recipes.size() == 11, "Five plates and six gears must load");
         var pos = origin(test, 353);
         var machines = new ArrayList<SolidProcessorTile>();
         for (int i = 0; i < recipes.size(); i++) {
             var recipe = recipes.get(i).value();
             var tile = place(test, grid(pos, i), Variant.PRESS);
             put(test, tile, RelativeSide.LEFT, 0, recipe.input().getItems()[0].copyWithCount(recipe.input().count()));
-            put(test, tile, RelativeSide.RIGHT, 0, recipe.mold().orElseThrow().getItems()[0]);
+            recipe.mold().ifPresent(die -> put(test, tile, RelativeSide.RIGHT, 0, die.getItems()[0]));
             tile.energy().setEnergy((long) recipe.ticks() * recipe.energyPerTick());
             machines.add(tile);
         }
-        test.runAfterDelay(65, () -> {
-            var money = new java.util.HashMap<String, ItemStack>();
+        test.runAfterDelay(125, () -> {
             for (int i = 0; i < machines.size(); i++) {
                 var tile = machines.get(i);
                 var recipe = recipes.get(i).value();
                 var output = port(test, tile, RelativeSide.FRONT).extractItem(0, 64, false);
                 test.assertTrue(ItemStack.matches(output, recipe.primary()) && tile.energy().getEnergy() == 0
-                                && recipe.mold().orElseThrow().test(mold(tile))
+                                && recipe.mold().map(die -> die.test(mold(tile))).orElseGet(() -> mold(tile).isEmpty())
                                 && port(test, tile, RelativeSide.LEFT).getStackInSlot(0).isEmpty(),
                         "Metal must settle once with the exact correct die, inventory and energy for " + recipes.get(i).id());
-                if (mold(tile).is(EnthalpyItems.COIN_DIE.get())) {
-                    String name = BuiltInRegistries.ITEM.getKey(output.getItem()).getPath();
-                    money.put(name, output.copyWithCount(1));
-                }
             }
-            var expected = Map.of("copper_coin", 2_000, "iron_coin", 2_000, "gold_coin", 4_800,
-                    "signalum_coin", 5_000, "lumium_coin", 5_000, "enderium_coin", 10_000, "netherite_coin", 20_000);
-            test.assertTrue(money.keySet().equals(expected.keySet()), "All seven currencies must be mintable");
-            var dynamos = new java.util.HashMap<String, CombustionDynamoTile>();
-            int line = 0;
-            for (var coin : money.entrySet()) {
-                var at = grid(pos.south(8), line++);
-                level.setBlockAndUpdate(at, CombustionDynamoBlocks.Variant.COIN.block().defaultBlockState());
-                var dynamo = (CombustionDynamoTile) level.getBlockEntity(at);
-                var input = level.getCapability(Capabilities.ItemHandler.BLOCK, at, RelativeSide.LEFT.getDirection(dynamo.getDirection()));
-                test.assertTrue(input != null && input.insertItem(0, coin.getValue(), false).isEmpty(), "The native fuel port must accept " + coin.getKey());
-                dynamos.put(coin.getKey(), dynamo);
-            }
-            test.runAfterDelay(167, () -> {
-                for (var entry : dynamos.entrySet()) {
-                    var dynamo = entry.getValue();
-                    test.assertTrue(dynamo.energy().getEnergy() == expected.get(entry.getKey()) && dynamo.burnRemaining() == 0
-                                    && dynamo.getInventorySlots(null).getFirst().isEmpty(),
-                            "Only the correct finite energy may be generated by " + entry.getKey());
-                }
-                test.succeed();
-            });
+            test.succeed();
         });
     }
 
-    @GameTest(template = "phase2", batch = "pressLatexTankReservation", timeoutTicks = 170)
-    public static void latexOutletReservesWholeBatchesAndFeedsAMekPipe(GameTestHelper test) {
+    @GameTest(template = "phase2", batch = "pressTankReservation", timeoutTicks = 170)
+    public static void liquidOutletReservesWholeBatchesAndFeedsAMekPipe(GameTestHelper test) {
         var level = test.getLevel();
         var pos = origin(test, 367);
         var tile = place(test, pos, Variant.BASIC_PRESSING);
@@ -465,7 +434,7 @@ public final class PressCatalogTest {
         put(test, tile, RelativeSide.LEFT, 1, new ItemStack(Items.DANDELION));
         tile.getInventorySlots(null).get(1).setStack(new ItemStack(Items.STONE, 64));
         tile.getInventorySlots(null).get(5).setStack(new ItemStack(Items.STONE, 64));
-        tile.liquid().setStack(new FluidStack(EnthalpyFluids.LATEX.get(), 23_950));
+        tile.liquid().setStack(new FluidStack(EnthalpyFluids.HONEY.get(), 23_950));
         tile.energy().setEnergy(160);
         test.runAfterDelay(12, () -> {
             int paid = tile.progressTicks(0) == 8 ? 0 : 1;
@@ -492,7 +461,7 @@ public final class PressCatalogTest {
                 restored.getConfig().getConfig(TransmissionType.FLUID).setEjecting(true);
                 var tank = (TileEntityFluidTank) level.getBlockEntity(tankPos);
                 test.runAfterDelay(108, () -> {
-                    test.assertTrue(tank.fluidTank.getFluid().is(EnthalpyFluids.LATEX.get()) && tank.fluidTank.getFluidAmount() == 24_050
+                    test.assertTrue(tank.fluidTank.getFluid().is(EnthalpyFluids.HONEY.get()) && tank.fluidTank.getFluidAmount() == 24_050
                                     && restored.liquid().isEmpty() && restored.energy().getEnergy() == 0
                                     && fraction(test, restored) == 30
                                     && port(test, restored, RelativeSide.LEFT).getStackInSlot(waiting).isEmpty(),
@@ -503,7 +472,7 @@ public final class PressCatalogTest {
         });
     }
 
-    @GameTest(template = "phase2", batch = "pressLatexInstallers", timeoutTicks = 65)
+    @GameTest(template = "phase2", batch = "pressLiquidInstallers", timeoutTicks = 65)
     public static void everyNativeTierCarriesLiquidAndPaidVineWork(GameTestHelper test) {
         var level = test.getLevel();
         var pos = origin(test, 376);

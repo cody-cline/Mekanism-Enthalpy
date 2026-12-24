@@ -10,7 +10,6 @@ import dev.mekenthalpy.machine.ExperienceCondenserTile;
 import dev.mekenthalpy.machine.OrganicInfuserBlocks.Variant;
 import dev.mekenthalpy.machine.OrganicInfuserTile;
 import dev.mekenthalpy.material.OrganicResources;
-import dev.mekenthalpy.material.Rubberwood;
 import dev.mekenthalpy.recipe.OrganicCatalystRecipe;
 import dev.mekenthalpy.recipe.OrganicInfusingRecipe;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
@@ -44,7 +43,7 @@ public final class OrganicCatalystTest {
     public static void sampledCulturesSettleTheirSavedCountsAndNutrientCharge(GameTestHelper test) {
         var routes = List.of(
                 new Route("acacia", Items.ACACIA_SAPLING, Items.ACACIA_LOG, 72, 750, "bone_meal", Items.BONE_MEAL),
-                new Route("azalea", Items.AZALEA, Items.OAK_LOG, 59, 750, "compost", OrganicResources.COMPOST.get()),
+                new Route("azalea", Items.AZALEA, Items.OAK_LOG, 79, 750, "bone_meal", Items.BONE_MEAL),
                 new Route("beetroot", Items.BEETROOT_SEEDS, Items.BEETROOT, 24, 250, "phytogro", OrganicResources.PHYTOGRO.get()),
                 new Route("birch", Items.BIRCH_SAPLING, Items.BIRCH_LOG, 72, 750, "bone_meal", Items.BONE_MEAL),
                 new Route("carrot", Items.CARROT, Items.CARROT, 24, 250, "bone_meal", Items.BONE_MEAL),
@@ -59,17 +58,15 @@ public final class OrganicCatalystTest {
                 new Route("oak", Items.OAK_SAPLING, Items.OAK_LOG, 72, 750, "bone_meal", Items.BONE_MEAL),
                 new Route("potato", Items.POTATO, Items.POTATO, 24, 250, "bone_meal", Items.BONE_MEAL),
                 new Route("pumpkin", Items.PUMPKIN_SEEDS, Items.PUMPKIN, 48, 500, "bone_meal", Items.BONE_MEAL),
-                new Route("rubberwood", Rubberwood.SAPLING.get().asItem(), Rubberwood.LOG.get().asItem(),
-                        72, 750, "phytogro", OrganicResources.PHYTOGRO.get()),
-                new Route("spruce", Items.SPRUCE_SAPLING, Items.SPRUCE_LOG, 72, 750, "bone_meal", Items.BONE_MEAL),
+                new Route("spruce", Items.SPRUCE_SAPLING, Items.SPRUCE_LOG, 72, 750, "phytogro", OrganicResources.PHYTOGRO.get()),
                 new Route("sweet_berries", Items.SWEET_BERRIES, Items.SWEET_BERRIES, 24, 250, "bone_meal", Items.BONE_MEAL),
-                new Route("wheat", Items.WHEAT_SEEDS, Items.WHEAT, 18, 125, "compost", OrganicResources.COMPOST.get()));
+                new Route("wheat", Items.WHEAT_SEEDS, Items.WHEAT, 24, 125, "phytogro", OrganicResources.PHYTOGRO.get()));
         var level = test.getLevel();
         var manager = level.getRecipeManager();
-        test.assertTrue(manager.getAllRecipesFor(OrganicCatalystRecipe.TYPE.get()).size() == 3
+        test.assertTrue(manager.getAllRecipesFor(OrganicCatalystRecipe.TYPE.get()).size() == 2
                         && manager.getAllRecipesFor(OrganicInfusingRecipe.TYPE.get()).stream()
-                            .filter(entry -> entry.id().getPath().startsWith("organic_infusing/sampled/")).count() == 20,
-                "All sampled stock routes and all three catalysts must be loaded");
+                            .filter(entry -> entry.id().getPath().startsWith("organic_infusing/sampled/")).count() == 19,
+                "All sampled stock routes and both catalysts must be loaded");
         var base = test.absolutePos(new BlockPos(1, 1, 1));
         var chunk = new ChunkPos(base);
         var origin = new BlockPos(chunk.getMinBlockX() + 4, base.getY() + 235, chunk.getMinBlockZ() + 4);
@@ -109,11 +106,11 @@ public final class OrganicCatalystTest {
                     test.assertTrue(sample.getInt("harvest") >= 3 && sample.getInt("harvest") <= 4,
                             "Bone meal scales carrots to 3 or 4");
                 } else if (route.name().equals("azalea")) {
-                    test.assertTrue(sample.getInt("harvest") >= 10 && sample.getInt("harvest") <= 11,
-                            "Compost scales azalea logs to 10 or 11");
-                } else if (route.name().equals("rubberwood")) {
+                    test.assertTrue(sample.getInt("harvest") == 9,
+                            "Bone meal scales azalea logs to 9");
+                } else if (route.name().equals("spruce")) {
                     test.assertTrue(sample.getInt("harvest") == 18 && sample.getInt("seed_return") >= 3,
-                            "Phyto-Gro triples rubberwood logs and seed returns");
+                            "Phyto-Gro triples spruce logs and seed returns");
                 }
                 var restored = (OrganicInfuserTile) BlockEntity.loadStatic(tile.getBlockPos(), tile.getBlockState(),
                         saved, level.registryAccess());

@@ -1,0 +1,21 @@
+{
+  "type": "mekenthalpy:metal_reclaiming",
+  "scrap": {
+    "tag": "c:gems/prismarine",
+    "count": 1
+  },
+  "flux": {
+    "item": "minecraft:prismarine_shard",
+    "count": 3
+  },
+  "additive": {
+    "tag": "mekenthalpy:alloy_inputs/nickel",
+    "count": 2
+  },
+  "result": {
+    "id": "mekenthalpy:prismalium_ingot",
+    "count": 2
+  },
+  "ticks": 1200,
+  "energy_per_tick": 50
+}

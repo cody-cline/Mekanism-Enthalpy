@@ -1,6 +1,8 @@
 package dev.mekenthalpy.machine;
 
+import com.mojang.serialization.Codec;
 import dev.mekenthalpy.Enthalpy;
+import dev.mekenthalpy.menu.OrganicInfuserMenu;
 import mekanism.api.Upgrade;
 import mekanism.common.block.attribute.AttributeEnergy;
 import mekanism.common.block.attribute.AttributeGui;
@@ -22,18 +24,27 @@ import mekanism.common.registration.impl.TileEntityTypeRegistryObject;
 import mekanism.common.registries.MekanismSounds;
 import mekanism.common.tier.FactoryTier;
 import mekanism.common.tile.base.TileEntityMekanism;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.BlockItem;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class OrganicInfuserBlocks {
     private static final BlockDeferredRegister BLOCKS = new BlockDeferredRegister(Enthalpy.MOD_ID);
     private static final TileEntityTypeDeferredRegister TILES = new TileEntityTypeDeferredRegister(Enthalpy.MOD_ID);
     private static final ContainerTypeDeferredRegister MENUS = new ContainerTypeDeferredRegister(Enthalpy.MOD_ID);
+    private static final DeferredRegister.DataComponents COMPONENTS =
+            DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, Enthalpy.MOD_ID);
+    static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> SEED_RECYCLING =
+            COMPONENTS.registerComponentType("seed_recycling", builder -> builder.persistent(Codec.BOOL));
     public static final ContainerTypeRegistryObject<MekanismTileContainer<OrganicInfuserTile>> MENU =
-            MENUS.register("organic_infuser", OrganicInfuserTile.class);
+            MENUS.register("organic_infuser", OrganicInfuserTile.class,
+                    (id, inventory, tile) -> new OrganicInfuserMenu(OrganicInfuserBlocks.MENU, id, inventory, tile));
     public static final ContainerTypeRegistryObject<MekanismTileContainer<OrganicInfuserTile>> FACTORY_MENU =
             MENUS.register("organic_infusing_factory", OrganicInfuserTile.class,
-                    (id, inventory, tile) -> FactoryGridLayout.ORGANIC_INFUSING.createMenu(OrganicInfuserBlocks.FACTORY_MENU, id, inventory, tile, tile.lineCount()));
+                    (id, inventory, tile) -> new OrganicInfuserMenu(OrganicInfuserBlocks.FACTORY_MENU, id, inventory, tile));
     public static final BlockRegistryObject<InfuserBlock, BlockItem> BLOCK = Variant.MACHINE.block;
 
     private OrganicInfuserBlocks() {
@@ -59,6 +70,7 @@ public final class OrganicInfuserBlocks {
         BLOCKS.register(bus);
         TILES.register(bus);
         MENUS.register(bus);
+        COMPONENTS.register(bus);
     }
 
     public enum Variant {

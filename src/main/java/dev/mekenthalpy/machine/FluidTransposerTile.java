@@ -147,7 +147,7 @@ public final class FluidTransposerTile extends ExperienceProducerTile
         boolean sendUpdate = super.onUpdateServer();
         chargeSlot.fillContainerOrConvert();
         energyUsed = 0;
-        processWithCooling(this::processWork, () -> energyUsed);
+        processLanes(this::processWork);
         setActive(energyUsed > 0);
         return sendUpdate;
     }
@@ -166,8 +166,10 @@ public final class FluidTransposerTile extends ExperienceProducerTile
         var stats = MachineUpgrades.stats(this);
         boolean enabled = canFunction();
         for (int i = 0; i < lineCount(); i++) {
-            var line = lines.get((firstLine + i) % lineCount());
-            energyUsed += ProcessingRounds.process(this, rounds -> process(line, indexed, stats, enabled, rounds));
+            int index = (firstLine + i) % lineCount();
+            var line = lines.get(index);
+            var laneStats = stats.forLane(this, index);
+            energyUsed += ProcessingRounds.process(rounds -> process(line, indexed, laneStats, enabled, rounds));
         }
         firstLine = (firstLine + 1) % lineCount();
     }
@@ -201,6 +203,7 @@ public final class FluidTransposerTile extends ExperienceProducerTile
             return 0;
         }
         long cost = stats.processingEnergyPerTick(this, recipe.ticks(), MekanismUtils.getEnergyPerTick(this, recipe.energyPerTick()));
+        rounds.wants(this, cost);
         int earned = line.progress + 1 >= line.duration ? recipe.experienceHundredths() : 0;
         var result = recipe.resolveResult(inputFluid);
         boolean cycle = stats.cyclicalProcessing() && ProcessingReturn.fits(line.inputItem, recipe.input().count(), result)
@@ -388,6 +391,12 @@ public final class FluidTransposerTile extends ExperienceProducerTile
 
     public long energyUsed() {
         return energyUsed;
+    }
+
+    @Override
+    public void changePace(int lane, MachineUpgrades.PaceChange change) {
+        var line = lines.get(lane);
+        line.progress = change.progress(line.progress);
     }
 
     public int progressTicks() {

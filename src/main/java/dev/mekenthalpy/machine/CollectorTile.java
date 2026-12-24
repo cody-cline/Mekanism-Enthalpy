@@ -72,7 +72,7 @@ public final class CollectorTile extends FilteredDeviceTile implements MachineUp
     }
 
     private int capacity() {
-        return getLevel() instanceof ServerLevel ? MachineUpgrades.stats(this).deviceTankCapacity(BASE_CAPACITY)
+        return getLevel() instanceof ServerLevel && !isRemoved() ? MachineUpgrades.stats(this).deviceTankCapacity(BASE_CAPACITY)
                 : Math.max(BASE_CAPACITY, syncedCapacity);
     }
 

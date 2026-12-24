@@ -24,6 +24,7 @@
                 "mekanism:security",
                 "mekanism:side_config",
                 "mekanism:sorting",
+                "mekenthalpy:seed_recycling",
                 "mekenthalpy:device_experience",
                 "mekenthalpy:device_experience_hundredths",
                 "mekanism:upgrades",

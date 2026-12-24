@@ -1,9 +1,0 @@
-{
-  "type": "mekenthalpy:elemental",
-  "kind": "closed_loop",
-  "fluid": {
-    "amount": 750,
-    "fluid": "minecraft:water"
-  },
-  "energy_multiplier": 10600
-}

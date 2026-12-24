@@ -1,5 +1,6 @@
 package dev.mekenthalpy.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import dev.mekenthalpy.client.MachineAugmentWindow;
 import dev.mekenthalpy.menu.MachineAugmentControl;
 import mekanism.client.gui.GuiMekanism;
@@ -16,6 +17,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class MachineAugmentScreenMixin extends GuiMekanism<MekanismTileContainer<?>> {
     protected MachineAugmentScreenMixin(MekanismTileContainer<?> menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
+    }
+
+    // Our window lists Mekanism's upgrades too, so its own tab would be a duplicate.
+    @ModifyExpressionValue(method = "addGenericTabs", at = @At(value = "INVOKE",
+            target = "Lmekanism/common/tile/base/TileEntityMekanism;supportsUpgrades()Z"))
+    private boolean mekenthalpy$hideUpgradeTab(boolean supported) {
+        return supported && ((MachineAugmentControl.MenuView) getMenu()).mekenthalpy$parts() == null;
     }
 
     @Inject(method = "addGenericTabs", at = @At("TAIL"))

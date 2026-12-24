@@ -1,0 +1,16 @@
+{
+  "type": "mekenthalpy:dry_milling",
+  "scrap": {
+    "tag": "c:ingots/prismalium",
+    "count": 1
+  },
+  "result": {
+    "id": "mekenthalpy:prismalium_dust",
+    "count": 1
+  },
+  "ticks": 100,
+  "energy_per_tick": 50,
+  "mineral_yield": {
+    "allow_catalyst": false
+  }
+}

@@ -105,7 +105,7 @@ public final class EnvironmentalGeneratorTile extends EnthalpyConfigurableTile
     }
 
     private int waterCapacity() {
-        return getLevel() instanceof ServerLevel ? MachineUpgrades.stats(this).deviceTankCapacity(BASE_TANK_CAPACITY)
+        return getLevel() instanceof ServerLevel && !isRemoved() ? MachineUpgrades.stats(this).deviceTankCapacity(BASE_TANK_CAPACITY)
                 : Math.max(BASE_TANK_CAPACITY, syncedCapacity);
     }
 
@@ -196,7 +196,7 @@ public final class EnvironmentalGeneratorTile extends EnthalpyConfigurableTile
         int limit = UpgradeServerConfig.limits().maxProcessingOperationsPerTick();
         int operations = nativeTicks == 1 ? Math.clamp(MekanismUtils.getOperationsPerTick(this, recipe.ticks(), 1), 1, limit) : 1;
         // Scale the full cycle before dividing. Rounding 20,000 / 14 down each tick used to delay a 14-tick cycle.
-        long budget = stats.deviceRate((long) workRequired * operations, site.extraSources());
+        long budget = (long) (stats.deviceRate((long) workRequired * operations, site.extraSources()) * MachineUpgrades.amplifierSpeed(this));
         long numerator = budget + (workDivisor == nativeTicks ? workRemainder : 0);
         long total = work + numerator / nativeTicks;
         int remainder = (int) (numerator % nativeTicks);

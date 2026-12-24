@@ -131,7 +131,7 @@ public final class BulkEjectionTest {
             }).thenSucceed();
     }
 
-    /** Real Evolved production, Sophia receivers and three transport paths under one server tick load. */
+    /** Real Evolved production, Sophia receivers and both transport paths under one server tick load. */
     public static void industrialStress(GameTestHelper test) {
         final int count = 16;
         var trials = new ArrayList<ProcessingTrial>();
@@ -144,8 +144,7 @@ public final class BulkEjectionTest {
             if (chunks.add(chunk)) level.setChunkForced(chunk.x, chunk.z, true);
         }
         for (int i = 0; i < count; i++) {
-            int route = i % 3;
-            var trial = new ProcessingTrial(test, "stress_" + i, (i % 4) * 4, route == 0 ? 0 : 4, route == 2, (i / 4) * 9);
+            var trial = new ProcessingTrial(test, "stress_" + i, (i % 4) * 4, i % 3 == 0 ? 0 : 4, (i / 4) * 9);
             trials.add(trial);
             if (i % 4 == 0) trial.transfer.fillReceiver(test);
         }
@@ -228,10 +227,10 @@ public final class BulkEjectionTest {
     }
 
     private static Trial setup(GameTestHelper test, String name, int lane, int pipeCount, boolean fast) {
-        return setup(test, name, lane, pipeCount, fast, false, 0);
+        return setup(test, name, lane, pipeCount, fast, 0);
     }
 
-    private static Trial setup(GameTestHelper test, String name, int lane, int pipeCount, boolean fast, boolean duct, int column) {
+    private static Trial setup(GameTestHelper test, String name, int lane, int pipeCount, boolean fast, int column) {
         var level = test.getLevel();
         var pos = test.absolutePos(new BlockPos(1 + column, 3, lane));
         var block = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("evolvedmekanism:multiversal_smelting_factory"));
@@ -249,12 +248,8 @@ public final class BulkEjectionTest {
         var pipes = new ArrayList<TileEntityLogisticalTransporter>(pipeCount);
         for (int step = pipeCount; step > 0; step--) {
             var pipePos = pos.relative(facing, step);
-            if (duct) {
-                level.setBlockAndUpdate(pipePos, dev.mekenthalpy.duct.Ducts.ITEM.get().defaultBlockState());
-            } else {
-                level.setBlockAndUpdate(pipePos, MekanismBlocks.ULTIMATE_LOGISTICAL_TRANSPORTER.get().defaultBlockState());
-                pipes.add((TileEntityLogisticalTransporter) level.getBlockEntity(pipePos));
-            }
+            level.setBlockAndUpdate(pipePos, MekanismBlocks.ULTIMATE_LOGISTICAL_TRANSPORTER.get().defaultBlockState());
+            pipes.add((TileEntityLogisticalTransporter) level.getBlockEntity(pipePos));
         }
         if (sophisticated) {
             installStackUpgrade(test, level.getBlockEntity(receiverPos));
@@ -425,15 +420,15 @@ public final class BulkEjectionTest {
         private long paid;
 
         private ProcessingTrial(GameTestHelper test, String name, int lane, int pipeCount) {
-            this(test, name, lane, pipeCount, false, 0);
+            this(test, name, lane, pipeCount, 0);
         }
 
-        private ProcessingTrial(GameTestHelper test, String name, int lane, int pipeCount, boolean duct, int column) {
-            transfer = setup(test, name, lane, pipeCount, false, duct, column);
+        private ProcessingTrial(GameTestHelper test, String name, int lane, int pipeCount, int column) {
+            transfer = setup(test, name, lane, pipeCount, false, column);
             var factory = transfer.factory;
             factory.getComponent().addUpgrades(Upgrade.SPEED, 8);
             factory.getComponent().addUpgrades(Upgrade.ENERGY, 8);
-            test.assertTrue(MachineUpgrades.installComponent(factory, EnthalpyItems.ANTIMATTER_INTEGRAL_COMPONENT.toStack())
+            test.assertTrue(MachineUpgrades.installComponent(factory, EnthalpyItems.ABYSSAL_INTEGRAL_COMPONENT.toStack())
                     == MachineUpgrades.InstallResult.INSTALLED, "The running factory must accept the five-slot component");
             for (int slot = 0; slot < 4; slot++) {
                 test.assertTrue(MachineUpgrades.installAugment(factory, slot, EnthalpyItems.MACHINE_SPEED_AUGMENT.toStack())

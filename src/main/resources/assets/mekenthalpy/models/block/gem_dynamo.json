@@ -1,6 +1,0 @@
-{
-  "parent": "mekenthalpy:block/machine/dynamo",
-  "textures": {
-    "front": "mekenthalpy:block/machine/gem_dynamo"
-  }
-}

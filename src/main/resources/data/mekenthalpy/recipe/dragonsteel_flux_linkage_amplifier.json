@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": {
+    "item": "mekenthalpy:augment_smithing_template"
+  },
+  "base": {
+    "item": "mekenthalpy:shellite_flux_linkage_amplifier"
+  },
+  "addition": {
+    "tag": "c:gears/dragonsteel"
+  },
+  "result": {
+    "id": "mekenthalpy:dragonsteel_flux_linkage_amplifier"
+  }
+}

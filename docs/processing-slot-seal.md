@@ -1,6 +1,6 @@
 # 槽位封片
 
-槽位封片用铁板和铁粒合成。手动放入一个空的 MKE 加工输入槽，物品管道便绕过该槽。取回原封片即可恢复进料。兼容离心、粉碎、压制、热解、结晶和酿造的物品输入，以及流体转置、有机灌注、岩石熔融、助熔回收、湿式筛分和冷却成型的材料或模具槽。界面沿用现有物品槽。 [Thermal Expansion 发行构件](https://www.curseforge.com/minecraft/mc-mods/thermal-expansion/files/5372749) · [CoFH 版本记录](https://github.com/CoFH/Version/blob/main/thermal/changelog.md)
+槽位封片用铁板和铁粒合成。手动放入一个空的 MKE 加工输入槽，物品管道便绕过该槽。取回原封片即可恢复进料。兼容离心、粉碎、压制、结晶和酿造的物品输入，以及流体转置、有机灌注、岩石熔融和助熔回收的材料槽。界面沿用现有物品槽。 [Thermal Expansion 发行构件](https://www.curseforge.com/minecraft/mc-mods/thermal-expansion/files/5372749) · [CoFH 版本记录](https://github.com/CoFH/Version/blob/main/thermal/changelog.md)
 
 封片随实际输入库存保存及迁移。封片不会覆盖已放入的原料，不参与配方，也无法通过物品管道安装或拔出。没有专门的配方数据格式。整合包可替换 `mekenthalpy:slot_seal` 的合成配方。
 

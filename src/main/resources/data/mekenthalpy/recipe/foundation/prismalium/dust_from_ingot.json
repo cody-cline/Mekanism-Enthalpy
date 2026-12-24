@@ -1,0 +1,10 @@
+{
+  "type": "mekanism:crushing",
+  "input": {
+    "tag": "c:ingots/prismalium",
+    "count": 1
+  },
+  "output": {
+    "id": "mekenthalpy:prismalium_dust"
+  }
+}

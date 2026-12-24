@@ -1,7 +1,0 @@
-{
-  "type": "mekenthalpy:compost_contribution",
-  "ingredient": {
-    "item": "mekenthalpy:amaranth"
-  },
-  "contribution": 650
-}

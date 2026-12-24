@@ -5,7 +5,6 @@ import dev.mekenthalpy.machine.OrganicInfuserBlocks;
 import dev.mekenthalpy.machine.OrganicInfuserTile;
 import dev.mekenthalpy.recipe.OrganicInfusingRecipe;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -16,8 +15,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.CraftingInput;
-import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.Fluids;
@@ -45,20 +42,12 @@ public final class MysticalAgricultureIntegrationTest {
             test.succeed();
             return;
         }
-        for (String material : List.of("air", "stone", "iron", "water", "armadillo", "breeze", "fluorite", "osmium", "rubber")) {
+        for (String material : List.of("air", "stone", "iron", "water", "armadillo", "breeze", "fluorite", "osmium")) {
             test.assertTrue(manager.byKey(id(material)).isPresent(), "The provider's actual active crop must load: " + material);
         }
         for (String material : List.of("chrome", "mithril", "tinkers_bronze", "titanium", "tungsten")) {
             test.assertTrue(manager.byKey(id(material)).isEmpty(), "An old removed crop must not supply a machine recipe: " + material);
         }
-        test.assertTrue(manager.byKey(ResourceLocation.fromNamespaceAndPath(PROVIDER, "seed/infusion/rubber")).isPresent(),
-                "The original rubber seed infusion must recognize MKE's raw rubber as source material");
-        var essenceGrid = CraftingInput.of(3, 1, Collections.nCopies(3, stack("rubber_essence")));
-        var rubberRecipe = manager.getRecipeFor(RecipeType.CRAFTING, essenceGrid, level).orElseThrow().value();
-        var rubber = rubberRecipe.assemble(essenceGrid, level.registryAccess());
-        test.assertTrue(rubber.getCount() == 8
-                        && BuiltInRegistries.ITEM.getKey(rubber.getItem()).equals(ResourceLocation.parse("mekenthalpy:rubber")),
-                "The native essence recipe must turn three rubber essences into eight compatible rubber items");
         var reference = test.absolutePos(new BlockPos(1, 1, 1));
         var chunk = new ChunkPos(reference);
         var origin = new BlockPos(chunk.getMinBlockX() + 2, reference.getY() + 312, chunk.getMinBlockZ() + 2);

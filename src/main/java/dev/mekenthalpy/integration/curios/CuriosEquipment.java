@@ -35,8 +35,7 @@ public final class CuriosEquipment {
         }
         for (int slot = 0; slot < items.getSlots(); slot++) {
             var stack = items.getStackInSlot(slot);
-            if (stack.is(InnovationItems.CAPACITOR) || stack.is(InnovationItems.MAGNET)
-                    || stack.is(InnovationItems.RESERVOIR) || stack.is(InnovationItems.INFUSER)) {
+            if (stack.is(InnovationItems.MAGNET)) {
                 stack.inventoryTick(player.level(), player, slot, false);
             }
         }

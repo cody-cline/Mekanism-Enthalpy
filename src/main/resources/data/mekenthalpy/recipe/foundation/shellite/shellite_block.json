@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "XXX",
+    "XIX",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "tag": "c:ingots/shellite"
+    },
+    "I": {
+      "item": "mekenthalpy:shellite_ingot"
+    }
+  },
+  "result": {
+    "id": "mekenthalpy:shellite_block"
+  }
+}

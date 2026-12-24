@@ -198,7 +198,7 @@ public final class NativeFactoryIntegrationTest {
             test.setBlock(MACHINE, type.getBaseBlock().get());
             TileEntityMekanism single = test.getBlockEntity(MACHINE);
             test.assertTrue(MachineUpgrades.installComponent(single, EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.toStack()) == InstallResult.INSTALLED
-                    && MachineUpgrades.installAugment(single, 0, EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT.toStack()) == InstallResult.INSTALLED,
+                    && MachineUpgrades.installAugment(single, 0, EnthalpyItems.ENERGY_COIL_AUGMENT.toStack()) == InstallResult.INSTALLED,
                     "Every native factory family starts accepting these parts on its single machine: " + type);
         }
         for (FactoryTier tier : FactoryTier.values()) {
@@ -257,7 +257,7 @@ public final class NativeFactoryIntegrationTest {
         var context = new UseOnContext(player, InteractionHand.MAIN_HAND, hit);
         try {
             test.assertTrue(!installer.isEmpty() && installer.useOn(context) == InteractionResult.FAIL && !tile.isRemoved()
-                            && MachineUpgrades.augment(tile, 0).is(EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT.get()),
+                            && MachineUpgrades.augment(tile, 0).is(EnthalpyItems.ENERGY_COIL_AUGMENT.get()),
                     "The Extras installer must preserve the native machine and its installed parts");
             MachineUpgrades.removeAugment(tile, 0);
             tile.getEnergyContainer().setEnergy(tile.getEnergyContainer().getMaxEnergy());
@@ -281,6 +281,7 @@ public final class NativeFactoryIntegrationTest {
     @SuppressWarnings("removal")
     public static void nativeInstallersMigrateAnActiveCrushingLaneAndBothParts(GameTestHelper test) {
         var tile = place(test, MACHINE, FactoryTier.BASIC, FactoryType.CRUSHING);
+        tile.getComponent().addUpgrades(Upgrade.ENERGY, 4);
         long rate = equip(test, tile);
         int duration = tile.getTicksRequired();
         slots(tile, DataType.INPUT).get(2).setStack(new ItemStack(Items.BONE));
@@ -308,7 +309,7 @@ public final class NativeFactoryIntegrationTest {
                     test.assertTrue(upgraded.getProgress(2) == paid && slots(upgraded, DataType.INPUT).get(2).getStack().is(Items.BONE)
                                     && upgraded.getEnergyContainer().getEnergy() == stored && upgraded.getEnergyContainer().getEnergyPerTick() == rate
                                     && MachineUpgrades.component(upgraded).is(EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.get())
-                                    && MachineUpgrades.augment(upgraded, 0).is(EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT.get()),
+                                    && MachineUpgrades.augment(upgraded, 0).is(EnthalpyItems.ENERGY_COIL_AUGMENT.get()),
                             "Each upgraded factory must keep the correct lane, paid energy and active parts");
                     for (int line = 3; line < tiers.get(i).processes; line++) {
                         test.assertTrue(upgraded.getProgress(line) == 0 && slots(upgraded, DataType.INPUT).get(line).isEmpty(),
@@ -358,7 +359,7 @@ public final class NativeFactoryIntegrationTest {
                 int paid = tile.getProgress(0);
                 test.assertTrue(paid > 0 && tile.getEnergyContainer().getEnergy() == run.budget() - paid * run.rate() * (blocked ? 8 : 9)
                                 && tile.getProgress(8) == (blocked ? 0 : paid),
-                        "Actual native recipe debits must use the augment and charge only advancing lanes");
+                        "Actual native recipe debits must use the energy upgrades and charge only advancing lanes");
                 if (blocked) {
                     slots(tile, DataType.OUTPUT).get(8).setStack(ItemStack.EMPTY);
                 }
@@ -407,9 +408,9 @@ public final class NativeFactoryIntegrationTest {
         long usage = buffer.getEnergyPerTick();
         test.assertTrue(buffer instanceof AugmentableMachineEnergy<?>
                         && MachineUpgrades.installComponent(tile, new ItemStack(EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.get())) == InstallResult.INSTALLED
-                        && MachineUpgrades.installAugment(tile, 0, new ItemStack(EnthalpyItems.ENERGY_EFFICIENCY_AUGMENT.get())) == InstallResult.INSTALLED
-                        && buffer.getMaxEnergy() == capacity * 3 / 2 && buffer.getEnergyPerTick() == Math.ceilDiv(usage * 4, 5),
-                "The existing component and efficiency augment must apply to the native energy container");
+                        && MachineUpgrades.installAugment(tile, 0, new ItemStack(EnthalpyItems.ENERGY_COIL_AUGMENT.get())) == InstallResult.INSTALLED
+                        && buffer.getMaxEnergy() == capacity * 6 && buffer.getEnergyPerTick() == usage,
+                "The component and energy coil must apply to the native energy container");
         return buffer.getEnergyPerTick();
     }
 

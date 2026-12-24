@@ -175,13 +175,13 @@ public final class AutomationIntegrationTest {
         machine.energy().setEnergy(30000);
         t.runAfterDelay(6, () -> {
             t.assertTrue(machine.progressTicks(0) == 0 && machine.energy().getEnergy() == 30000, "Processed without separator");
-            t.assertTrue(MachineUpgrades.installComponent(machine, EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.toStack()) == MachineUpgrades.InstallResult.INSTALLED
+            t.assertTrue(MachineUpgrades.installComponent(machine, EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.toStack(3)) == MachineUpgrades.InstallResult.INSTALLED
                   && MachineUpgrades.installAugment(machine, 0, EnthalpyItems.CREATURE_PROCESSING_AUGMENT.toStack()) == MachineUpgrades.InstallResult.INSTALLED,
                   "Specialization install");
             t.runAfterDelay(145, () -> {
                 t.assertTrue(slots.getFirst().isEmpty() && slots.get(1).getStack().is(Items.PORKCHOP)
                       && slots.get(1).getCount() == 2 && slots.get(2).getStack().is(CreatureCapsules.EMPTY.get())
-                      && machine.liquid().getFluidAmount() == 40 && machine.energy().getEnergy() == 15600,
+                      && machine.liquid().getFluidAmount() == 40 && machine.energy().getEnergy() == 1200,
                       "Wrong creature yield or power " + machine.energy().getEnergy() + " " + machine.liquid().getFluidAmount());
                 t.succeed();
             });
@@ -231,18 +231,18 @@ public final class AutomationIntegrationTest {
         var machine = device(t, Variant.FABRICATOR);
         var slots = machine.getInventorySlots(null);
         var pattern = NonNullList.withSize(9, ItemStack.EMPTY);
-        pattern.set(0, item("mekenthalpy:flour"));
+        pattern.set(0, new ItemStack(Items.FLINT));
         pattern.set(1, new ItemStack(Items.WATER_BUCKET));
         var card = item("mekanism:crafting_formula");
         card.set(MekanismDataComponents.FORMULA_HOLDER, new FormulaAttachment(pattern, false));
         slots.get(9).setStack(card);
-        slots.get(0).setStack(item("mekenthalpy:flour").copyWithCount(2));
+        slots.get(0).setStack(new ItemStack(Items.FLINT, 2));
         machine.tank().setStack(new FluidStack(Fluids.WATER, 999));
         t.runAfterDelay(6, () -> {
             t.assertTrue(slots.get(10).isEmpty() && machine.tank().getFluidAmount() == 999 && slots.get(0).getCount() == 2, "Short tank");
             machine.tank().setStack(new FluidStack(Fluids.WATER, 1000));
             t.runAfterDelay(6, () -> {
-                t.assertTrue(slots.get(10).getCount() == 4 && slots.get(10).getStack().is(item("mekenthalpy:dough").getItem())
+                t.assertTrue(slots.get(10).getCount() == 4 && slots.get(10).getStack().is(Items.CLAY_BALL)
                       && machine.tank().isEmpty() && slots.get(11).isEmpty() && machine.energy().getEnergy() == 96800, "Virtual bucket created a container");
                 slots.get(1).setStack(new ItemStack(Items.WATER_BUCKET));
                 slots.get(11).setStack(new ItemStack(Items.STONE, 64));
@@ -309,7 +309,7 @@ public final class AutomationIntegrationTest {
             machines.add(tile);
             MachineUpgrades.installComponent(tile, EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.toStack());
             MachineUpgrades.installAugment(tile, 0, EnthalpyItems.CREATURE_PROCESSING_AUGMENT.toStack());
-            tile.energy().setEnergy(14400);
+            tile.energy().setEnergy(28800);
             tile.getInventorySlots(null).getFirst().setStack(ball);
         }
         t.runAfterDelay(135, () -> {

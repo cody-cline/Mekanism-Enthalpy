@@ -71,6 +71,16 @@ public final class UpgradeTooltips {
         return clientDetails.getOrDefault(BuiltInRegistries.ITEM.getKey(stack.getItem()), List.of());
     }
 
+    /** The item's name, with the amount in front when there is more than one. */
+    public static Component counted(ItemStack stack) {
+        return stack.getCount() < 2 ? stack.getHoverName() : Component.literal(stack.getCount() + " × ").append(stack.getHoverName());
+    }
+
+    public static List<ItemStack> carriedAmplifiers(ItemStack machine) {
+        var carried = MachineUpgrades.carriedState(machine);
+        return carried == null ? List.of() : carried.installed().speed().stream().map(socket -> socket.stack().copy()).toList();
+    }
+
     public static void clear() {
         clientDetails = Map.of();
     }
@@ -85,7 +95,10 @@ public final class UpgradeTooltips {
             lines.add(stat("sockets", Math.min(rule.slots(), limits.maxSlots())));
             lines.add(stat("energy_capacity", percent(rule.capacityMultiplier().min(limits.maxCapacityMultiplier()))));
             multiplier(lines, "device_rate", rule.deviceRateMultiplier());
-            multiplier(lines, "processing_rate", rule.processingRateMultiplier());
+            if (rule.processingRateMultiplier().compareTo(BigDecimal.ONE) != 0) {
+                lines.add(stat("speed_multiplier", decimal(rule.processingRateMultiplier())));
+                addSpeedNotes(lines);
+            }
             multiplier(lines, "device_tank", rule.deviceTankMultiplier());
             multiplier(lines, "item_storage", rule.itemStorageMultiplier());
             multiplier(lines, "fluid_capacity", rule.processingFluidMultiplier());
@@ -96,6 +109,13 @@ public final class UpgradeTooltips {
             });
             rule.satchelRows().ifPresent(rows -> lines.add(stat("satchel_slots", rows * 9)));
             examples.append(lines, id, rule.machineTypes(), rule.machineTags());
+            details.put(id, lines);
+        });
+        rules.amplifiers().forEach((id, amplifier) -> {
+            var lines = new ArrayList<Component>();
+            lines.add(stat("speed_bonus", percent(BigDecimal.valueOf(amplifier.speedBonus()))));
+            lines.add(stat("power_factor", decimal(BigDecimal.valueOf(amplifier.powerMultiplier()))));
+            addSpeedNotes(lines);
             details.put(id, lines);
         });
         rules.augments().forEach((id, rule) -> {
@@ -144,9 +164,7 @@ public final class UpgradeTooltips {
                 if (limit > 1) lines.add(stat("mining_conservation_stack", miner.rebate(2) + "%"));
                 lines.add(stat("mining_native_veins"));
             });
-            var processing = install.processingBoost().orElse(MachineUpgrades.ProcessingBoost.NONE);
-            rule.usageMultiplier().ifPresent(value -> lines.add(stat("energy_usage", percent(value.multiply(processing.energy())))));
-            multiplier(lines, "processing_time", processing.time());
+            rule.usageMultiplier().ifPresent(value -> lines.add(stat("energy_usage", percent(value))));
             rule.fluidUsageMultiplier().ifPresent(value -> multiplier(lines, "fluid_usage", value));
             rule.warmEnergyMultiplier().ifPresent(value -> multiplier(lines, "warm_usage", value));
             rule.byproductChanceBonus().ifPresent(value -> lines.add(stat("byproduct_chance", decimal(BigDecimal.valueOf(value, 2)))));
@@ -169,10 +187,6 @@ public final class UpgradeTooltips {
                 multiplier(lines, "catalyst_use", BigDecimal.valueOf(effect.useMultiplier(), 4));
                 multiplier(lines, "energy_usage", BigDecimal.valueOf(effect.energyMultiplier(), 4));
             });
-            install.generatorReaction().ifPresent(effect -> {
-                multiplier(lines, "generation", effect.powerMultiplier());
-                multiplier(lines, "fuel_yield", effect.fuelEnergyMultiplier());
-            });
             var nativeGeneration = install.nativeGeneration();
             nativeGeneration.sourceRateBonus().ifPresent(value -> {
                 lines.add(stat("source_bonus", percent(value)));
@@ -194,6 +208,11 @@ public final class UpgradeTooltips {
             details.put(id, lines);
         });
         return details;
+    }
+
+    private static void addSpeedNotes(List<Component> lines) {
+        lines.add(stat("speed_cost"));
+        lines.add(stat("per_lane"));
     }
 
     /** A tag selects candidates. The actual installation check also inspects capabilities and server limits.

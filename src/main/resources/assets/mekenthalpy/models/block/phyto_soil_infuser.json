@@ -1,6 +1,0 @@
-{
-  "parent": "mekenthalpy:block/organic_infuser_body",
-  "textures": {
-    "front": "mekenthalpy:block/machine/phyto_soil_infuser"
-  }
-}

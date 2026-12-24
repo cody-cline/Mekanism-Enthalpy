@@ -5,13 +5,9 @@
     "mekenthalpy:energy_coil_hosts"
   ],
   "equipment_types": [
-    "mekenthalpy:energy_minecart",
     "mekenthalpy:flux_drill",
     "mekenthalpy:flux_saw",
-    "mekenthalpy:flux_capacitor",
-    "mekenthalpy:flux_magnet",
-    "mekenthalpy:potion_infuser",
-    "mekenthalpy:potion_quiver"
+    "mekenthalpy:flux_magnet"
   ],
   "required_component": "mekenthalpy:hardened_integral_component",
   "max_per_machine": 1,

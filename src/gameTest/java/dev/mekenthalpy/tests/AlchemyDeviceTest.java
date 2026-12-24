@@ -4,21 +4,15 @@ import dev.mekenthalpy.fluid.ExperienceFluid;
 import dev.mekenthalpy.fluid.PotionFluid;
 import dev.mekenthalpy.item.EnthalpyItems;
 import dev.mekenthalpy.machine.AlchemyDeviceBlocks;
-import dev.mekenthalpy.machine.BatchComposterTile;
-import dev.mekenthalpy.machine.BufferBlocks;
-import dev.mekenthalpy.machine.BufferTile;
+import dev.mekenthalpy.machine.AquaticEntanglerTile;
 import dev.mekenthalpy.machine.ExperienceCondenserTile;
-import dev.mekenthalpy.machine.FarmingDeviceBlocks;
+import dev.mekenthalpy.machine.HarvestDeviceBlocks;
 import dev.mekenthalpy.machine.PotionDiffuserTile;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
-import mekanism.api.RelativeSide;
-import mekanism.api.Upgrade;
-import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.registries.MekanismBlocks;
 import mekanism.common.tile.TileEntityFluidTank;
-import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.interfaces.IRedstoneControl.RedstoneControl;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -91,15 +85,10 @@ public final class AlchemyDeviceTest {
         var tile = (PotionDiffuserTile) place(world, pos, AlchemyDeviceBlocks.DIFFUSER.get());
         tile.setControlType(RedstoneControl.HIGH);
         tile.getInventorySlots(null).getFirst().setStack(new ItemStack(Items.REDSTONE));
-        var source = (BufferTile) place(world, pos.south(2), BufferBlocks.Variant.FLUIDS.block());
-        source.tank(0).setStack(PotionFluid.dose(new PotionContents(Potions.SWIFTNESS), 250));
-        var setup = source.getConfig().getConfig(TransmissionType.FLUID);
-        setup.setDataType(DataType.OUTPUT_1, RelativeSide.FRONT);
-        setup.setEjecting(true);
-        source.getConfig().sideChanged(TransmissionType.FLUID, RelativeSide.FRONT);
+        var source = FluidSource.place(world, pos.south(2), Direction.NORTH, PotionFluid.dose(new PotionContents(Potions.SWIFTNESS), 250));
         world.setBlockAndUpdate(pos.south(), MekanismBlocks.BASIC_MECHANICAL_PIPE.get().defaultBlockState());
         test.runAfterDelay(50, () -> {
-            test.assertTrue(source.tank(0).isEmpty() && tile.potion().getFluidAmount() == 250
+            test.assertTrue(source.isEmpty() && tile.potion().getFluidAmount() == 250
                             && PotionFluid.contents(tile.potion().getFluid()).equals(new PotionContents(Potions.SWIFTNESS)),
                     "The physical MEK pipe must preserve the potion identity");
             pulse(world, pos, true);
@@ -189,23 +178,21 @@ public final class AlchemyDeviceTest {
     public static void theCondenserTakesOnlyIntegralEarnedPointsAndExportsTheirExactVolume(GameTestHelper test) {
         var world = test.getLevel();
         var pos = origin(test, 182);
-        var composter = (BatchComposterTile) place(world, pos.west(2), FarmingDeviceBlocks.COMPOSTER.get());
+        var fisher = (AquaticEntanglerTile) place(world, pos.west(2), HarvestDeviceBlocks.FISHER.get());
         var condenser = (ExperienceCondenserTile) place(world, pos, AlchemyDeviceBlocks.CONDENSER.get());
         condenser.setControlType(RedstoneControl.HIGH);
         condenser.output().setStack(new FluidStack(ExperienceFluid.SOURCE.get(), 31_965));
-        test.assertTrue(MachineUpgrades.installComponent(composter, EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.toStack())
+        test.assertTrue(MachineUpgrades.installComponent(fisher, EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.toStack())
                         == MachineUpgrades.InstallResult.INSTALLED
-                        && MachineUpgrades.installAugment(composter, 0, EnthalpyItems.KNOWLEDGE_CONCENTRATOR_AUGMENT.toStack())
+                        && MachineUpgrades.installAugment(fisher, 0, EnthalpyItems.KNOWLEDGE_CONCENTRATOR_AUGMENT.toStack())
                         == MachineUpgrades.InstallResult.INSTALLED, "An experience source must accept the knowledge augment");
-        composter.getComponent().addUpgrades(Upgrade.SPEED, 8);
-        for (int i = 0; i < 9; i++) {
-            composter.getInventorySlots(null).get(i).setStack(new ItemStack(Items.WHEAT, 3));
-        }
+        var earned = tag(world, fisher);
+        earned.putInt(XP, 2);
+        fisher.loadWithComponents(earned, world.registryAccess());
         test.runAfterDelay(70, () -> {
-            test.assertTrue(tag(world, composter).getInt(XP) == 2 && composter.getInventorySlots(null).getLast().getCount() == 2
-                            && condenser.output().getFluidAmount() == 31_965,
-                    "Two legitimate compost items create two stored points while the condenser is paused");
-            var saved = (BatchComposterTile) reload(world, composter);
+            test.assertTrue(tag(world, fisher).getInt(XP) == 2 && condenser.output().getFluidAmount() == 31_965,
+                    "Two stored points must wait while the condenser is paused");
+            var saved = (AquaticEntanglerTile) reload(world, fisher);
             world.setBlockEntity(saved);
             MachineUpgrades.removeAugment(saved, 0);
             pulse(world, pos, true);

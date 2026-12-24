@@ -5,14 +5,13 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.mekenthalpy.integration.mekanism.AugmentableMachineEnergy;
 import dev.mekenthalpy.integration.mekanism.ForeignFactoryTiming;
-import dev.mekenthalpy.upgrade.MachineUpgrades;
+import dev.mekenthalpy.integration.mekanism.LaneStats;
 import java.util.List;
 import mekanism.api.IContentsListener;
 import mekanism.api.inventory.IInventorySlot;
 import mekanism.common.capabilities.energy.MachineEnergyContainer;
 import mekanism.common.tile.base.TileEntityMekanism;
 import mekanism.common.util.MekanismUtils;
-import net.minecraft.server.level.ServerLevel;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -46,6 +45,11 @@ abstract class ForeignFactoryMixin implements ForeignFactoryTiming {
     }
 
     @Override
+    public int[] mekenthalpy$progress() {
+        return progress;
+    }
+
+    @Override
     public List<IInventorySlot> mekenthalpy$inputs() {
         return inputSlots;
     }
@@ -70,21 +74,21 @@ abstract class ForeignFactoryMixin implements ForeignFactoryTiming {
     @ModifyReturnValue(method = "getTicksRequired", at = @At("RETURN"))
     private int mekenthalpy$factoryTicks(int nativeTicks) {
         var tile = (TileEntityMekanism) (Object) this;
-        return mekenthalpy$hasParts(tile) ? MachineUpgrades.stats(tile).processingTicks(nativeTicks) : nativeTicks;
+        return LaneStats.active(tile) ? LaneStats.of(tile).stats(0).processingTicks(nativeTicks) : nativeTicks;
+    }
+
+    // Mekanism Extras spreads the chemical of an item over this duration. It must be the same as the real one.
+    @ModifyReturnValue(method = "getChemicalTicksRequired", at = @At("RETURN"), require = 0)
+    private int mekenthalpy$chemicalTicks(int nativeTicks) {
+        return mekenthalpy$factoryTicks(nativeTicks);
     }
 
     @ModifyReturnValue(method = "getOperationsPerTick", at = @At("RETURN"))
     private int mekenthalpy$factoryOperations(int nativeOperations) {
         var tile = (TileEntityMekanism) (Object) this;
-        if (!mekenthalpy$hasParts(tile)) {
+        if (!LaneStats.active(tile)) {
             return nativeOperations;
         }
-        var stats = MachineUpgrades.stats(tile);
-        return stats.processingOperations(MekanismUtils.getTicksD(tile, mekenthalpy$baseTicks()), nativeOperations, mekenthalpy$nativeBatches());
-    }
-
-    private static boolean mekenthalpy$hasParts(TileEntityMekanism tile) {
-        return tile.getLevel() instanceof ServerLevel level && level.getServer().isSameThread() && !tile.isRemoved()
-                && (MachineUpgrades.hasInstalledParts(tile) || MachineUpgrades.carriesProcessingProfile(tile));
+        return LaneStats.of(tile).stats(0).processingOperations(MekanismUtils.getTicksD(tile, mekenthalpy$baseTicks()), nativeOperations, mekenthalpy$nativeBatches());
     }
 }

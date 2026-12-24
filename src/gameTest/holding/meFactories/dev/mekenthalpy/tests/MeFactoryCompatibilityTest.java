@@ -99,23 +99,4 @@ public final class MeFactoryCompatibilityTest {
         }
         test.succeed();
     }
-
-    @GameTest(template = "phase2", batch = "meResin")
-    public static void meSawingPortsAndSpecialization(GameTestHelper test) {
-        int checked = 0;
-        for (String name : List.of("me_precision_sawmill", "me_basic_sawing_factory", "me_advanced_sawing_factory", "me_elite_sawing_factory",
-              "me_ultimate_sawing_factory", "me_absolute_sawing_factory", "me_supreme_sawing_factory", "me_cosmic_sawing_factory", "me_infinite_sawing_factory")) {
-            var block = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse("mekenergistics:" + name));
-            if (block.isEmpty()) continue;
-            test.setBlock(POS, block.get());
-            TileEntityMekanism tile = test.getBlockEntity(POS);
-            test.assertTrue(MachineUpgrades.installComponent(tile, EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.toStack()) == MachineUpgrades.InstallResult.INSTALLED, name);
-            test.assertTrue(MachineUpgrades.installAugment(tile, 0, EnthalpyItems.RESIN_AUGMENT.toStack()) == MachineUpgrades.InstallResult.INSTALLED, "ME resin " + name);
-            var port = test.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, tile.getBlockPos(), net.minecraft.core.Direction.DOWN);
-            test.assertTrue(port != null && port.getTankCapacity(0) == 8000 && port.fill(dev.mekenthalpy.fluid.EnthalpyFluids.RESIN.asStack(3), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE) == 0, "ME output " + name);
-            checked++;
-        }
-        test.assertTrue(checked >= 5, "ME saw registrations absent");
-        test.succeed();
-    }
 }

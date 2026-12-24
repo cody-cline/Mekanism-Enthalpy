@@ -3,7 +3,6 @@
   "values": [
     "#c:storage_blocks/apatite",
     "#c:storage_blocks/cinnabar",
-    "#c:storage_blocks/niter",
     "#c:storage_blocks/sulfur",
     "#c:storage_blocks/silver",
     "#c:storage_blocks/raw_silver",
@@ -15,17 +14,13 @@
     "#c:storage_blocks/signalum",
     "#c:storage_blocks/lumium",
     "#c:storage_blocks/enderium",
-    "#c:storage_blocks/apple",
-    "#c:storage_blocks/beetroot",
-    "#c:storage_blocks/carrot",
-    "#c:storage_blocks/potato",
-    "#c:storage_blocks/sugar_cane",
-    "#c:storage_blocks/gunpowder",
-    "#c:storage_blocks/sawdust",
-    "#c:storage_blocks/slag",
-    "#c:storage_blocks/rich_slag",
-    "#c:storage_blocks/ruby",
-    "#c:storage_blocks/sapphire",
-    "#c:storage_blocks/rose_gold"
+    "#c:storage_blocks/soul_infused",
+    "#c:storage_blocks/twinite",
+    "#c:storage_blocks/shellite",
+    "#c:storage_blocks/dragonsteel",
+    "#c:storage_blocks/abyssal",
+    "#c:storage_blocks/prismalium",
+    "#c:storage_blocks/melodium",
+    "#c:storage_blocks/stellarium"
   ]
 }

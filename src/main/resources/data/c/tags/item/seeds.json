@@ -1,28 +1,9 @@
 {
   "replace": false,
   "values": [
-    "#c:seeds/barley",
-    "#c:seeds/corn",
-    "#c:seeds/rice",
-    "#c:seeds/amaranth",
-    "#c:seeds/flax",
-    "#c:seeds/onion",
-    "#c:seeds/radish",
-    "#c:seeds/sadiroot",
-    "#c:seeds/spinach",
-    "#c:seeds/bell_pepper",
-    "#c:seeds/eggplant",
-    "#c:seeds/green_bean",
-    "#c:seeds/peanut",
-    "#c:seeds/strawberry",
-    "#c:seeds/tomato",
-    "#c:seeds/coffee",
-    "#c:seeds/tea",
-    "#c:seeds/hops",
     "#c:seeds/glowstone_mushroom",
     "#c:seeds/gunpowder_mushroom",
     "#c:seeds/redstone_mushroom",
-    "#c:seeds/slime_mushroom",
-    "#c:seeds/frost_melon"
+    "#c:seeds/slime_mushroom"
   ]
 }

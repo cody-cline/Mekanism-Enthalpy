@@ -8,8 +8,15 @@
     "id": "mekenthalpy:glowstone",
     "amount": 250
   },
-  "ticks": 100,
-  "energy_per_tick": 800,
-  "minimum_batch_energy": 60000,
+  "ticks": 1000,
+  "energy_per_tick": 200,
+  "minimum_batch_energy": 150000,
+  "mekenthalpy:previous_material_fields": [
+    {
+      "ticks": 100,
+      "energy_per_tick": 800,
+      "minimum_batch_energy": 60000
+    }
+  ],
   "heat_retention_ticks": 80
 }

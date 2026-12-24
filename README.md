@@ -31,4 +31,4 @@ Mekanism: Enthalpy is an independent, unofficial Mekanism expansion and compatib
 
 两个版本的进度和版本号分别维护。客户端与服务端请使用同一版本的 JAR。更新前请备份存档。
 
-[蒸汽与加工专精](docs/steam-and-materials.md) · [维修和交通](docs/mobility.md) · [1.21.1 工业自动化指南](docs/industrial-automation.md) · [1.21.1 管道指南](docs/ducts.md) · [1.21.1 元素循环指南](docs/elemental-cycle.md) · [独立设计与发布检查](docs/independent-design.md)
+[加工专精](docs/steam-and-materials.md) · [维修与无线充电](docs/mobility.md) · [1.21.1 工业自动化指南](docs/industrial-automation.md) · [独立设计与发布检查](docs/independent-design.md)

@@ -16,6 +16,12 @@
     "id": "mekenthalpy:obsidian_glass",
     "count": 2
   },
-  "ticks": 80,
-  "energy_per_tick": 60
+  "ticks": 240,
+  "energy_per_tick": 50,
+  "mekenthalpy:previous_material_fields": [
+    {
+      "ticks": 80,
+      "energy_per_tick": 60
+    }
+  ]
 }

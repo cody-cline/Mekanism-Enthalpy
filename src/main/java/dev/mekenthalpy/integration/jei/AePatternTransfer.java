@@ -1,6 +1,8 @@
 package dev.mekenthalpy.integration.jei;
 
 import com.mojang.logging.LogUtils;
+import dev.mekenthalpy.integration.viewer.RecipeCatalog;
+import dev.mekenthalpy.integration.viewer.RecipePage;
 import java.lang.reflect.Array;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -8,7 +10,6 @@ import java.util.List;
 import java.util.Optional;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
-import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.transfer.IRecipeTransferError;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandler;
@@ -43,10 +44,11 @@ final class AePatternTransfer implements IRecipeTransferHandler<AbstractContaine
             return;
         }
         for (var catalog : List.of(RecipeCatalog.INDUCTION, RecipeCatalog.PULVERIZER, RecipeCatalog.ORGANIC,
-                RecipeCatalog.WET_SIEVE, RecipeCatalog.FRACTIONATOR, RecipeCatalog.TRANSPOSER, RecipeCatalog.COLD_FORMER,
-                RecipeCatalog.ROCK_MELTER, RecipeCatalog.CENTRIFUGE, RecipeCatalog.PYROLYZER, RecipeCatalog.PRESS,
+                RecipeCatalog.TRANSPOSER,
+                RecipeCatalog.ROCK_MELTER, RecipeCatalog.CENTRIFUGE, RecipeCatalog.PRESS,
                 RecipeCatalog.CRYSTALLIZER, RecipeCatalog.BREWER)) {
-            registration.addRecipeTransferHandler(new AePatternTransfer(catalog, registration.getTransferHelper(), binding), catalog.type);
+            registration.addRecipeTransferHandler(new AePatternTransfer(catalog, registration.getTransferHelper(), binding),
+                    EnthalpyJeiPlugin.type(catalog));
         }
     }
 
@@ -62,7 +64,7 @@ final class AePatternTransfer implements IRecipeTransferHandler<AbstractContaine
 
     @Override
     public RecipeType<RecipePage> getRecipeType() {
-        return catalog.type;
+        return EnthalpyJeiPlugin.type(catalog);
     }
 
     @Nullable
@@ -82,9 +84,9 @@ final class AePatternTransfer implements IRecipeTransferHandler<AbstractContaine
                 recoverSeed = true;
             } else if (slot.patternUse() == RecipePage.PatternUse.SETUP) {
                 if (!slot.items().isEmpty()) setup = slot.items().getFirst();
-            } else if (slot.role() == RecipeIngredientRole.INPUT) {
+            } else if (slot.role() == RecipePage.Role.INPUT) {
                 inputs.add(slot);
-            } else if (slot.role() == RecipeIngredientRole.OUTPUT) {
+            } else if (slot.role() == RecipePage.Role.OUTPUT) {
                 outputs.add(slot);
             }
         }

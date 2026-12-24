@@ -26,11 +26,11 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class FoundationProductionTest {
     @GameTest(template = "phase2", batch = "foundationProduction", timeoutTicks = 240)
-    public static void eightIndustrialOreVariantsCookInBothVanillaFurnaces(GameTestHelper test) {
+    public static void sixIndustrialOreVariantsCookInBothVanillaFurnaces(GameTestHelper test) {
         var level = test.getLevel();
         var start = origin(test, 44);
         var furnaces = new ArrayList<FurnaceCharge>();
-        for (String mineral : List.of("apatite", "cinnabar", "niter", "sulfur")) {
+        for (String mineral : List.of("apatite", "cinnabar", "sulfur")) {
             String result = mineral.equals("sulfur") ? "mekanism:dust_sulfur" : "mekenthalpy:" + mineral;
             for (String prefix : List.of("", "deepslate_")) {
                 var ore = stack("mekenthalpy:" + prefix + mineral + "_ore", 1);
@@ -60,7 +60,7 @@ public final class FoundationProductionTest {
                                 && furnace.getItem(0).isEmpty() && furnace.getItem(1).isEmpty(),
                         "One actual ore and one piece of fuel must produce one matching mineral");
             }
-            LogUtils.getLogger().info("MKE_FOUNDATION_FURNACE_QA: sixteen actual furnaces finished both stone variants");
+            LogUtils.getLogger().info("MKE_FOUNDATION_FURNACE_QA: twelve actual furnaces finished both stone variants");
             test.succeed();
         });
     }
@@ -68,12 +68,12 @@ public final class FoundationProductionTest {
     @GameTest(template = "phase2", batch = "foundationProduction", timeoutTicks = 28)
     public static void vanillaCraftersSettleAllNewAlloysAndGears(GameTestHelper test) {
         var work = new ArrayList<WorkbenchCharge>();
-        var metals = List.of("iron", "copper", "gold", "netherite", "tin", "lead", "bronze", "silver",
+        var metals = List.of("iron", "copper", "gold", "tin", "lead", "silver",
                 "nickel", "constantan", "electrum", "invar", "signalum", "lumium", "enderium");
         for (String metal : metals) {
             var ingot = switch (metal) {
-                case "iron", "copper", "gold", "netherite" -> stack("minecraft:" + metal + "_ingot", 1);
-                case "tin", "lead", "bronze" -> stack("mekanism:ingot_" + metal, 1);
+                case "iron", "copper", "gold" -> stack("minecraft:" + metal + "_ingot", 1);
+                case "tin", "lead" -> stack("mekanism:ingot_" + metal, 1);
                 default -> stack("mekenthalpy:" + metal + "_ingot", 1);
             };
             var empty = ItemStack.EMPTY;

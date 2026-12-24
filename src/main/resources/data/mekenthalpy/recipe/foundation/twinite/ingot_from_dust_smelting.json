@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": {
+    "tag": "c:dusts/twinite"
+  },
+  "result": {
+    "id": "mekenthalpy:twinite_ingot"
+  },
+  "experience": 0.35,
+  "cookingtime": 200
+}

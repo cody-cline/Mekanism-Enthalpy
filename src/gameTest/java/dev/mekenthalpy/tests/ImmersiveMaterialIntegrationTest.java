@@ -1,7 +1,6 @@
 package dev.mekenthalpy.tests;
 
 import com.mojang.logging.LogUtils;
-import dev.mekenthalpy.item.EnthalpyItems;
 import dev.mekenthalpy.machine.InductionReclaimerBlocks;
 import dev.mekenthalpy.machine.InductionReclaimerTile;
 import dev.mekenthalpy.machine.SolidProcessorBlocks;
@@ -38,19 +37,18 @@ public final class ImmersiveMaterialIntegrationTest {
     private static final String IE = "immersiveengineering:";
     private static final String MEK = "mekanism:";
 
-    @GameTest(template = "phase2", batch = "immersiveMaterialIntegration", timeoutTicks = 65)
+    @GameTest(template = "phase2", batch = "immersiveMaterialIntegration", timeoutTicks = 145)
     public static void optionalPlatesAreDisjointAndHempOilLeavesThroughTheActualPipe(GameTestHelper test) {
         var level = test.getLevel();
         var recipes = level.getRecipeManager();
         boolean enabled = ModList.get().isLoaded("immersiveengineering");
-        var mold = EnthalpyItems.FORMING_MOLD.toStack();
         var nativeRecipes = recipes.getAllRecipesFor(SolidProcessingRecipe.Kind.PRESSING.type());
         var oldSteel = (SolidProcessingRecipe) recipes.byKey(ResourceLocation.parse(
                 "mekenthalpy:integration/alloys/steel/press/ingot_to_plate")).orElseThrow().value();
         var nativeStock = stack(MEK + "ingot_steel", 1);
         test.assertTrue(oldSteel.resumeOnly()
                         && nativeRecipes.stream().map(entry -> entry.value()).filter(recipe -> !recipe.resumeOnly()
-                            && recipe.input().test(nativeStock) && recipe.mold().filter(die -> die.test(mold)).isPresent())
+                            && recipe.input().test(nativeStock) && recipe.mold().isEmpty())
                             .count() == 1,
                 "Legacy steel must be resumable and native steel must still have a unique new route");
         var oldLead = (SolidProcessingRecipe) recipes.byKey(ResourceLocation.parse(
@@ -74,11 +72,10 @@ public final class ImmersiveMaterialIntegrationTest {
             var tile = solid(test, origin.east(2 * i), SolidProcessorBlocks.Variant.PRESS);
             var provider = stack(IE + "ingot_" + name, 1);
             test.assertTrue(nativeRecipes.stream().map(entry -> entry.value()).filter(recipe -> !recipe.resumeOnly()
-                                && recipe.input().test(provider) && recipe.mold().filter(die -> die.test(mold)).isPresent()).count() == 1,
+                                && recipe.input().test(provider) && recipe.mold().isEmpty()).count() == 1,
                     "The provider ingot must have one active plate recipe");
             put(test, tile, RelativeSide.LEFT, provider);
-            put(test, tile, RelativeSide.RIGHT, mold.copy());
-            tile.energy().setEnergy(1_600);
+            tile.energy().setEnergy(6_000);
             plates.add(tile);
         }
         var paint = solid(test, origin.south(2), SolidProcessorBlocks.Variant.PRESS);
@@ -90,13 +87,12 @@ public final class ImmersiveMaterialIntegrationTest {
         level.setBlockAndUpdate(paint.getBlockPos().relative(back), MekanismBlocks.BASIC_MECHANICAL_PIPE.get().defaultBlockState());
         paint.getConfig().getConfig(TransmissionType.FLUID).setEjecting(true);
         var tank = (TileEntityFluidTank) level.getBlockEntity(tankPos);
-        test.runAfterDelay(49, () -> {
+        test.runAfterDelay(125, () -> {
             for (int i = 0; i < plates.size(); i++) {
                 var tile = plates.get(i);
                 test.assertTrue(ItemStack.matches(port(test, tile, RelativeSide.FRONT).getStackInSlot(0), stack(IE + "plate_" + metals.get(i), 1))
-                                && ItemStack.matches(tile.getInventorySlots(null).get(3).getStack(), mold)
                                 && tile.energy().getEnergy() == 0,
-                        "Each real press must commit one provider plate and keep its mold");
+                        "Each real press must commit one provider plate without a mold");
             }
             var oil = BuiltInRegistries.FLUID.getOptional(ResourceLocation.parse(IE + "plantoil")).orElseThrow();
             test.assertTrue(tank.fluidTank.getFluid().is(oil) && tank.fluidTank.getFluidAmount() == 120

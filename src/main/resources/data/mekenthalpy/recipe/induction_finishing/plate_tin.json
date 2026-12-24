@@ -9,5 +9,14 @@
     "count": 1
   },
   "ticks": 40,
-  "energy_per_tick": 60
+  "energy_per_tick": 60,
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:tag_empty",
+        "tag": "c:plates/tin"
+      }
+    }
+  ]
 }

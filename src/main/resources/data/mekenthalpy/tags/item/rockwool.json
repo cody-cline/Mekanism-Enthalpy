@@ -1,21 +1,6 @@
 {
   "replace": false,
   "values": [
-    "mekenthalpy:white_rockwool",
-    "mekenthalpy:orange_rockwool",
-    "mekenthalpy:magenta_rockwool",
-    "mekenthalpy:light_blue_rockwool",
-    "mekenthalpy:yellow_rockwool",
-    "mekenthalpy:lime_rockwool",
-    "mekenthalpy:pink_rockwool",
-    "mekenthalpy:gray_rockwool",
-    "mekenthalpy:light_gray_rockwool",
-    "mekenthalpy:cyan_rockwool",
-    "mekenthalpy:purple_rockwool",
-    "mekenthalpy:blue_rockwool",
-    "mekenthalpy:brown_rockwool",
-    "mekenthalpy:green_rockwool",
-    "mekenthalpy:red_rockwool",
-    "mekenthalpy:black_rockwool"
+    "mekenthalpy:white_rockwool"
   ]
 }

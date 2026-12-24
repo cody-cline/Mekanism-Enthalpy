@@ -1,9 +1,0 @@
-{
-  "type": "mekenthalpy:elemental",
-  "kind": "isentropic",
-  "fluid": {
-    "amount": 8,
-    "tag": "c:cryotheum"
-  },
-  "energy_multiplier": 13200
-}

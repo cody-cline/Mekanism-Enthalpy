@@ -3,7 +3,6 @@ package dev.mekenthalpy.tests;
 import dev.mekenthalpy.integration.mekanism.EngineeringVision;
 import dev.mekenthalpy.item.EnthalpyItems;
 import dev.mekenthalpy.machine.AlchemyDeviceBlocks;
-import dev.mekenthalpy.machine.FarmingDeviceBlocks;
 import dev.mekenthalpy.machine.HarvestDeviceBlocks;
 import dev.mekenthalpy.machine.LogisticsDeviceBlocks;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
@@ -26,14 +25,13 @@ public final class EngineeringVisionTest {
     @GameTest(template = "phase2", batch = "engineeringVision")
     public static void previewUsesActualAreaFacingActiveUpgradesAndMekPermissions(GameTestHelper test) {
         var world = test.getLevel();
-        var soil = test.absolutePos(new BlockPos(0, 1, 0));
-        var fisher = soil.east();
-        var diffuser = soil.south();
-        var condenser = soil.south().east();
-        var collector = soil.above();
-        var privateDevice = soil.above(8);
-        var distant = soil.above(18);
-        world.setBlockAndUpdate(soil, FarmingDeviceBlocks.SOIL_INFUSER.get().defaultBlockState());
+        var corner = test.absolutePos(new BlockPos(0, 1, 0));
+        var fisher = corner.east();
+        var diffuser = corner.south();
+        var condenser = corner.south().east();
+        var collector = corner.above();
+        var privateDevice = corner.above(8);
+        var distant = corner.above(18);
         world.setBlockAndUpdate(fisher, HarvestDeviceBlocks.FISHER.get().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST));
         world.setBlockAndUpdate(diffuser, AlchemyDeviceBlocks.DIFFUSER.get().defaultBlockState());
         world.setBlockAndUpdate(condenser, AlchemyDeviceBlocks.CONDENSER.get().defaultBlockState());
@@ -46,14 +44,13 @@ public final class EngineeringVisionTest {
         try {
             locked.setOwnerUUID(owner.getUUID());
             locked.getSecurity().setMode(SecurityMode.PRIVATE);
-            player.setPos(soil.getX() + 0.5, soil.getY() + 0.5, soil.getZ() + 0.5);
+            player.setPos(corner.getX() + 0.5, corner.getY() + 0.5, corner.getZ() + 0.5);
             test.assertTrue(EngineeringVision.inspect(player).devices().isEmpty(), "A player without a configurator receives no ranges");
             player.setItemInHand(InteractionHand.OFF_HAND, MekanismItems.CONFIGURATOR.asStack());
             var base = EngineeringVision.inspect(player);
             test.assertTrue(base.dimension().equals(world.dimension().location())
                             && base.devices().stream().noneMatch(device -> device.device().equals(privateDevice) || device.device().equals(distant)),
                     "The snapshot must be dimension-scoped and exclude private and distant devices");
-            assertArea(test, base, soil, soil.offset(-1, 0, -1), soil.offset(1, 2, 1));
             assertArea(test, base, fisher, fisher.offset(0, -1, -2), fisher.offset(4, 1, 2));
             assertArea(test, base, diffuser, diffuser.offset(-4, -4, -4), diffuser.offset(4, 4, 4));
             assertArea(test, base, condenser, condenser.offset(-2, -2, -2), condenser.offset(2, 2, 2));

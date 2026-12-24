@@ -5,8 +5,11 @@ import dev.mekenthalpy.item.filter.IngressFilter;
 import dev.mekenthalpy.menu.IngressFilterMenu;
 import mekanism.client.gui.GuiMekanism;
 import mekanism.client.gui.element.GuiElement;
+import mekanism.client.gui.element.slot.GuiSlot;
+import mekanism.client.gui.element.slot.SlotType;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -59,13 +62,13 @@ public final class IngressFilterScreen extends GuiMekanism<IngressFilterMenu> {
         FilterControl(int action, int x, int y) {
             super(IngressFilterScreen.this, x, y, 18, 18, Component.translatable("menu.mekenthalpy.ingress.sample"));
             this.action = action;
+            if (action >= IngressFilter.SAMPLES) setButtonBackground(ButtonBackground.DEFAULT);
         }
 
         @Override
         public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-            graphics.fill(relativeX, relativeY, relativeX + width, relativeY + height, 0xFF636D72);
-            graphics.fill(relativeX + 1, relativeY + 1, relativeX + width - 1, relativeY + height - 1,
-                    isMouseOver(mouseX, mouseY) ? 0xFFC7CCCF : 0xFFA8AFB3);
+            if (action >= IngressFilter.SAMPLES) return;
+            graphics.blit(SlotType.NORMAL.getTexture(), relativeX, relativeY, 0, 0, width, height, width, height);
         }
 
         @Override
@@ -86,10 +89,13 @@ public final class IngressFilterScreen extends GuiMekanism<IngressFilterMenu> {
                         }
                     }
                 }
+                if (isMouseOver(mouseX, mouseY)) {
+                    graphics.fill(RenderType.guiOverlay(), relativeX + 1, relativeY + 1, relativeX + 17, relativeY + 17, GuiSlot.DEFAULT_HOVER_COLOR);
+                }
                 return;
             }
             String icon = action == IngressFilterMenu.TOGGLE_LIST ? (enabled() ? "+" : "−") : (enabled() ? "=" : "~");
-            graphics.drawString(font, icon, relativeX + (width - font.width(icon)) / 2, relativeY + 5, 0xFF272D30, false);
+            graphics.drawString(font, icon, relativeX + (width - font.width(icon)) / 2, relativeY + 5, activeButtonTextColor(), true);
         }
 
         private boolean enabled() {

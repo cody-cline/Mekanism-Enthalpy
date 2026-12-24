@@ -1,0 +1,15 @@
+{
+  "type": "mekenthalpy:pressing",
+  "input": {
+    "tag": "c:ingots/shellite",
+    "count": 4
+  },
+  "mold": {
+    "item": "mekenthalpy:gear_die"
+  },
+  "primary": {
+    "id": "mekenthalpy:shellite_gear"
+  },
+  "ticks": 200,
+  "energy_per_tick": 50
+}

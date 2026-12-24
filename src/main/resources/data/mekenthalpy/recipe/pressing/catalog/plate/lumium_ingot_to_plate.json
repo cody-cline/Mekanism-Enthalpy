@@ -8,9 +8,15 @@
     "id": "mekenthalpy:lumium_plate",
     "count": 1
   },
-  "mold": {
-    "item": "mekenthalpy:forming_mold"
-  },
-  "ticks": 40,
-  "energy_per_tick": 40
+  "ticks": 120,
+  "energy_per_tick": 50,
+  "mekenthalpy:previous_material_fields": [
+    {
+      "mold": {
+        "item": "mekenthalpy:forming_mold"
+      },
+      "ticks": 40,
+      "energy_per_tick": 40
+    }
+  ]
 }

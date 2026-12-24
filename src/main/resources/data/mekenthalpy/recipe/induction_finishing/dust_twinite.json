@@ -1,0 +1,13 @@
+{
+  "type": "mekenthalpy:metal_reclaiming",
+  "scrap": {
+    "tag": "c:dusts/twinite",
+    "count": 1
+  },
+  "result": {
+    "id": "mekenthalpy:twinite_ingot",
+    "count": 1
+  },
+  "ticks": 200,
+  "energy_per_tick": 50
+}

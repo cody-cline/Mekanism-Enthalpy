@@ -1,7 +1,0 @@
-{
-  "parent": "mekenthalpy:block/disenchantment_dynamo",
-  "textures": {
-    "front": "mekenthalpy:block/machine/disenchantment_dynamo_active",
-    "coil": "mekenthalpy:block/machine/coil_active"
-  }
-}

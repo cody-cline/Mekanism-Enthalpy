@@ -39,100 +39,6 @@ public final class FlowRegulatorTest {
     private static final BlockPos MACHINE = new BlockPos(1, 3, 1);
     private static final int ALLOW_FLUID = 1 << (UtilityDeviceMenu.FLUID_MODE - UtilityDeviceMenu.ITEM_MODE);
 
-    @GameTest(template = "phase2", batch = "fluidServoCredit", timeoutTicks = 126)
-    public static void ordinaryServoCarriesItsCreditAndBurstsIntoTheNativePipe(GameTestHelper test) {
-        var servo = place(test, Variant.SERVO, Direction.NORTH);
-        var level = test.getLevel();
-        var pos = servo.getBlockPos();
-        servo.setControlType(RedstoneControl.HIGH);
-        servo.setFilterFluid(14, new FluidStack(Fluids.WATER, 1));
-        servo.toggleFilterMode(ALLOW_FLUID);
-        test.assertTrue(servo.pulling() && servo.rate(true) == 50 && servo.fluidFilterSamples() == 15,
-                "The basic servo must expose its fixed rate and full sample set");
-        test.runAfterDelay(6, () -> {
-            test.assertTrue(servo.pullCredit() == 0, "A paused servo cannot gain withdrawal credit");
-            level.setBlockAndUpdate(pos.above(), Blocks.REDSTONE_BLOCK.defaultBlockState());
-            test.runAfterDelay(27, () -> {
-                var saved = restore(test, servo);
-                test.assertTrue(saved.pullCredit() == 1_000 && saved.filterFluid(14).is(Fluids.WATER),
-                        "Saving and loading must preserve the capped idle credit and last sample");
-                var player = InnovationEquipmentTest.player(test);
-                try {
-                    var otherPos = pos.east(5);
-                    level.setBlockAndUpdate(otherPos, Variant.SERVO.block().defaultBlockState());
-                    var other = (FlowRegulatorTile) level.getBlockEntity(otherPos);
-                    other.setConfigurationData(level.registryAccess(), player, saved.getConfigurationData(level.registryAccess(), player));
-                    test.assertTrue(other.pullCredit() == 0 && other.filterFluid(14).is(Fluids.WATER),
-                            "Configuration copying carries filters while credit stays with its physical device");
-                } finally {
-                    level.getServer().getPlayerList().remove(player);
-                }
-                var moved = (FlowRegulatorTile) BufferIntegrationTest.dismantleAndPlace(test, saved);
-                test.assertTrue(moved.pullCredit() == 1_000 && moved.rate(true) == 50, "A carried servo must retain its own credit");
-                var back = RelativeSide.BACK.getDirection(moved.getDirection());
-                var left = RelativeSide.LEFT.getDirection(moved.getDirection());
-                var front = RelativeSide.FRONT.getDirection(moved.getDirection());
-                side(moved, TransmissionType.FLUID, RelativeSide.LEFT, DataType.INPUT);
-                var input = level.getCapability(Capabilities.FluidHandler.BLOCK, pos, back);
-                var water = new FluidStack(Fluids.WATER, 500);
-                test.assertTrue(input == null || input.fill(water, FluidAction.SIMULATE) == 0 && input.fill(water, FluidAction.EXECUTE) == 0,
-                        "External pushes cannot spend a servo's active withdrawal allowance");
-                test.assertTrue(moved.pullCredit() == 1_000 && moved.tank().isEmpty(), "Passive probes must leave the buffer unchanged");
-
-                var first = tank(test, pos.relative(back), new FluidStack(Fluids.WATER, 650));
-                var second = tank(test, pos.relative(left), new FluidStack(Fluids.WATER, 650));
-                var next = pos.relative(front);
-                var target = tank(test, next.relative(front), FluidStack.EMPTY);
-                level.setBlockAndUpdate(next, MekanismBlocks.ADVANCED_MECHANICAL_PIPE.get().defaultBlockState());
-                var pipe = (TileEntityMechanicalPipe) level.getBlockEntity(next);
-                test.runAfterDelay(2, () -> {
-                    int leftInSources = first.fluidTank.getFluidAmount() + second.fluidTank.getFluidAmount();
-                    int delivered = target.fluidTank.getFluidAmount() + moved.tank().getFluidAmount()
-                            + pipe.getTransmitter().getBufferWithFallback().getAmount();
-                    test.assertTrue(leftInSources >= 250 && leftInSources <= 300 && leftInSources + delivered == 1_300,
-                            "Both intake faces must share one saved 1000 mB burst plus at most one fresh 50 mB allowance");
-                    test.succeedWhen(() -> test.assertTrue(first.fluidTank.isEmpty() && second.fluidTank.isEmpty() && moved.tank().isEmpty()
-                                    && pipe.getTransmitter().getBufferWithFallback().isEmpty()
-                                    && FluidStack.matches(target.fluidTank.getFluid(), new FluidStack(Fluids.WATER, 1_300)),
-                            "The pipes must deliver the entire shared amount and leave no fluid in an intermediate buffer"));
-                });
-            });
-        });
-    }
-
-    @GameTest(template = "phase2", batch = "fluidTurboServo", timeoutTicks = 82)
-    public static void turboServoUsesOneSampleAndAConfiguredDrawRate(GameTestHelper test) {
-        var turbo = place(test, Variant.TURBO, Direction.NORTH);
-        var level = test.getLevel();
-        var pos = turbo.getBlockPos();
-        var source = tank(test, pos.south(), new FluidStack(Fluids.LAVA, 6_600));
-        var target = tank(test, pos.north(2), FluidStack.EMPTY);
-        level.setBlockAndUpdate(pos.north(), MekanismBlocks.ULTIMATE_MECHANICAL_PIPE.get().defaultBlockState());
-        var pipe = (TileEntityMechanicalPipe) level.getBlockEntity(pos.north());
-        test.assertTrue(turbo.pulling() && turbo.rate(true) == 1_000 && turbo.fluidFilterSamples() == 1,
-                "The turbo servo must start at one bucket per tick and expose a single sample");
-        turbo.setRate(true, 8_500);
-        turbo.setRate(false, 25);
-        test.assertTrue(turbo.rate(true) == 8_000 && turbo.rate(false) == 8_000, "Only draw rate is configurable up to 8000 mB/t");
-        turbo.setRate(true, 2_200);
-        turbo.setFilterFluid(0, new FluidStack(Fluids.WATER, 1));
-        turbo.setFilterFluid(1, new FluidStack(Fluids.LAVA, 1));
-        turbo.toggleFilterMode(ALLOW_FLUID);
-        test.runAfterDelay(20, () -> {
-            test.assertTrue(source.fluidTank.getFluidAmount() == 6_600 && turbo.tank().isEmpty() && target.fluidTank.isEmpty(),
-                    "A non-existent second sample cannot admit rejected fluid or build a hidden burst allowance");
-            turbo.setFilterFluid(0, new FluidStack(Fluids.LAVA, 1));
-            test.runAfterDelay(1, () -> {
-                int upstream = source.fluidTank.getFluidAmount();
-                test.assertTrue(upstream == 4_400, "A newly allowed fluid must drain at 2200 mB, with no idle credit. Remaining=" + upstream);
-                test.succeedWhen(() -> test.assertTrue(source.fluidTank.isEmpty() && turbo.tank().isEmpty()
-                                && pipe.getTransmitter().getBufferWithFallback().isEmpty()
-                                && FluidStack.matches(target.fluidTank.getFluid(), new FluidStack(Fluids.LAVA, 6_600)),
-                        "The turbo servo and native mechanical pipe must deliver all 6600 mB"));
-            });
-        });
-    }
-
     @GameTest(template = "phase2", batch = "valveRedstoneBypass", timeoutTicks = 78)
     public static void valveCanBypassOnlyItsFilterWhileBothRateLimitsStayActive(GameTestHelper test) {
         var valve = place(test, Variant.FLUID, Direction.NORTH);
@@ -340,7 +246,7 @@ public final class FlowRegulatorTest {
             level.getServer().getPlayerList().remove(player);
         }
         valve.tank().setStack(new FluidStack(Fluids.WATER, 600));
-        var movedValve = (FlowRegulatorTile) BufferIntegrationTest.dismantleAndPlace(test, valve);
+        var movedValve = (FlowRegulatorTile) Dismantling.dismantleAndPlace(test, valve);
         test.assertTrue(movedValve.pulling() && movedValve.rate(true) == 150 && movedValve.rate(false) == 50
                         && movedValve.filterFluid(14).is(Fluids.WATER) && movedValve.tank().getFluidAmount() == 600
                         && movedValve.filterDirection() == FilterDirection.INPUT,
@@ -349,7 +255,7 @@ public final class FlowRegulatorTest {
         limiter.setRate(true, 1_337);
         limiter.setRate(false, 1_001);
         limiter.energy().setEnergy(7_025);
-        var movedLimiter = (FlowRegulatorTile) BufferIntegrationTest.dismantleAndPlace(test, limiter);
+        var movedLimiter = (FlowRegulatorTile) Dismantling.dismantleAndPlace(test, limiter);
         test.assertTrue(movedLimiter.rate(true) == 1_337 && movedLimiter.rate(false) == 1_001
                         && movedLimiter.energy().getEnergy() == 7_025,
                 "Moving one physical limiter must preserve its two rates and a single copy of its energy");

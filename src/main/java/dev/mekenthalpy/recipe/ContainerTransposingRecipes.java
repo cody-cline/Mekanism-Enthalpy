@@ -1,7 +1,6 @@
 package dev.mekenthalpy.recipe;
 
 import dev.mekenthalpy.Enthalpy;
-import dev.mekenthalpy.item.portable.PortableEquipment;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -23,7 +22,7 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.neoforged.neoforge.fluids.crafting.DataComponentFluidIngredient;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
-/** Supplies the standard bucket and florb recipes to the machine and recipe viewer. */
+/** Supplies the standard bucket recipes to the machine and recipe viewer. */
 public final class ContainerTransposingRecipes {
     private ContainerTransposingRecipes() {
     }
@@ -45,16 +44,15 @@ public final class ContainerTransposingRecipes {
 
     private static List<DefaultRecipe> generate() {
         var bucket = new ItemStack(Items.BUCKET);
-        var florb = PortableEquipment.FLORB.toStack();
         return BuiltInRegistries.FLUID.stream()
                 .filter(fluid -> fluid instanceof FlowingFluid && fluid.isSource(fluid.defaultFluidState())
                         && !fluid.defaultFluidState().createLegacyBlock().isAir())
                 .sorted(Comparator.comparing(BuiltInRegistries.FLUID::getKey))
-                .flatMap(fluid -> Stream.of(create(fluid, bucket, "bucket"), create(fluid, florb, "florb")).flatMap(Optional::stream))
+                .flatMap(fluid -> create(fluid, bucket).stream())
                 .toList();
     }
 
-    private static Optional<DefaultRecipe> create(Fluid fluid, ItemStack empty, String kind) {
+    private static Optional<DefaultRecipe> create(Fluid fluid, ItemStack empty) {
         var amount = new FluidStack(fluid, FluidType.BUCKET_VOLUME);
         if (amount.isEmpty()) {
             return Optional.empty();
@@ -69,7 +67,7 @@ public final class ContainerTransposingRecipes {
             return Optional.empty();
         }
         var key = BuiltInRegistries.FLUID.getKey(fluid);
-        var id = ResourceLocation.fromNamespaceAndPath(Enthalpy.MOD_ID, "fluid_transposing/container/" + kind + '/'
+        var id = ResourceLocation.fromNamespaceAndPath(Enthalpy.MOD_ID, "fluid_transposing/container/bucket/"
                 + key.getNamespace() + '/' + key.getPath());
         var input = new SizedIngredient(DataComponentIngredient.of(true, empty), 1);
         var liquid = new SizedFluidIngredient(DataComponentFluidIngredient.of(true, amount), amount.getAmount());

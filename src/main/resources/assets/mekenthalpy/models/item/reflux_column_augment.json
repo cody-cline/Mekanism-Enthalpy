@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "mekenthalpy:item/reflux_column_augment"
-  }
-}

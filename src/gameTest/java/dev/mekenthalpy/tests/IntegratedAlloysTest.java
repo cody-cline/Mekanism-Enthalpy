@@ -2,8 +2,6 @@ package dev.mekenthalpy.tests;
 
 import com.mojang.logging.LogUtils;
 import dev.mekenthalpy.item.EnthalpyItems;
-import dev.mekenthalpy.machine.CombustionDynamoBlocks;
-import dev.mekenthalpy.machine.CombustionDynamoTile;
 import dev.mekenthalpy.machine.InductionReclaimerBlocks;
 import dev.mekenthalpy.machine.InductionReclaimerTile;
 import dev.mekenthalpy.machine.SolidProcessorBlocks;
@@ -42,19 +40,16 @@ import net.neoforged.neoforge.items.IItemHandler;
 @PrefixGameTestTemplate(false)
 public final class IntegratedAlloysTest {
     private static final List<Metal> METALS = List.of(
-            new Metal("rose_gold", "mekenthalpy:rose_gold_ingot", "mekenthalpy:rose_gold_nugget",
-                    "mekenthalpy:rose_gold_dust", "mekenthalpy:rose_gold_block"),
             new Metal("steel", "mekanism:ingot_steel", "mekanism:nugget_steel", "mekanism:dust_steel", "mekanism:block_steel"));
 
     @GameTest(template = "phase2", batch = "integratedMetals", timeoutTicks = 285)
     public static void alloyingAndNativePowderRoutesReuseTheCorrectMaterials(GameTestHelper test) {
         var level = test.getLevel();
         var pos = origin(test, 302);
+        // Only the GameTest pack tags the disc fragment as coal coke.
         var melts = List.of(
-                new AlloyFeed("minecraft:gold_ingot", "minecraft:copper_ingot", METALS.get(0).ingot(), 2, 3_200),
-                new AlloyFeed("mekanism:dust_gold", "mekanism:dust_copper", METALS.get(0).ingot(), 2, 3_200),
-                new AlloyFeed("minecraft:iron_ingot", "mekenthalpy:coal_coke", METALS.get(1).ingot(), 1, 4_800),
-                new AlloyFeed("mekanism:dust_iron", "mekenthalpy:coal_coke", METALS.get(1).ingot(), 1, 4_800));
+                new AlloyFeed("minecraft:iron_ingot", "minecraft:disc_fragment_5", METALS.get(0).ingot(), 1, 4_800),
+                new AlloyFeed("mekanism:dust_iron", "minecraft:disc_fragment_5", METALS.get(0).ingot(), 1, 4_800));
         var alloying = new ArrayList<InductionReclaimerTile>();
         for (int i = 0; i < melts.size(); i++) {
             var sample = melts.get(i);
@@ -84,8 +79,7 @@ public final class IntegratedAlloysTest {
             var blast = level.getRecipeManager().getRecipeFor(RecipeType.BLASTING, input, level).orElseThrow();
             test.assertTrue(ItemStack.matches(smelt.value().assemble(input, level.registryAccess()), ingot)
                             && ItemStack.matches(blast.value().assemble(input, level.registryAccess()), ingot)
-                            && (metal.name().equals("rose_gold") || smelt.id().getNamespace().equals("mekanism")
-                                && blast.id().getNamespace().equals("mekanism")),
+                            && smelt.id().getNamespace().equals("mekanism") && blast.id().getNamespace().equals("mekanism"),
                     "Recycling powder must preserve the native steel furnace routes and the one-to-one ratio");
             crusher.getInventorySlots(null).getFirst().setStack(ingot);
             crusher.getEnergyContainer().setEnergy(crusher.getTicksRequired() * crusher.getEnergyContainer().getEnergyPerTick());
@@ -125,32 +119,26 @@ public final class IntegratedAlloysTest {
         });
     }
 
-    @GameTest(template = "phase2", batch = "integratedMetals", timeoutTicks = 223)
-    public static void bothMetalSetsCompleteEveryPressRouteAndFuelTheRealCable(GameTestHelper test) {
+    @GameTest(template = "phase2", batch = "integratedMetals", timeoutTicks = 150)
+    public static void bothMetalSetsCompleteEveryPressRoute(GameTestHelper test) {
         var level = test.getLevel();
         var origin = origin(test, 300);
         var recipes = level.getRecipeManager();
         var presses = new ArrayList<SolidProcessorTile>();
         var products = new ArrayList<ItemStack>();
         var molds = new ArrayList<ItemStack>();
-        var coinPresses = new ArrayList<SolidProcessorTile>();
         test.assertTrue(recipes.getAllRecipesFor(Kind.PRESSING.type()).stream()
-                        .filter(entry -> entry.id().getPath().startsWith("integration/alloys/")).count() == 16,
-                "The eight press routes for each metal must load");
+                        .filter(entry -> entry.id().getPath().startsWith("integration/alloys/")).count() == 5,
+                "The five press routes for steel must load");
         for (var metal : METALS) {
             verifyWorkbench(test, metal);
-            var coin = "mekenthalpy:" + metal.name() + "_coin";
             var possibilities = List.of(
                     new PressFeed("nugget_packing", metal.nugget(), 9, metal.ingot(), 1, EnthalpyItems.PACKING_3X3_DIE.toStack(), 400),
                     new PressFeed("block_packing", metal.ingot(), 9, metal.block(), 1, EnthalpyItems.PACKING_3X3_DIE.toStack(), 400),
                     new PressFeed("nugget_unpacking", metal.ingot(), 1, metal.nugget(), 9, EnthalpyItems.UNPACKING_DIE.toStack(), 400),
                     new PressFeed("block_unpacking", metal.block(), 1, metal.ingot(), 9, EnthalpyItems.UNPACKING_DIE.toStack(), 400),
-                    new PressFeed("ingot_to_coin", metal.ingot(), 1, coin, 3, EnthalpyItems.COIN_DIE.toStack(), 2_400),
-                    new PressFeed("nugget_to_coin", metal.nugget(), 3, coin, 1, EnthalpyItems.COIN_DIE.toStack(), 800),
-                    new PressFeed("ingot_to_gear", metal.ingot(), 4, "mekenthalpy:" + metal.name() + "_gear", 1,
-                            EnthalpyItems.GEAR_DIE.toStack(), 2_400),
                     new PressFeed("ingot_to_plate", metal.ingot(), 1, "mekenthalpy:" + metal.name() + "_plate", 1,
-                            EnthalpyItems.FORMING_MOLD.toStack(), 1_600));
+                            ItemStack.EMPTY, 6_000));
             for (var testCase : possibilities) {
                 var pos = origin.offset(2 * (presses.size() % 4), 0, 2 * (presses.size() / 4));
                 level.setBlockAndUpdate(pos, SolidProcessorBlocks.Variant.PRESS.block().defaultBlockState());
@@ -163,16 +151,9 @@ public final class IntegratedAlloysTest {
                 presses.add(tile);
                 products.add(stack(testCase.output(), testCase.count()));
                 molds.add(testCase.die());
-                if (testCase.recipe().equals("nugget_to_coin")) {
-                    coinPresses.add(tile);
-                }
             }
         }
-        var at = new BlockPos(1, 1, 1);
-        test.setBlock(at, CombustionDynamoBlocks.Variant.COIN.block());
-        CombustionDynamoTile dynamo = test.getBlockEntity(at);
-        var cube = CombustionDynamoIntegrationTest.attachEnergyCube(test, dynamo);
-        test.runAfterDelay(67, () -> {
+        test.runAfterDelay(125, () -> {
             for (int i = 0; i < presses.size(); i++) {
                 var machine = presses.get(i);
                 test.assertTrue(ItemStack.matches(port(test, machine, RelativeSide.FRONT).getStackInSlot(0), products.get(i))
@@ -180,16 +161,6 @@ public final class IntegratedAlloysTest {
                                 && machine.energy().getEnergy() == 0 && port(test, machine, RelativeSide.LEFT).getStackInSlot(0).isEmpty(),
                         "Every authored press route must pay fully, deliver the exact quantity, and retain its die");
             }
-            feedCoin(test, dynamo, coinPresses.getFirst());
-        });
-        test.runAfterDelay(132, () -> {
-            test.assertTrue(cube.getEnergyContainer().getEnergy() == 4_800, "The first minted coin must deliver exactly 4,800 J");
-            feedCoin(test, dynamo, coinPresses.getLast());
-        });
-        test.runAfterDelay(200, () -> {
-            test.assertTrue(cube.getEnergyContainer().getEnergy() == 9_600 && dynamo.burnRemaining() == 0
-                            && dynamo.energy().getEnergy() == 0,
-                    "Both actual minted coins must be consumed and transfer exactly 9,600 J to the Mekanism cube");
             test.succeed();
         });
     }
@@ -199,9 +170,6 @@ public final class IntegratedAlloysTest {
         var level = test.getLevel();
         var origin = origin(test, 287);
         var feeds = new ArrayList<RecycleFeed>();
-        // Only the GameTest pack tags these two vanilla items as fixture rose-gold equipment.
-        feeds.add(new RecycleFeed(new ItemStack(Items.WOODEN_SHOVEL), METALS.getFirst().ingot(), 1, 40));
-        feeds.add(new RecycleFeed(new ItemStack(Items.LEATHER_CHESTPLATE), METALS.getFirst().ingot(), 3, 120));
         boolean tools = ModList.get().isLoaded("mekanismtools");
         var recipes = level.getRecipeManager();
         test.assertTrue(recipes.byKey(id("steel/recycle_tools")).isPresent() == tools
@@ -251,13 +219,12 @@ public final class IntegratedAlloysTest {
                         "Each conditional recycling route must retain its counts, fee, and exact non-curse experience");
             }
             LogUtils.getLogger().info("MKE_ALLOY_QA: {} registered steel and bronze equipment items recycled with the official add-on",
-                    tools ? feeds.size() - 2 : 0);
+                    feeds.size());
             test.succeed();
         });
     }
 
     private static void verifyWorkbench(GameTestHelper test, Metal metal) {
-        var empty = ItemStack.EMPTY;
         var ingot = stack(metal.ingot(), 1);
         var nugget = stack(metal.nugget(), 1);
         var block = stack(metal.block(), 1);
@@ -265,8 +232,6 @@ public final class IntegratedAlloysTest {
         verifyCrafting(test, CraftingInput.of(3, 3, Collections.nCopies(9, nugget)), ingot);
         verifyCrafting(test, CraftingInput.of(1, 1, List.of(block)), ingot.copyWithCount(9));
         verifyCrafting(test, CraftingInput.of(1, 1, List.of(ingot)), nugget.copyWithCount(9));
-        var gear = CraftingInput.of(3, 3, List.of(empty, ingot, empty, ingot, new ItemStack(Items.IRON_NUGGET), ingot, empty, ingot, empty));
-        verifyCrafting(test, gear, stack("mekenthalpy:" + metal.name() + "_gear", 1));
     }
 
     private static void verifyCrafting(GameTestHelper test, CraftingInput input, ItemStack output) {
@@ -274,12 +239,6 @@ public final class IntegratedAlloysTest {
         var found = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level).orElseThrow().value();
         test.assertTrue(ItemStack.matches(found.assemble(input, level.registryAccess()), output),
                 "Workbench conversion must conserve the original quantities for " + output);
-    }
-
-    private static void feedCoin(GameTestHelper test, CombustionDynamoTile dynamo, SolidProcessorTile source) {
-        var minted = port(test, source, RelativeSide.FRONT).extractItem(0, 1, false);
-        test.assertTrue(!minted.isEmpty(), "The dynamo must receive a coin minted in the tested press");
-        feed(test, dynamo, RelativeSide.LEFT, minted);
     }
 
     private static InductionReclaimerTile recycler(GameTestHelper test, BlockPos pos) {

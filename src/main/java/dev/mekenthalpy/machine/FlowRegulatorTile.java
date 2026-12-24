@@ -36,7 +36,6 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -44,8 +43,6 @@ public final class FlowRegulatorTile extends FilteredDeviceTile {
     public static final int ENERGY_CAPACITY = 64_000;
     public static final int FLUID_CAPACITY = 16_000;
     private static final String SETTINGS_KEY = "mekenthalpy_flow_settings";
-    private static final String CREDIT_KEY = "mekenthalpy_servo_credit";
-    private static final int MAX_CREDIT = 1_000;
     private static final DeferredRegister.DataComponents COMPONENTS =
             DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, Enthalpy.MOD_ID);
     private static final Codec<Settings> SETTINGS_CODEC = RecordCodecBuilder.create(builder -> builder.group(
@@ -58,15 +55,12 @@ public final class FlowRegulatorTile extends FilteredDeviceTile {
     ).apply(builder, Settings::new));
     private static final DeferredHolder<DataComponentType<?>, DataComponentType<Settings>> CARRIED =
             COMPONENTS.registerComponentType("flow_settings", builder -> builder.persistent(SETTINGS_CODEC));
-    private static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> CARRIED_CREDIT =
-            COMPONENTS.registerComponentType("servo_credit", builder -> builder.persistent(Codec.intRange(0, MAX_CREDIT)));
 
     private final TransferBudget inlet = new TransferBudget();
     private final TransferBudget outlet = new TransferBudget();
     private BasicEnergyContainer energy;
     private BasicFluidTank tank;
     private Settings settings;
-    private int pullCredit;
 
     FlowRegulatorTile(BlockPos pos, BlockState state) {
         super(pos, state);
@@ -123,7 +117,7 @@ public final class FlowRegulatorTile extends FilteredDeviceTile {
     }
 
     public boolean pulling() {
-        return variant().servo() || settings.pull();
+        return settings.pull();
     }
 
     public FilterDirection filterDirection() {
@@ -132,10 +126,6 @@ public final class FlowRegulatorTile extends FilteredDeviceTile {
 
     public boolean redstoneBypassesFilter() {
         return settings.redstoneBypassesFilter();
-    }
-
-    public int pullCredit() {
-        return pullCredit;
     }
 
     private boolean transferEnabled() {
@@ -154,9 +144,7 @@ public final class FlowRegulatorTile extends FilteredDeviceTile {
     }
 
     private void syncRate(boolean input, int rate) {
-        var variant = variant();
-        int bounded = variant.adjustableRate(input) ? Math.clamp(rate, 0, variant.maxRate)
-                : input ? variant.defaultRate : variant.maxRate;
+        int bounded = Math.clamp(rate, 0, variant().maxRate);
         settings = input ? new Settings(bounded, settings.output(), settings.pull(), filterDirection(), redstoneBypassesFilter())
                 : new Settings(settings.input(), bounded, settings.pull(), filterDirection(), redstoneBypassesFilter());
     }
@@ -184,9 +172,6 @@ public final class FlowRegulatorTile extends FilteredDeviceTile {
     }
 
     private void syncFilterDirection(FilterDirection direction) {
-        if (variant().servo()) {
-            direction = FilterDirection.INPUT;
-        }
         settings = new Settings(settings.input(), settings.output(), settings.pull(), hasFluidFilters() ? direction : FilterDirection.BOTH,
                 redstoneBypassesFilter());
     }
@@ -250,7 +235,7 @@ public final class FlowRegulatorTile extends FilteredDeviceTile {
         }
         var holder = FluidTankHelper.forSideWithConfig(this);
         tank = holder.addTank(new BasicFluidTank(FLUID_CAPACITY, ConstantPredicates.alwaysTrueBi(),
-                (fluid, automation) -> !variant().servo() || automation == AutomationType.INTERNAL, this::acceptsInput, listener) {
+                ConstantPredicates.alwaysTrueBi(), this::acceptsInput, listener) {
             @Override
             protected int getInsertRate(AutomationType automation) {
                 return remaining(true);
@@ -285,15 +270,8 @@ public final class FlowRegulatorTile extends FilteredDeviceTile {
     @Override
     protected boolean onUpdateServer() {
         boolean sendUpdate = super.onUpdateServer();
-        int previousCredit = pullCredit;
-        if (variant() == FlowRegulatorBlocks.Variant.SERVO && canFunction()) {
-            pullCredit = Math.min(MAX_CREDIT, pullCredit + variant().defaultRate);
-        }
         if (pulling()) {
             pullFluid((ServerLevel) getLevel());
-        }
-        if (pullCredit != previousCredit) {
-            setChanged();
         }
         long now = getLevel().getGameTime();
         setActive(inlet.hasMoved(now) || outlet.hasMoved(now));
@@ -316,7 +294,7 @@ public final class FlowRegulatorTile extends FilteredDeviceTile {
                 continue;
             }
             var source = level.getCapability(Capabilities.FluidHandler.BLOCK, sourcePos, side.getOpposite());
-            IFluidHandler destination = variant().servo() ? this : level.getCapability(Capabilities.FluidHandler.BLOCK, worldPosition, side);
+            var destination = level.getCapability(Capabilities.FluidHandler.BLOCK, worldPosition, side);
             if (source == null || destination == null) {
                 continue;
             }
@@ -338,17 +316,11 @@ public final class FlowRegulatorTile extends FilteredDeviceTile {
         if (!(getLevel() instanceof ServerLevel level) || !transferEnabled() || isRemoved()) {
             return 0;
         }
-        if (input && variant() == FlowRegulatorBlocks.Variant.SERVO) {
-            return pullCredit;
-        }
         return (input ? inlet : outlet).remaining(level.getGameTime(), rate(input));
     }
 
     private void recordTransfer(boolean input, int amount) {
         (input ? inlet : outlet).spend(getLevel().getGameTime(), amount);
-        if (input && variant() == FlowRegulatorBlocks.Variant.SERVO) {
-            pullCredit = Math.max(0, pullCredit - amount);
-        }
     }
 
     @Override
@@ -356,9 +328,6 @@ public final class FlowRegulatorTile extends FilteredDeviceTile {
         super.addContainerTrackers(menu);
         menu.track(SyncableInt.create(() -> rate(true), value -> syncRate(true, value)));
         menu.track(SyncableInt.create(() -> rate(false), value -> syncRate(false, value)));
-        if (variant() == FlowRegulatorBlocks.Variant.SERVO) {
-            menu.track(SyncableInt.create(this::pullCredit, value -> pullCredit = value));
-        }
         if (variant() == FlowRegulatorBlocks.Variant.FLUID) {
             menu.track(SyncableBoolean.create(this::pulling, this::syncPull));
             menu.track(SyncableBoolean.create(this::redstoneBypassesFilter, this::syncRedstoneBypass));
@@ -387,9 +356,6 @@ public final class FlowRegulatorTile extends FilteredDeviceTile {
     public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         writeSettings(tag);
-        if (variant() == FlowRegulatorBlocks.Variant.SERVO && pullCredit > 0) {
-            tag.putInt(CREDIT_KEY, pullCredit);
-        }
     }
 
     @Override
@@ -397,7 +363,6 @@ public final class FlowRegulatorTile extends FilteredDeviceTile {
         super.loadAdditional(tag, registries);
         settings = defaultSettings();
         readSettings(tag);
-        restoreCredit(tag.getInt(CREDIT_KEY));
     }
 
     private void writeSettings(CompoundTag tag) {
@@ -419,36 +384,25 @@ public final class FlowRegulatorTile extends FilteredDeviceTile {
     }
 
     private Settings defaultSettings() {
-        var variant = variant();
-        return new Settings(variant.defaultRate, variant.servo() ? variant.maxRate : variant.defaultRate, false,
-                variant.servo() ? FilterDirection.INPUT : FilterDirection.BOTH, false);
-    }
-
-    private void restoreCredit(int credit) {
-        pullCredit = variant() == FlowRegulatorBlocks.Variant.SERVO ? Math.clamp(credit, 0, MAX_CREDIT) : 0;
+        return new Settings(variant().defaultRate, variant().defaultRate, false, FilterDirection.BOTH, false);
     }
 
     @Override
     protected void collectImplicitComponents(DataComponentMap.Builder builder) {
         super.collectImplicitComponents(builder);
         builder.set(CARRIED.get(), settings);
-        if (variant() == FlowRegulatorBlocks.Variant.SERVO && pullCredit > 0) {
-            builder.set(CARRIED_CREDIT.get(), pullCredit);
-        }
     }
 
     @Override
     protected void applyImplicitComponents(DataComponentInput input) {
         super.applyImplicitComponents(input);
         applySettings(input.getOrDefault(CARRIED.get(), defaultSettings()));
-        restoreCredit(input.getOrDefault(CARRIED_CREDIT.get(), 0));
     }
 
     @Override
     public void removeComponentsFromTag(CompoundTag tag) {
         super.removeComponentsFromTag(tag);
         tag.remove(SETTINGS_KEY);
-        tag.remove(CREDIT_KEY);
     }
 
     public enum FilterDirection implements StringRepresentable {

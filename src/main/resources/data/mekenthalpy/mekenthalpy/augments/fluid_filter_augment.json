@@ -4,7 +4,6 @@
     "mekenthalpy:me_single_processors",
     "mekenthalpy:fluid_filter_hosts"
   ],
-  "equipment_types": ["mekenthalpy:fluid_minecart", "mekenthalpy:fluid_reservoir"],
   "required_component": "mekenthalpy:hardened_integral_component",
   "max_per_machine": 1,
   "scope": "machine",

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": {
+    "item": "mekenthalpy:augment_smithing_template"
+  },
+  "base": {
+    "item": "mekenthalpy:soul_infused_flux_linkage_amplifier"
+  },
+  "addition": {
+    "tag": "c:gears/twinite"
+  },
+  "result": {
+    "id": "mekenthalpy:twinite_flux_linkage_amplifier"
+  }
+}

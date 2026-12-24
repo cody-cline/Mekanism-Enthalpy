@@ -2,7 +2,7 @@
   "machine_types": [
     "mekanism:digital_miner"
   ],
-  "required_component": "mekenthalpy:atomic_integral_component",
+  "required_component": "mekenthalpy:dragonsteel_integral_component",
   "max_per_machine": 8,
   "scope": "specialization",
   "specialization": "parallel_mining",

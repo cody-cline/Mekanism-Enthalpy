@@ -9,14 +9,12 @@ import java.util.List;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.RelativeSide;
-import mekanism.api.Upgrade;
 import mekanism.api.inventory.IInventorySlot;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.registries.MekanismBlocks;
 import mekanism.common.tile.TileEntityFluidTank;
 import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.interfaces.IRedstoneControl.RedstoneControl;
-import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -224,7 +222,7 @@ public final class EnvironmentalGeneratorTest {
     }
 
     @GameTest(template = "phase2", batch = "rockNativeTransport", timeoutTicks = 155)
-    public static void nativeSpeedAndIntegralComponentDriveMekLogisticalTransport(GameTestHelper test) {
+    public static void amplifierAndIntegralComponentDriveMekLogisticalTransport(GameTestHelper test) {
         var tile = place(test, Variant.ROCK);
         var level = test.getLevel();
         var pos = tile.getBlockPos();
@@ -236,10 +234,9 @@ public final class EnvironmentalGeneratorTest {
                 "The extruder must accept the same device-rate component");
         test.assertTrue(MachineUpgrades.installAugment(tile, MachineUpgrades.EJECTION_SOCKET, EnthalpyItems.BULK_EJECTION_AUGMENT.toStack())
                 == MachineUpgrades.InstallResult.INSTALLED && MachineUpgrades.bulkEjection(tile).isPresent(), "Use the real bulk ejector on the extruder outlet");
-        tile.getComponent().addUpgrades(Upgrade.SPEED, 1);
-        int nativeTicks = MekanismUtils.getTicks(tile, 20);
-        int batch = Math.ceilDiv(20_000, MachineUpgrades.stats(tile).deviceRate(20_000 / nativeTicks));
-        test.assertTrue(nativeTicks < 20 && batch < nativeTicks, "Both upgrades must contribute to throughput");
+        AddonPowerTest.amplify(test, tile, 0, EnthalpyItems.MACHINE_SPEED_AUGMENT.toStack());
+        // A 20-tick block needs 20,000 work. The component gives x1.5 and the amplifier x2.
+        int batch = Math.ceilDiv(20_000, 3_000);
         level.setBlockAndUpdate(pos.south(), MekanismBlocks.BASIC_LOGISTICAL_TRANSPORTER.get().defaultBlockState());
         level.setBlockAndUpdate(pos.south(2), Blocks.CHEST.defaultBlockState());
         var chest = (ChestBlockEntity) level.getBlockEntity(pos.south(2));
@@ -263,7 +260,7 @@ public final class EnvironmentalGeneratorTest {
         for (Direction side : Direction.Plane.HORIZONTAL) {
             contain(level, pos.relative(side), pos, Blocks.WATER.defaultBlockState());
         }
-        test.assertTrue(MachineUpgrades.installComponent(tile, EnthalpyItems.ANTIMATTER_INTEGRAL_COMPONENT.toStack())
+        test.assertTrue(MachineUpgrades.installComponent(tile, EnthalpyItems.ABYSSAL_INTEGRAL_COMPONENT.toStack())
                 == MachineUpgrades.InstallResult.INSTALLED
                 && MachineUpgrades.installAugment(tile, 0, EnthalpyItems.MULTI_SOURCE_AUGMENT.toStack()) == MachineUpgrades.InstallResult.INSTALLED,
                 "Enable 1,500 mB/t");
@@ -349,23 +346,24 @@ public final class EnvironmentalGeneratorTest {
         contain(world, pos.west(), pos, Blocks.LAVA.defaultBlockState());
         contain(world, pos.east(), pos, Blocks.WATER.defaultBlockState());
         world.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
-        tile.getComponent().addUpgrades(Upgrade.SPEED, 1);
-        int ticks = MekanismUtils.getTicks(tile, 20);
-        test.assertTrue(ticks > 2 && 20_000 % ticks != 0, "Fixture must require a non-integral increment");
+        AddonPowerTest.amplify(test, tile, 0, EnthalpyItems.SOUL_INFUSED_FLUX_LINKAGE_AMPLIFIER.toStack());
+        // 2,100 of the 20,000 work per tick, so the 10th tick leaves 1,000 over.
+        int ticks = 10;
         test.runAfterDelay(ticks - 1, () -> {
             test.assertTrue(slot(tile).isEmpty() && tile.progress() > 0, "No premature block");
             var restored = reload(test, tile);
             world.setBlockEntity(restored);
             test.runAfterDelay(1, () -> {
-                test.assertTrue(slot(restored).getCount() == 1 && restored.progress() == 0,
-                        "Finish on the exact MEK tick even after a save");
-                restored.getComponent().addUpgrades(Upgrade.SPEED, 7);
-                test.assertTrue(MachineUpgrades.installComponent(restored, EnthalpyItems.ANTIMATTER_INTEGRAL_COMPONENT.toStack())
+                test.assertTrue(slot(restored).getCount() == 1 && restored.progress() == 1_000 / 20_000D,
+                        "Finish on the exact tick and keep the excess even after a save");
+                for (int slot = 1; slot < MachineUpgrades.SPEED_SOCKETS; slot++) {
+                    AddonPowerTest.amplify(test, restored, slot, EnthalpyItems.STELLAR_FLUX_LINKAGE_AMPLIFIER.toStack());
+                }
+                test.assertTrue(MachineUpgrades.installComponent(restored, EnthalpyItems.ABYSSAL_INTEGRAL_COMPONENT.toStack())
                         == MachineUpgrades.InstallResult.INSTALLED, "Maximal integral tier");
-                int nativeTicks = MekanismUtils.getTicks(restored, 20);
-                test.runAfterDelay(nativeTicks, () -> {
-                    test.assertTrue(slot(restored).getCount() == 4 && restored.progress() == 0,
-                            "One native period with a 3x component produces three blocks without extra lava");
+                test.runAfterDelay(2, () -> {
+                    test.assertTrue(slot(restored).getCount() == 3 && restored.progress() == 9_600 / 20_000D,
+                            "Two ticks at 3 x 8.1 produce two blocks without extra lava");
                     test.succeed();
                 });
             });
@@ -384,8 +382,8 @@ public final class EnvironmentalGeneratorTest {
         contain(world, pos.north(), pos, Blocks.LAVA.defaultBlockState());
         contain(world, pos.south(), pos, Blocks.LAVA.defaultBlockState());
         world.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
-        tile.getComponent().addUpgrades(Upgrade.SPEED, 8);
-        test.assertTrue(MachineUpgrades.installComponent(tile, EnthalpyItems.ANTIMATTER_INTEGRAL_COMPONENT.toStack()) == MachineUpgrades.InstallResult.INSTALLED
+        AddonPowerTest.fillSpeedSlots(test, tile);
+        test.assertTrue(MachineUpgrades.installComponent(tile, EnthalpyItems.ABYSSAL_INTEGRAL_COMPONENT.toStack()) == MachineUpgrades.InstallResult.INSTALLED
                 && MachineUpgrades.installAugment(tile, 0, EnthalpyItems.MULTI_SOURCE_AUGMENT.toStack()) == MachineUpgrades.InstallResult.INSTALLED
                 && MachineUpgrades.installAugment(tile, 1, EnthalpyItems.MULTI_SOURCE_AUGMENT.toStack()) == MachineUpgrades.InstallResult.INSTALL_LIMIT
                 && MachineUpgrades.installAugment(tile, 1, EnthalpyItems.FLUID_CAPACITY_AUGMENT.toStack()) == MachineUpgrades.InstallResult.WRONG_MACHINE
@@ -401,8 +399,7 @@ public final class EnvironmentalGeneratorTest {
         test.assertTrue(MachineAugmentPreview.capture(tile).activeMask() == (1 | ejectBit)
                 && MachineAugmentPreview.capture(tile).capacity() == 6_000
                 && MachineUpgrades.bulkEjection(tile).isPresent(), "Two extra sources double the 3x environmental device rate");
-        int expected = 6 / Math.max(1, MekanismUtils.getTicks(tile, 20));
-        test.assertTrue(expected > 1, "Fixture must cross the one-tick threshold");
+        int expected = 6 * 13 / 20;
         test.runAfterDelay(1, () -> {
             test.assertTrue(slot(tile).getStack().is(Items.COBBLED_DEEPSLATE) && slot(tile).getCount() == expected,
                     "Charge speed, integral and source bonuses at their actual tick rate");

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": {
+    "item": "mekenthalpy:augment_smithing_template"
+  },
+  "base": {
+    "item": "mekenthalpy:dragonsteel_flux_linkage_amplifier"
+  },
+  "addition": {
+    "tag": "c:gears/abyssal"
+  },
+  "result": {
+    "id": "mekenthalpy:abyssal_flux_linkage_amplifier"
+  }
+}

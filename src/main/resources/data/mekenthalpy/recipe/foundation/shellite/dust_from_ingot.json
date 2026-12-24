@@ -1,0 +1,10 @@
+{
+  "type": "mekanism:crushing",
+  "input": {
+    "tag": "c:ingots/shellite",
+    "count": 1
+  },
+  "output": {
+    "id": "mekenthalpy:shellite_dust"
+  }
+}
