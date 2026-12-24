@@ -3,7 +3,7 @@
   "category": "misc",
   "pattern": [" R ", "PCP", " G "],
   "key": {
-    "R": {"item": "minecraft:redstone"},
+    "R": {"tag": "c:dusts/redstone"},
     "P": {"item": "mekanism:basic_mechanical_pipe"},
     "C": {"item": "mekanism:basic_control_circuit"},
     "G": {"tag": "c:ingots/gold"}

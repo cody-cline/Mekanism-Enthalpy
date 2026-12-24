@@ -54,7 +54,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.neoforged.neoforge.fluids.FluidStack;
 
-public final class OrganicInfuserTile extends ExperienceProducerTile
+public final class OrganicInfuserTile extends EnthalpyConfigurableTile
         implements MachineUpgrades.SeedRecoveryHost, MachineUpgrades.ByproductOverflowHost, MachineUpgrades.ByproductEnrichmentHost,
         MachineUpgrades.CatalystReclamationHost {
     private static final String WORK = "mekenthalpy_organic_infusing_work";
@@ -234,7 +234,6 @@ public final class OrganicInfuserTile extends ExperienceProducerTile
         cost = MachineUpgrades.Stats.catalystEnergyPerTick(cost, catalystEnergy);
         rounds.wants(this, cost);
         Counts outputs = line.sample == null ? maximum : line.sample;
-        int experience = line.progress + 1 >= line.duration ? recipe.experienceHundredths() : 0;
         int consumedSeeds = recipe.seed().count() - (line.recoveringSeed ? 1 : 0);
         if (!enabled || energy.extract(cost, Action.SIMULATE, AutomationType.INTERNAL) != cost
                 || !output(line, recipe, outputs, consumedSeeds, Action.SIMULATE, stats.byproductOverflow())) {
@@ -270,7 +269,6 @@ public final class OrganicInfuserTile extends ExperienceProducerTile
             }
             line.liquid.extract(recipe.liquid().amount(), Action.EXECUTE, AutomationType.INTERNAL);
             output(line, recipe, outputs, 0, Action.EXECUTE, stats.byproductOverflow());
-            storeExperienceHundredths(experience);
             line.clearWork();
         }
         markForSave();

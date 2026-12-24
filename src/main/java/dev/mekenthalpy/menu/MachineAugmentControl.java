@@ -3,10 +3,8 @@ package dev.mekenthalpy.menu;
 import dev.mekenthalpy.Enthalpy;
 import dev.mekenthalpy.integration.mekanism.MekanismMachineSupport;
 import dev.mekenthalpy.integration.mekanism.MultiblockGeneratorSupport;
-import dev.mekenthalpy.integration.mekanism.NativeProcessingExperience;
 import dev.mekenthalpy.item.filter.IngressFilterItem;
 import dev.mekenthalpy.machine.EnthalpyConfigurableTile;
-import dev.mekenthalpy.machine.ExperienceSource;
 import dev.mekenthalpy.miner.MinerBridge;
 import dev.mekenthalpy.miner.VeinResonatorItem;
 import dev.mekenthalpy.miner.VirtualMining;
@@ -24,6 +22,7 @@ import mekanism.api.AutomationType;
 import mekanism.api.Upgrade;
 import mekanism.api.security.IBlockSecurityUtils;
 import mekanism.common.Mekanism;
+import mekanism.common.block.BlockBounding;
 import mekanism.common.inventory.container.SelectedWindowData;
 import mekanism.common.inventory.container.sync.SyncableByteArray;
 import mekanism.common.inventory.container.sync.SyncableItemStack;
@@ -39,6 +38,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickType;
@@ -47,6 +47,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
+import net.neoforged.neoforge.event.entity.player.UseItemOnBlockEvent;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.neoforged.neoforge.items.wrapper.PlayerMainInvWrapper;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -65,6 +66,7 @@ public final class MachineAugmentControl {
     public static void register(IEventBus bus) {
         bus.addListener(MachineAugmentControl::registerPackets);
         NeoForge.EVENT_BUS.addListener(MachineAugmentControl::returnLooseUpgrades);
+        NeoForge.EVENT_BUS.addListener(MachineAugmentControl::installFromHand);
     }
 
     private static void registerPackets(RegisterPayloadHandlersEvent event) {
@@ -82,11 +84,6 @@ public final class MachineAugmentControl {
                 .playToServer(SortToggle.TYPE, SortToggle.CODEC, (packet, context) -> {
                     if (context.player() instanceof ServerPlayer player) {
                         toggleSorting(player, packet.menuId());
-                    }
-                })
-                .playToServer(ExperienceClaim.TYPE, ExperienceClaim.CODEC, (packet, context) -> {
-                    if (context.player() instanceof ServerPlayer player) {
-                        claimExperience(player, packet.menuId());
                     }
                 })
                 .playToServer(CompatibilityPage.TYPE, CompatibilityPage.CODEC, (packet, context) -> {
@@ -152,24 +149,10 @@ public final class MachineAugmentControl {
         return slot > 0 && slot < EJECTION_PART && part.getItem() instanceof IngressFilterItem;
     }
 
-    public static boolean claimExperience(ServerPlayer player, int menuId) {
-        var menu = usableMenu(player, menuId);
-        if (menu == null || !MekanismMachineSupport.supports(menu.getTileEntity())) {
-            return false;
-        }
-        var source = experienceSource(menu.getTileEntity());
-        return source != null && source.claimStoredExperience(player);
-    }
-
     @Nullable
     public static MekanismTileContainer<?> usableMenu(ServerPlayer player, int menuId) {
         return player.containerMenu instanceof MekanismTileContainer<?> menu && menu.containerId == menuId
                 && canUse(player, menu) ? menu : null;
-    }
-
-    @Nullable
-    public static ExperienceSource experienceSource(TileEntityMekanism machine) {
-        return machine instanceof ExperienceSource source ? source : NativeProcessingExperience.find(machine);
     }
 
     private static boolean canUse(Player player, MekanismTileContainer<?> menu) {
@@ -325,20 +308,54 @@ public final class MachineAugmentControl {
             player.displayClientMessage(Component.translatable("message.mekenthalpy.part_installed", UpgradeTooltips.counted(installed)), true);
             return true;
         }
-        var remainder = source.copy();
-        var result = MachineUpgrades.installMachinePart(tile, remainder, -1);
-        if (result == MachineUpgrades.InstallResult.INSTALLED) {
-            var left = remainder.isEmpty() ? ItemStack.EMPTY : remainder;
-            var installed = source.copyWithCount(source.getCount() - left.getCount());
+        int moved = installPart(serverPlayer, tile, source);
+        if (moved > 0) {
+            var left = source.getCount() == moved ? ItemStack.EMPTY : source.copyWithCount(source.getCount() - moved);
             if (fromInventory) slot.setByPlayer(left);
             else menu.setCarried(left);
-            if (!(source.getItem() instanceof VeinResonatorItem card && !card.remote() && warnAboutRange(serverPlayer, tile))) {
-                player.displayClientMessage(Component.translatable("message.mekenthalpy.part_installed", UpgradeTooltips.counted(installed)), true);
-            }
-        } else {
-            player.displayClientMessage(UpgradeTooltips.installationFailure(serverPlayer.serverLevel(), source, result), true);
         }
         return true;
+    }
+
+    /** Installs as many as fit and tells the player the outcome. The caller takes the returned amount from the stack. */
+    private static int installPart(ServerPlayer player, TileEntityMekanism tile, ItemStack source) {
+        var remainder = source.copy();
+        var result = MachineUpgrades.installMachinePart(tile, remainder, -1);
+        if (result != MachineUpgrades.InstallResult.INSTALLED) {
+            player.displayClientMessage(UpgradeTooltips.installationFailure(player.serverLevel(), source, result), true);
+            return 0;
+        }
+        int moved = source.getCount() - remainder.getCount();
+        if (!(source.getItem() instanceof VeinResonatorItem card && !card.remote() && warnAboutRange(player, tile))) {
+            player.displayClientMessage(Component.translatable("message.mekenthalpy.part_installed",
+                    UpgradeTooltips.counted(source.copyWithCount(moved))), true);
+        }
+        return moved;
+    }
+
+    /** Sneaking with a part in hand installs it without opening the machine, as with Mekanism's own upgrades. */
+    private static void installFromHand(UseItemOnBlockEvent event) {
+        var player = event.getPlayer();
+        if (event.getUsePhase() != UseItemOnBlockEvent.UsePhase.ITEM_AFTER_BLOCK || player == null || !player.isShiftKeyDown() || !player.mayBuild()) return;
+        var level = event.getLevel();
+        var main = BlockBounding.getMainBlockPos(level, event.getPos());
+        var pos = main == null ? event.getPos() : main;
+        if (!(level.getBlockEntity(pos) instanceof TileEntityMekanism clicked) || !MekanismMachineSupport.supports(clicked)
+                || MultiblockGeneratorSupport.isPart(clicked) && !MultiblockGeneratorSupport.ready(clicked)) return;
+        var stack = event.getItemStack();
+        // Sneak-use binds a resonator. Only the miner takes it, once it is bound.
+        if (stack.getItem() instanceof VeinResonatorItem && !(clicked instanceof MinerBridge && VeinResonatorItem.hasBindings(stack))) return;
+        if (player instanceof ServerPlayer serverPlayer) {
+            if (!MachineUpgrades.isMachinePart(serverPlayer.serverLevel(), stack)) return;
+            var host = MultiblockGeneratorSupport.isFormedFusionPort(clicked) ? MultiblockGeneratorSupport.ruleHost(clicked) : clicked;
+            if (host instanceof TileEntityMekanism machine && IBlockSecurityUtils.INSTANCE.canAccessOrDisplayError(player, level, pos, clicked)
+                    && IBlockSecurityUtils.INSTANCE.canAccessOrDisplayError(player, level, machine.getBlockPos(), machine)) {
+                stack.shrink(installPart(serverPlayer, machine, stack));
+            }
+        } else if (!UpgradeTooltips.isClientMachinePart(stack)) {
+            return;
+        }
+        event.cancelWithResult(ItemInteractionResult.sidedSuccess(level.isClientSide()));
     }
 
     public interface MenuView {
@@ -408,7 +425,7 @@ public final class MachineAugmentControl {
         }
 
         public boolean showTab() {
-            return showParts() || preview.experience() > 0 || !upgrades().isEmpty();
+            return showParts() || !upgrades().isEmpty();
         }
 
         /** Installed parts stay reachable when the server no longer allows new ones. */
@@ -522,17 +539,6 @@ public final class MachineAugmentControl {
 
         @Override
         public Type<SortToggle> type() {
-            return TYPE;
-        }
-    }
-
-    public record ExperienceClaim(int menuId) implements CustomPacketPayload {
-        public static final Type<ExperienceClaim> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Enthalpy.MOD_ID, "machine_experience_claim"));
-        private static final StreamCodec<ByteBuf, ExperienceClaim> CODEC =
-                StreamCodec.composite(ByteBufCodecs.VAR_INT, ExperienceClaim::menuId, ExperienceClaim::new);
-
-        @Override
-        public Type<ExperienceClaim> type() {
             return TYPE;
         }
     }

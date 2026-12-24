@@ -22,7 +22,7 @@ public final class RecoverySawingCache extends OneInputCachedRecipe<ItemStack, C
 
     public RecoverySawingCache(TileEntityMekanism tile, ReclaimingSawingRecipe recipe, BooleanSupplier recheckAllErrors,
             IInputHandler<ItemStack> inputHandler, IOutputHandler<ChanceOutput> outputHandler) {
-        super(recipe, recheckAllErrors, inputHandler, NativeProcessingExperience.credit(tile, recipe.experienceHundredths(), sawingOutput(outputHandler)),
+        super(recipe, recheckAllErrors, inputHandler, sawingOutput(outputHandler),
                 recipe::getInput, input -> output(tile, recipe, input),
                 ConstantPredicates.ITEM_EMPTY, ConstantPredicates.alwaysFalse());
     }

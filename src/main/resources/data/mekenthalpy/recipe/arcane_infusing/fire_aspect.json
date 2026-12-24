@@ -1,7 +1,7 @@
 {
   "type": "mekenthalpy:arcane_infusing",
   "reagent": {
-    "item": "minecraft:blaze_rod",
+    "tag": "c:rods/blaze",
     "count": 4
   },
   "experience": 65,

@@ -14,7 +14,7 @@
       "tag": "c:gears/signalum"
     },
     "Q": {
-      "item": "minecraft:quartz"
+      "tag": "c:gems/quartz"
     },
     "H": {
       "item": "mekenthalpy:hardened_integral_component"

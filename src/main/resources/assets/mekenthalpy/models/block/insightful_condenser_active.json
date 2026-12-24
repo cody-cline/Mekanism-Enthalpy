@@ -1,6 +1,0 @@
-{
-  "parent": "mekenthalpy:block/insightful_condenser",
-  "textures": {
-    "front": "mekenthalpy:block/machine/insightful_condenser_active"
-  }
-}

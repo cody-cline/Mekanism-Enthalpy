@@ -55,7 +55,7 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 import org.jetbrains.annotations.Nullable;
 
-public final class SolidProcessorTile extends ExperienceProducerTile
+public final class SolidProcessorTile extends EnthalpyConfigurableTile
         implements MachineUpgrades.CyclicalProcessingHost, MachineUpgrades.ByproductOverflowHost, MachineUpgrades.ByproductEnrichmentHost {
     private static final String WORK = "mekenthalpy_solid_processing_work";
     @Nullable
@@ -532,7 +532,6 @@ public final class SolidProcessorTile extends ExperienceProducerTile
                 if (round == 0) {
                     countLaneUsage(cost, price.rounds());
                 }
-                int earned = line.progress + 1 >= (paid ? line.duration : price.duration()) ? recipe.experienceHundredths() : 0;
                 var outputs = paid && recipe.itemYields().isPresent() ? line.sample : maximum;
                 if (!canOutput(line, recipe, outputs, cycle, overflow)
                         || energy.extract(cost, Action.SIMULATE, AutomationType.INTERNAL) != cost) {
@@ -564,7 +563,6 @@ public final class SolidProcessorTile extends ExperienceProducerTile
                     insertOutput(sharedOutput, recipe.sharedProduct(), outputs.shared(), Action.EXECUTE);
                     recipe.fluidInput().ifPresent(feed -> liquid.extract(feed.amount(), Action.EXECUTE, AutomationType.INTERNAL));
                     recipe.liquid().ifPresent(product -> liquid.insert(product, Action.EXECUTE, AutomationType.INTERNAL));
-                    storeExperienceHundredths(earned);
                     line.clearWork();
                 }
                 markForSave();

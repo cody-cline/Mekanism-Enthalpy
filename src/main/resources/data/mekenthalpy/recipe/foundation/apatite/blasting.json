@@ -1,14 +1,9 @@
 {
   "type": "minecraft:blasting",
   "category": "misc",
-  "ingredient": [
-    {
-      "item": "mekenthalpy:apatite_ore"
-    },
-    {
-      "item": "mekenthalpy:deepslate_apatite_ore"
-    }
-  ],
+  "ingredient": {
+    "tag": "c:ores/apatite"
+  },
   "result": {
     "id": "mekenthalpy:apatite",
     "count": 1

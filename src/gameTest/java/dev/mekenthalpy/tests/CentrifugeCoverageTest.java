@@ -68,7 +68,7 @@ public final class CentrifugeCoverageTest {
                 var work = work(test, tile);
                 var sample = work.getList("lines", Tag.TAG_COMPOUND).getCompound(0).getIntArray(SAMPLE);
                 test.assertTrue(work.getString("recipe").equals(holder.id().toString()) && tile.progressTicks(0) == 10
-                                && tile.energy().getEnergy() == 0 && experience(test, tile) == 0
+                                && tile.energy().getEnergy() == 0
                                 && sample.length == (rule.itemYields().isPresent() ? 3 : 0),
                         "The exact rule, sample and paid ticks must be selected before completion for " + holder.id());
                 var result = sample.length == 3 ? new OutputCounts(sample[0], sample[1], sample[2]) : rule.maximumOutput();
@@ -89,8 +89,7 @@ public final class CentrifugeCoverageTest {
                     test.assertTrue(ItemStack.matches(primary, rule.primary().copyWithCount(result.primary()))
                                     && ItemStack.matches(secondary, rule.secondary().orElse(ItemStack.EMPTY).copyWithCount(result.secondary()))
                                     && ItemStack.matches(shared, rule.sharedProduct().copyWithCount(result.shared()))
-                                    && tile.energy().getEnergy() == 0 && items(test, tile, RelativeSide.LEFT).getStackInSlot(0).isEmpty()
-                                    && experience(test, tile) == rule.experienceHundredths(),
+                                    && tile.energy().getEnergy() == 0 && items(test, tile, RelativeSide.LEFT).getStackInSlot(0).isEmpty(),
                             "All sampled solids, input and energy must settle once for " + holder.id());
                     var expectedFluid = rule.liquid().orElse(FluidStack.EMPTY);
                     var back = test.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, tile.getBlockPos(),
@@ -131,7 +130,7 @@ public final class CentrifugeCoverageTest {
                 level.setBlockEntity(restored);
                 test.runAfterDelay(6, () -> {
                     test.assertTrue(before.equals(work(test, restored)) && restored.energy().getEnergy() == 1_500
-                                    && restored.liquid().isEmpty() && experience(test, restored) == 0,
+                                    && restored.liquid().isEmpty(),
                             "Both paid samples must wait through save/readback and a blocked outlet");
                     restored.getInventorySlots(null).getLast().setStack(new ItemStack(Items.RED_SAND, 62));
                     test.runAfterDelay(34, () -> {
@@ -141,9 +140,8 @@ public final class CentrifugeCoverageTest {
                                         && ItemStack.matches(front.extractItem(1, 64, false), new ItemStack(Items.GRAVEL, second[0]))
                                         && right.extractItem(0, 64, false).is(Items.FLINT) && right.extractItem(1, 64, false).is(Items.FLINT)
                                         && ItemStack.matches(right.extractItem(3, 64, false), new ItemStack(Items.RED_SAND, 64))
-                                        && restored.liquid().getFluidAmount() == 200 && restored.energy().getEnergy() == 0
-                                        && experience(test, restored) == 20,
-                                "Reopening must commit exactly the two persistent batches with no duplicate fluid or XP");
+                                        && restored.liquid().getFluidAmount() == 200 && restored.energy().getEnergy() == 0,
+                                "Reopening must commit exactly the two persistent batches with no duplicate fluid");
                         test.succeed();
                     });
                 });
@@ -197,7 +195,7 @@ public final class CentrifugeCoverageTest {
                                 && ItemStack.matches(items(test, ultimate, RelativeSide.RIGHT).extractItem(9, 64, false),
                                 new ItemStack(Items.RED_SAND, 2 + sample[2]))
                                 && FluidStack.matches(ultimate.liquid().getFluid(), new FluidStack(EnthalpyFluids.HONEY.get(), 100))
-                                && ultimate.energy().getEnergy() == 0 && experience(test, ultimate) == 10,
+                                && ultimate.energy().getEnergy() == 0,
                         "The ultimate factory must pay only the remaining 750 J and settle the original sample");
                 test.succeed();
             });
@@ -206,11 +204,6 @@ public final class CentrifugeCoverageTest {
 
     private static CompoundTag work(GameTestHelper test, SolidProcessorTile tile) {
         return tile.saveWithoutMetadata(test.getLevel().registryAccess()).getCompound(WORK);
-    }
-
-    private static int experience(GameTestHelper test, SolidProcessorTile tile) {
-        return tile.storedExperience() * 100 + tile.saveWithoutMetadata(test.getLevel().registryAccess())
-                .getInt("mekenthalpy_device_experience_hundredths");
     }
 
     private static ItemStack item(String id, int count) {

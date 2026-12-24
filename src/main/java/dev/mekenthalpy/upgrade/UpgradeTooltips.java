@@ -212,7 +212,7 @@ public final class UpgradeTooltips {
 
     private static void addSpeedNotes(List<Component> lines) {
         lines.add(stat("speed_cost"));
-        lines.add(stat("per_lane"));
+        lines.add(stat("factory_parts"));
     }
 
     /** A tag selects candidates. The actual installation check also inspects capabilities and server limits.

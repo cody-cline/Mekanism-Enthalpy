@@ -2,7 +2,7 @@
   "type": "minecraft:smelting",
   "category": "blocks",
   "ingredient": {
-    "item": "mekenthalpy:slag"
+    "tag": "c:slag"
   },
   "result": {
     "id": "mekenthalpy:white_rockwool"

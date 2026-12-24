@@ -34,7 +34,7 @@ public final class PortableEquipmentClient {
 
     @SubscribeEvent
     public static void colors(RegisterColorHandlersEvent.Item event) {
-        event.register((stack, layer) -> layer == 1 ? DyedItemColor.getOrDefault(stack, 0xFF94664F) : -1,
+        event.register((stack, layer) -> layer == 1 ? DyedItemColor.getOrDefault(stack, 0xFFB4B9BE) : -1,
                 PortableEquipment.SATCHEL.get());
     }
 

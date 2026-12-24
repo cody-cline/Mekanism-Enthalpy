@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "###",
+    "#P#",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "tag": "c:ingots/testium"
+    },
+    "P": {
+      "item": "othermod:testium_ingot"
+    }
+  },
+  "result": {
+    "id": "othermod:testium_block"
+  }
+}

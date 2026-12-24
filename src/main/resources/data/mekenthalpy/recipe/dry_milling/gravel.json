@@ -17,6 +17,5 @@
   },
   "ticks": 80,
   "energy_per_tick": 80,
-  "mineral_yield": {},
-  "experience_hundredths": 50
+  "mineral_yield": {}
 }

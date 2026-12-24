@@ -11,13 +11,13 @@
       "item": "mekanism:alloy_reinforced"
     },
     "B": {
-      "item": "minecraft:lapis_block"
+      "tag": "c:storage_blocks/lapis"
     },
     "G": {
-      "item": "mekenthalpy:emerald_gear"
+      "tag": "c:gears/emerald"
     },
     "C": {
-      "item": "minecraft:diamond"
+      "tag": "c:gems/diamond"
     },
     "D": {
       "item": "mekanism:elite_control_circuit"

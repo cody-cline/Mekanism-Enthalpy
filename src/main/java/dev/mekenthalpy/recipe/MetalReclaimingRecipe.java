@@ -29,7 +29,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public record MetalReclaimingRecipe(SizedIngredient scrap, Optional<SizedIngredient> flux, ItemStack result,
                                     Optional<Byproduct> byproduct, int ticks, int energyPerTick,
                                     Optional<SizedIngredient> additive, Optional<MineralYield> mineral,
-                                    int experienceHundredths, boolean recoverEnchantments, boolean dryMilling, boolean resumeOnly)
+                                    boolean dryMilling, boolean resumeOnly)
         implements Recipe<MetalReclaimingRecipe.Input> {
     private static final String ID = "metal_reclaiming";
     private static final String MILLING_ID = "dry_milling";
@@ -37,9 +37,9 @@ public record MetalReclaimingRecipe(SizedIngredient scrap, Optional<SizedIngredi
     public MetalReclaimingRecipe(SizedIngredient scrap, Optional<SizedIngredient> flux, ItemStack result,
                                  Optional<Byproduct> byproduct, int ticks, int energyPerTick,
                                  Optional<SizedIngredient> additive, Optional<MineralYield> mineral,
-                                 int experienceHundredths, boolean recoverEnchantments, boolean dryMilling) {
+                                 boolean dryMilling) {
         this(scrap, flux, result, byproduct, ticks, energyPerTick, additive, mineral,
-                experienceHundredths, recoverEnchantments, dryMilling, false);
+                dryMilling, false);
     }
 
     private static final DeferredRegister<RecipeType<?>> TYPES = DeferredRegister.create(Registries.RECIPE_TYPE, Enthalpy.MOD_ID);
@@ -58,11 +58,9 @@ public record MetalReclaimingRecipe(SizedIngredient scrap, Optional<SizedIngredi
             Codec.intRange(1, 1_000_000_000).fieldOf("energy_per_tick").forGetter(MetalReclaimingRecipe::energyPerTick),
             SizedIngredient.FLAT_CODEC.optionalFieldOf("additive").forGetter(MetalReclaimingRecipe::additive),
             MineralYield.CODEC.optionalFieldOf("mineral_yield").forGetter(MetalReclaimingRecipe::mineral),
-            Codec.intRange(0, 10_000).optionalFieldOf("experience_hundredths", 0).forGetter(MetalReclaimingRecipe::experienceHundredths),
-            Codec.BOOL.optionalFieldOf("recover_enchantments", false).forGetter(MetalReclaimingRecipe::recoverEnchantments),
             MachineRecipeIndex.RESUME_ONLY.optionalFieldOf("resume_only", false).forGetter(MetalReclaimingRecipe::resumeOnly)
-    ).apply(builder, (scrap, flux, result, side, ticks, energy, additive, mineral, experience, enchants, resumeOnly) ->
-            new MetalReclaimingRecipe(scrap, flux, result, side, ticks, energy, additive, mineral, experience, enchants, false, resumeOnly)))
+    ).apply(builder, (scrap, flux, result, side, ticks, energy, additive, mineral, resumeOnly) ->
+            new MetalReclaimingRecipe(scrap, flux, result, side, ticks, energy, additive, mineral, false, resumeOnly)))
             .validate(MetalReclaimingRecipe::validate);
     private static final MapCodec<MetalReclaimingRecipe> MILLING_CODEC = CODEC
             .xmap(MetalReclaimingRecipe::asDryMilling, Function.identity())
@@ -76,17 +74,17 @@ public record MetalReclaimingRecipe(SizedIngredient scrap, Optional<SizedIngredi
             SERIALIZERS.register(ID, () -> new Serializer(RECLAIMING_CODEC));
     private static final DeferredHolder<RecipeSerializer<?>, Serializer> MILLING_SERIALIZER =
             SERIALIZERS.register(MILLING_ID, () -> new Serializer(MILLING_CODEC));
-    // Settlement XP and eligibility for new batches do not change a previously paid sample.
+    // Eligibility for new batches does not change a previously paid sample.
     public static final Codec<MetalReclaimingRecipe> PROCESSING_SIGNATURE =
             CODEC.codec().xmap(Function.identity(), MetalReclaimingRecipe::forSignature);
 
     private MetalReclaimingRecipe forSignature() {
-        return new MetalReclaimingRecipe(AdaptiveProcessingRecipes.signatureInput(this), flux, result, byproduct, ticks, energyPerTick, additive, mineral, 0, false, dryMilling);
+        return new MetalReclaimingRecipe(AdaptiveProcessingRecipes.signatureInput(this), flux, result, byproduct, ticks, energyPerTick, additive, mineral, dryMilling);
     }
 
     private MetalReclaimingRecipe asDryMilling() {
         return new MetalReclaimingRecipe(scrap, flux, result, byproduct, ticks, energyPerTick, additive, mineral,
-                experienceHundredths, recoverEnchantments, true, resumeOnly);
+                true, resumeOnly);
     }
 
     private static DataResult<MetalReclaimingRecipe> validate(MetalReclaimingRecipe recipe) {

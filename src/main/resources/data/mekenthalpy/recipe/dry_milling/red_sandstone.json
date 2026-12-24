@@ -12,6 +12,5 @@
   "energy_per_tick": 80,
   "mineral_yield": {
     "allow_catalyst": false
-  },
-  "experience_hundredths": 10
+  }
 }

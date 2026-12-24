@@ -238,12 +238,12 @@ public final class CreateIndustryIntegrationTest {
         var level = test.getLevel();
         var manager = level.getRecipeManager();
         var routes = List.of(
-                new Ore("smelter/raw_zinc", CREATE + "raw_zinc", CREATE + "zinc_ingot", 1, 2, MEK + "dust_sulfur", null, 10, false),
+                new Ore("smelter/raw_zinc", CREATE + "raw_zinc", CREATE + "zinc_ingot", 1, 2, MEK + "dust_sulfur", null, false),
                 new Ore("smelter/zinc_ore", CREATE + "deepslate_zinc_ore", CREATE + "zinc_ingot", 1, 1,
-                        MEK + "dust_sulfur", MKE + "rich_slag", 20, false),
-                new Ore("milling/netherrack", MC + "netherrack", CREATE + "cinder_flour", 1, 2, null, null, 0, true),
-                new Ore("milling/raw_zinc", CREATE + "raw_zinc", CREATE + "crushed_raw_zinc", 1, 2, MEK + "dust_sulfur", null, 10, true),
-                new Ore("milling/zinc_ore", CREATE + "zinc_ore", CREATE + "crushed_raw_zinc", 2, 2, MC + "gravel", null, 20, true));
+                        MEK + "dust_sulfur", MKE + "rich_slag", false),
+                new Ore("milling/netherrack", MC + "netherrack", CREATE + "cinder_flour", 1, 2, null, null, true),
+                new Ore("milling/raw_zinc", CREATE + "raw_zinc", CREATE + "crushed_raw_zinc", 1, 2, MEK + "dust_sulfur", null, true),
+                new Ore("milling/zinc_ore", CREATE + "zinc_ore", CREATE + "crushed_raw_zinc", 2, 2, MC + "gravel", null, true));
         var origin = origin(test, 318);
         var tiles = new ArrayList<InductionReclaimerTile>();
         var samples = new ArrayList<CompoundTag>();
@@ -294,9 +294,7 @@ public final class CreateIndustryIntegrationTest {
                                     stack(route.result(), sample.getInt("primary")))
                                 && ItemStack.matches(waste.getStackInSlot(0), stack(route.secondary(), sample.getBoolean("secondary") ? 1 : 0))
                                 && ItemStack.matches(waste.getStackInSlot(1), stack(route.tailings(), sample.getBoolean("tailings") ? 1 : 0))
-                                && tile.energy().getEnergy() == 0 && port(test, tile, RelativeSide.LEFT).getStackInSlot(0).isEmpty()
-                                && tile.saveWithoutMetadata(level.registryAccess())
-                                    .getInt("mekenthalpy_device_experience_hundredths") == route.experience(),
+                                && tile.energy().getEnergy() == 0 && port(test, tile, RelativeSide.LEFT).getStackInSlot(0).isEmpty(),
                         "The saved zinc and cinder batches must settle exactly once");
             }
             LogUtils.getLogger().info("MKE_CREATE_INDUSTRY_QA: the native zinc and cinder routes reconciled their saved samples");
@@ -361,6 +359,6 @@ public final class CreateIndustryIntegrationTest {
     }
 
     private record Ore(String name, String feed, String result, int minimum, int maximum, String secondary, String tailings,
-                       int experience, boolean milling) {
+                       boolean milling) {
     }
 }

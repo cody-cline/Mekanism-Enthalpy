@@ -11,7 +11,7 @@
       "tag": "c:ingots/iron"
     },
     "F": {
-      "item": "minecraft:iron_block"
+      "tag": "c:storage_blocks/iron"
     },
     "R": {
       "item": "mekanism:basic_control_circuit"

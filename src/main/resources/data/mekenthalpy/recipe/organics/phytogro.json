@@ -3,7 +3,7 @@
   "category": "misc",
   "ingredients": [
     {
-      "item": "mekenthalpy:apatite"
+      "tag": "c:gems/apatite"
     },
     {
       "item": "minecraft:bone_meal"

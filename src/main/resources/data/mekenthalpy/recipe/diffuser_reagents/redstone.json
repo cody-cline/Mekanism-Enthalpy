@@ -1,7 +1,7 @@
 {
   "type": "mekenthalpy:diffuser_reagent",
   "ingredient": {
-    "item": "minecraft:redstone"
+    "tag": "c:dusts/redstone"
   },
   "pulses": 16,
   "amplifier": 0,

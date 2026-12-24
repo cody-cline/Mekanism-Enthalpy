@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes the upgrade and metal textures into the mod and draws docs/texture-sheet.png.
 
-Upgrade icons come from texture_preview.py. Ingots, nuggets and dusts take their outline and
+Upgrade icons, tools and ores come from mekanism_icons.py. Ingots, nuggets and dusts take their outline and
 shading from the vanilla sprites in the Minecraft client jar in the Gradle cache; gears are drawn
 here. Each metal is a seven-colour palette. The new items' models are pointed at their texture.
 """
@@ -13,6 +13,7 @@ from pathlib import Path
 
 from PIL import Image
 
+import mekanism_icons
 import texture_preview as art
 
 ASSETS = art.ROOT / "src/main/resources/assets/mekenthalpy"
@@ -119,68 +120,9 @@ def recolour(name, colours):
     return image
 
 
-CORE = "030a14 071a2c 0a2a42 0d3b58 11506f 166a88 1f93a8 3fd9e0 d2ffff"
-COIL_PALETTE = art.material("steel") | art.ramp("wxyz", "4a0f12 8f1d1c d2362b ff8a63")
-COIL = [
-    "......kkkk......",
-    "......kEDk......",
-    "..kkkkkkkkkkkk..",
-    "..k6655555443k..",
-    "..kk33222211kk..",
-    "...kyzzyyyxxk...",
-    "...kwwwwwwwwk...",
-    "...kyzzyyyxxk...",
-    "...kwwwwwwwwk...",
-    "...kyzzyyyxxk...",
-    "...kwwwwwwwwk...",
-    "...kyzzyyyxxk...",
-    "..kkkkkkkkkkkk..",
-    "..k5544444332k..",
-    "..kk22221111kk..",
-    "...kkkkkkkkkk...",
-]
-TEMPLATE = [  # a plate with an amplifier-shaped cut-out
-    "..kkkkkkkkkkkk..",
-    ".k666666655554k.",
-    ".k655555555443k.",
-    ".k65kk5kk5kk43k.",
-    ".k65..5..5..43k.",
-    ".k6k........43k.",
-    ".k6k...FE...43k.",
-    ".k5k..FEED..43k.",
-    ".k5k.FEEDDC.43k.",
-    ".k5k...ED...43k.",
-    ".k5k...ED...43k.",
-    ".k546666666643k.",
-    ".k544444433332k.",
-    ".k433333322222k.",
-    "..kkkkkkkkkkkk..",
-    "................",
-]
-INVAR = art.ramp("k123456", "1e242a 3a4a48 52665f 6f867d 8fa69b b3c6bb dfeae2")
-
-
-def vibrating_core():
-    """Enthalpy's experience crystal as an echo shard in a gold band."""
-    image = recolour("item/experience_crystal", CORE)
-    gold = [art.rgb(c) for c in "fff3b0 ffdf6a f2b632 c98425 8a5216".split()]
-    for x in range(16):
-        for y in range(16):
-            across = x - y
-            if image.getpixel((x, y))[3] and -2 <= across <= 3:
-                edge = across in (-2, 3)
-                image.putpixel((x, y), art.rgb("4a2a0c") if edge else gold[max(0, min(4, (x + y - 11) // 2))])
-    return art.paint([
-        "................", "...bb...........", "..b.............", ".b...c..........", ".b..c...........", "...c............",
-        "................", "................", "................", "................", "............c...", "...........c..b.",
-        "..........c...b.", ".............b..", "...........bb...", "................",
-    ], art.ramp("bc", "12a0b8 25c8d8"), image)
-
 
 def textures():
-    made = {f"item/{tier}_integral_component": art.component(tier) for tier in art.COMPONENTS}
-    for tier in art.AMPLIFIERS:
-        made["item/machine_speed_augment" if tier == "basic" else f"item/{tier}_flux_linkage_amplifier"] = art.amplifier(tier)
+    made = {}
     for metal, colours in METALS.items():
         made[f"block/{metal}_block"] = recolour("block/silver_block", colours)
     for metal, colours in (METALS | OLD_METALS).items():
@@ -192,13 +134,10 @@ def textures():
     for metal in NUGGETS:
         made[f"item/{metal}_nugget"] = metal_item("nugget", GEARS[metal])
     for metal in ("invar", "silver"):  # follow the shifted ingot colours
-        for name in (f"item/{metal}_plate", f"item/{metal}_coin", f"block/{metal}_block"):
+        for name in (f"item/{metal}_plate", f"block/{metal}_block"):
             made[name] = recolour(name, OLD_METALS[metal])
     for name, colours in OTHER_DUSTS.items():
         made[f"item/{name}_dust"] = metal_item("dust", colours)
-    made["item/redstone_flux_coil"] = art.paint(COIL, COIL_PALETTE)
-    made["item/augment_smithing_template"] = art.paint(TEMPLATE, COIL_PALETTE | INVAR)
-    made["item/vibrating_core"] = vibrating_core()
     return made
 
 
@@ -296,11 +235,13 @@ def sheet(made):
 
 
 if __name__ == "__main__":
-    made = textures()
-    for name, image in made.items():
+    metals = textures()
+    made = metals | mekanism_icons.textures()
+    metals = {name: image for name, image in metals.items() if (ASSETS / f"models/{name}.json").is_file()}
+    for name, image in (metals | mekanism_icons.textures()).items():
         path = TEXTURES / f"{name}.png"
         path.parent.mkdir(parents=True, exist_ok=True)
         image.save(path)
-    point_models(made)
+    point_models(metals)
     check_models()
     sheet(made)

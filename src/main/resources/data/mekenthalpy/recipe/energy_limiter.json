@@ -11,7 +11,7 @@
       "tag": "c:plates/iron"
     },
     "R": {
-      "item": "minecraft:redstone"
+      "tag": "c:dusts/redstone"
     },
     "L": {
       "item": "mekanism:basic_universal_cable"

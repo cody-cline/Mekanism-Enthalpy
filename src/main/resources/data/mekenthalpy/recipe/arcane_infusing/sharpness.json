@@ -1,7 +1,7 @@
 {
   "type": "mekenthalpy:arcane_infusing",
   "reagent": {
-    "item": "minecraft:quartz",
+    "tag": "c:gems/quartz",
     "count": 12
   },
   "experience": 50,

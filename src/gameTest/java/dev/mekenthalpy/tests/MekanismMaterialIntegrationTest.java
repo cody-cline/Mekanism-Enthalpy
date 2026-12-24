@@ -38,11 +38,11 @@ public final class MekanismMaterialIntegrationTest {
     public static void nativeOreVariantsHaveSeparatePaidMillingAndInductionSamples(GameTestHelper test) {
         var cases = List.of(
                 new Processing("fluorite", Variant.PULVERIZER, "fluorite_ore_milling",
-                        "mekanism:fluorite_gem", 6, 7, "minecraft:gravel", null, 50),
+                        "mekanism:fluorite_gem", 6, 7, "minecraft:gravel", null),
                 new Processing("osmium", Variant.PULVERIZER, "osmium_ore_milling",
-                        "mekanism:dust_osmium", 2, 2, "mekanism:dust_copper", "minecraft:gravel", 20),
+                        "mekanism:dust_osmium", 2, 2, "mekanism:dust_copper", "minecraft:gravel"),
                 new Processing("osmium", Variant.MACHINE, "osmium_ore_recovery",
-                        "mekanism:ingot_osmium", 1, 1, "minecraft:copper_ingot", "mekenthalpy:rich_slag", 20));
+                        "mekanism:ingot_osmium", 1, 1, "minecraft:copper_ingot", "mekenthalpy:rich_slag"));
         var level = test.getLevel();
         var machines = new ArrayList<InductionReclaimerTile>();
         var samples = new ArrayList<CompoundTag>();
@@ -98,14 +98,13 @@ public final class MekanismMaterialIntegrationTest {
                 var right = items(test, tile, RelativeSide.RIGHT);
                 var secondary = sampled.getBoolean("secondary") ? stack(data.secondary(), 1) : ItemStack.EMPTY;
                 var tailings = sampled.getBoolean("tailings") ? stack(data.tailings(), 1) : ItemStack.EMPTY;
-                var experience = tile.saveWithoutMetadata(level.registryAccess()).getInt("mekenthalpy_device_experience_hundredths");
                 test.assertTrue(ItemStack.matches(items(test, tile, RelativeSide.FRONT).getStackInSlot(0),
                                     stack(data.product(), sampled.getInt("primary")))
                                 && ItemStack.matches(right.getStackInSlot(0), secondary)
                                 && ItemStack.matches(right.getStackInSlot(1), tailings)
                                 && items(test, tile, RelativeSide.LEFT).getStackInSlot(0).isEmpty()
-                                && tile.energy().getEnergy() == 0 && experience == data.experience(),
-                        "The new ore route must settle only the persisted products, energy and experience");
+                                && tile.energy().getEnergy() == 0,
+                        "The new ore route must settle only the persisted products and energy");
             }
             test.succeed();
         });
@@ -167,6 +166,6 @@ public final class MekanismMaterialIntegrationTest {
     }
 
     private record Processing(String ore, Variant machine, String recipe, String product, int minimum, int maximum,
-                              String secondary, String tailings, int experience) {
+                              String secondary, String tailings) {
     }
 }

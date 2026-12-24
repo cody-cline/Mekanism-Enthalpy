@@ -14,7 +14,7 @@
       "tag": "c:gears/silver"
     },
     "C": {
-      "item": "minecraft:redstone"
+      "tag": "c:dusts/redstone"
     },
     "R": {
       "item": "mekanism:advanced_control_circuit"

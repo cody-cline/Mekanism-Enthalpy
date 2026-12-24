@@ -117,9 +117,8 @@ public final class DyenamicsIntegrationTest {
                             "One powder and one dose must become exactly one concrete of the same colour");
                 }
                 var pipe = (TileEntityMechanicalPipe) level.getBlockEntity(start.south(4 * bank).east());
-                test.assertTrue(tile.energy().getEnergy() == 0 && pipe.getTransmitter().getBufferWithFallback().isEmpty()
-                                && tile.saveWithoutMetadata(level.registryAccess()).getInt("mekenthalpy_device_experience_hundredths") == 90,
-                        "The completed bank must leave zero energy and liquid, with the exact 0.90 XP remainder");
+                test.assertTrue(tile.energy().getEnergy() == 0 && pipe.getTransmitter().getBufferWithFallback().isEmpty(),
+                        "The completed bank must leave zero energy and liquid");
             }
             LogUtils.getLogger().info("MKE_DYE_QA: all eighteen real powders hydrated by mechanical pipes with zero residue");
             test.succeed();

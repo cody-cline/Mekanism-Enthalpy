@@ -14,7 +14,7 @@
       "item": "mekenthalpy:machine_speed_augment"
     },
     "G": {
-      "item": "mekenthalpy:diamond_gear"
+      "tag": "c:gears/diamond"
     },
     "C": {
       "item": "mekanism:seismic_reader"

@@ -31,8 +31,7 @@ public final class ReclaimingSawingRecipe extends BasicSawmillRecipe {
             ItemStack.STRICT_CODEC.fieldOf("secondary_output").forGetter(recipe -> recipe.getSecondaryOutputRaw().orElseThrow()),
             Codec.doubleRange(0.0001, 1.0).fieldOf("secondary_chance").forGetter(ReclaimingSawingRecipe::getSecondaryChance),
             Codec.intRange(0, 64).optionalFieldOf("secondary_minimum", 0).forGetter(recipe -> recipe.secondaryMinimum),
-            ResourceLocation.CODEC.optionalFieldOf("replaces").forGetter(ReclaimingSawingRecipe::replaces),
-            Codec.intRange(0, 10_000).optionalFieldOf("experience_hundredths", 0).forGetter(ReclaimingSawingRecipe::experienceHundredths)
+            ResourceLocation.CODEC.optionalFieldOf("replaces").forGetter(ReclaimingSawingRecipe::replaces)
     ).apply(builder, ReclaimingSawingRecipe::new)).validate(recipe -> {
         var secondary = recipe.getSecondaryOutputRaw().orElseThrow();
         return secondary.getCount() + recipe.secondaryMinimum <= secondary.getMaxStackSize()
@@ -42,14 +41,12 @@ public final class ReclaimingSawingRecipe extends BasicSawmillRecipe {
 
     private final int secondaryMinimum;
     private final Optional<ResourceLocation> replaces;
-    private final int experienceHundredths;
 
     ReclaimingSawingRecipe(ItemStackIngredient input, ItemStack main, ItemStack secondary, double chance,
-                                   int secondaryMinimum, Optional<ResourceLocation> replaces, int experienceHundredths) {
+                                   int secondaryMinimum, Optional<ResourceLocation> replaces) {
         super(input, main, secondary, chance);
         this.secondaryMinimum = secondaryMinimum;
         this.replaces = replaces;
-        this.experienceHundredths = experienceHundredths;
     }
 
     public static void register(IEventBus bus) {
@@ -115,10 +112,6 @@ public final class ReclaimingSawingRecipe extends BasicSawmillRecipe {
 
     public int secondaryMinimum() {
         return secondaryMinimum;
-    }
-
-    public int experienceHundredths() {
-        return experienceHundredths;
     }
 
     @Override

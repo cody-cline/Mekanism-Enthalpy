@@ -9,8 +9,7 @@
   "allow_seed_recovery": true,
   "cultivation": {
     "harvest_per_10000": 25000,
-    "byproduct": {"stack":{"id":"minecraft:poisonous_potato","count":1},"per_10000":500},
-    "experience_hundredths": 15
+    "byproduct": {"stack":{"id":"minecraft:poisonous_potato","count":1},"per_10000":500}
   },
   "resume_only": true
 }

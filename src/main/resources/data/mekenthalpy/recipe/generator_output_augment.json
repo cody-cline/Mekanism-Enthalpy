@@ -17,7 +17,7 @@
       "item": "mekanism:advanced_control_circuit"
     },
     "K": {
-      "item": "minecraft:redstone"
+      "tag": "c:dusts/redstone"
     }
   },
   "result": {

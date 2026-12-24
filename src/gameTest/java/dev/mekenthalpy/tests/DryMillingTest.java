@@ -39,8 +39,6 @@ import net.neoforged.neoforge.items.IItemHandler;
 @GameTestHolder("mekenthalpytest")
 @PrefixGameTestTemplate(false)
 public final class DryMillingTest {
-    private static final String XP = "mekenthalpy_device_experience";
-    private static final String FRACTION = "mekenthalpy_device_experience_hundredths";
 
     @GameTest(template = "phase2", templateNamespace = "mekenthalpycreateqa", batch = "dryMillingCatalog", timeoutTicks = 245)
     public static void allOriginalCatalogueRulesFireAndMatchTheirPaidSample(GameTestHelper test) {
@@ -96,9 +94,8 @@ public final class DryMillingTest {
                                     && ItemStack.matches(waste.extractItem(0, 64, false), secondary)
                                     && ItemStack.matches(waste.extractItem(1, 64, false), residue)
                                     && tile.energy().getEnergy() == 0 && tile.progressTicks() == 0
-                                    && port(test, tile, RelativeSide.LEFT).getStackInSlot(0).isEmpty()
-                                    && experience(test, tile) == recipe.experienceHundredths(),
-                            "All three outputs, resources and experience must match the saved sample for " + entry.recipe().id());
+                                    && port(test, tile, RelativeSide.LEFT).getStackInSlot(0).isEmpty(),
+                            "All three outputs and resources must match the saved sample for " + entry.recipe().id());
                 }
                 test.succeed();
             });
@@ -270,11 +267,6 @@ public final class DryMillingTest {
         var tag = tile.saveWithoutMetadata(test.getLevel().registryAccess());
         return tile.lineCount() == 1 ? tag.getCompound("mekenthalpy_metal_reclaiming_work")
                 : tag.getList("mekenthalpy_metal_reclaiming_lines", Tag.TAG_COMPOUND).getCompound(line);
-    }
-
-    private static int experience(GameTestHelper test, InductionReclaimerTile tile) {
-        var tag = tile.saveWithoutMetadata(test.getLevel().registryAccess());
-        return tag.getInt(XP) * 100 + tag.getInt(FRACTION);
     }
 
     private static ResourceLocation id(String name) {

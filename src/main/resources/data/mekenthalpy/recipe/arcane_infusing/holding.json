@@ -1,7 +1,7 @@
 {
   "type": "mekenthalpy:arcane_infusing",
   "reagent": {
-    "item": "mekenthalpy:invar_gear",
+    "tag": "c:gears/invar",
     "count": 2
   },
   "experience": 60,

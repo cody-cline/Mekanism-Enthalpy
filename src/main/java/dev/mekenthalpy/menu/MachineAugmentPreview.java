@@ -10,7 +10,6 @@ import dev.mekenthalpy.item.Holding;
 import dev.mekenthalpy.machine.AquaticEntanglerTile;
 import dev.mekenthalpy.machine.CollectorTile;
 import dev.mekenthalpy.machine.EnvironmentalGeneratorTile;
-import dev.mekenthalpy.machine.ExperienceCondenserTile;
 import dev.mekenthalpy.machine.HiveHopperTile;
 import dev.mekenthalpy.machine.PotionDiffuserTile;
 import dev.mekenthalpy.machine.WorkbenchTile;
@@ -21,10 +20,10 @@ import mekanism.common.tile.base.TileEntityMekanism;
 import net.minecraft.server.level.ServerLevel;
 
 public record MachineAugmentPreview(int sockets, int activeMask, int capacity, int usage, boolean recoveryOnly,
-                                    int export, Mode mode, int experience, boolean ejectionSocket, int standbyMask) {
-    static final int FIELDS = 9;
+                                    int export, Mode mode, boolean ejectionSocket, int standbyMask) {
+    static final int FIELDS = 8;
     static final MachineAugmentPreview EMPTY = new MachineAugmentPreview(0, 0, 1_000, 1_000, true, 1_000,
-            Mode.PROCESSOR, 0, false, 0);
+            Mode.PROCESSOR, false, 0);
 
     public enum Mode {
         PROCESSOR, RATE_AND_TANK, RATE_ONLY, TANK_ONLY, WORKBENCH, GENERATOR_OUTPUT, ENERGY_CUBE, STORAGE_TANK, STORAGE_BIN,
@@ -46,7 +45,6 @@ public record MachineAugmentPreview(int sockets, int activeMask, int capacity, i
             case HiveHopperTile ignored -> Mode.TANK_ONLY;
             case CollectorTile ignored -> Mode.TANK_ONLY;
             case PotionDiffuserTile ignored -> Mode.RATE_AND_TANK;
-            case ExperienceCondenserTile ignored -> Mode.TANK_ONLY;
             case WorkbenchTile ignored -> Mode.WORKBENCH;
             case MachineUpgrades.ReactorCoolantHost ignored -> Mode.REACTOR_COOLANT;
             case NativeGenerator.OutputLimit ignored -> Mode.GENERATOR_OUTPUT;
@@ -83,7 +81,6 @@ public record MachineAugmentPreview(int sockets, int activeMask, int capacity, i
             capacity = capacity.multiply(holding);
             usage = usage.multiply(holding);
         }
-        var source = MachineAugmentControl.experienceSource(machine);
         int mask = recovery ? 0 : stats.activeAugmentMask();
         if (mask != 0 && machine instanceof mekanism.common.tile.machine.TileEntityDigitalMiner miner) {
             mask = dev.mekenthalpy.upgrade.MinerUpgrades.displayMask(miner, mask, dev.mekenthalpy.miner.MinerBridge.of(miner).snapshot());
@@ -92,7 +89,6 @@ public record MachineAugmentPreview(int sockets, int activeMask, int capacity, i
         return new MachineAugmentPreview(recovery ? 0 : stats.slots(), mask & ~standby,
                 recovery ? 1_000 : partsPerThousand(capacity), recovery ? 1_000 : partsPerThousand(usage), recovery,
                 partsPerThousand(stats.exportMultiplier()), mode,
-                source == null ? 0 : source.storedExperience(),
                 !recovery && stats.slots() > 0 && MachineUpgrades.ejectionSocketUsable(machine), standby);
     }
 
@@ -101,7 +97,7 @@ public record MachineAugmentPreview(int sockets, int activeMask, int capacity, i
     }
 
     int[] values() {
-        return new int[]{sockets, activeMask, capacity, usage, recoveryOnly ? 1 : 0, export, mode.ordinal(), experience,
+        return new int[]{sockets, activeMask, capacity, usage, recoveryOnly ? 1 : 0, export, mode.ordinal(),
                 ejectionSocket ? 1 : 0};
     }
 
@@ -128,7 +124,7 @@ public record MachineAugmentPreview(int sockets, int activeMask, int capacity, i
         int mode = buffer.getInt();
         var modes = Mode.values();
         return new MachineAugmentPreview(sockets, active, capacity, usage, recovery, export,
-                mode >= 0 && mode < modes.length ? modes[mode] : Mode.PROCESSOR, buffer.getInt(), buffer.getInt() != 0,
+                mode >= 0 && mode < modes.length ? modes[mode] : Mode.PROCESSOR, buffer.getInt() != 0,
                 buffer.hasRemaining() ? buffer.getInt() : 0);
     }
 }

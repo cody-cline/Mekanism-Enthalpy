@@ -9,6 +9,5 @@
     "amount": 50
   },
   "ticks": 20,
-  "energy_per_tick": 20,
-  "experience_hundredths": 15
+  "energy_per_tick": 20
 }

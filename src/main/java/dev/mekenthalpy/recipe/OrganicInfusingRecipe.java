@@ -101,10 +101,6 @@ public record OrganicInfusingRecipe(SizedIngredient seed, Optional<SizedIngredie
         return new Counts(second ? 0 : weights.harvest(), weights.seedReturn(), second ? weights.byproduct() : 0).sample(random);
     }
 
-    public int experienceHundredths() {
-        return cultivation.map(Cultivation::experience).orElse(0);
-    }
-
     public Counts yields(OrganicCatalystRecipe catalyst) {
         return yields(catalyst, ByproductChance.NONE);
     }
@@ -171,17 +167,16 @@ public record OrganicInfusingRecipe(SizedIngredient seed, Optional<SizedIngredie
         return TYPE.get();
     }
 
-    public record Cultivation(int harvestWeight, Optional<Product> seedReturn, Optional<Product> byproduct, int experience, int alternateChance) {
-        public Cultivation(int harvestWeight, Optional<Product> seedReturn, Optional<Product> byproduct, int experience) {
-            this(harvestWeight, seedReturn, byproduct, experience, 0);
+    public record Cultivation(int harvestWeight, Optional<Product> seedReturn, Optional<Product> byproduct, int alternateChance) {
+        public Cultivation(int harvestWeight, Optional<Product> seedReturn, Optional<Product> byproduct) {
+            this(harvestWeight, seedReturn, byproduct, 0);
         }
 
-        private static final Cultivation FIXED = new Cultivation(UNIT, Optional.empty(), Optional.empty(), 0);
+        private static final Cultivation FIXED = new Cultivation(UNIT, Optional.empty(), Optional.empty());
         private static final Codec<Cultivation> CODEC = RecordCodecBuilder.create(builder -> builder.group(
                 YIELD.optionalFieldOf("harvest_per_10000", UNIT).forGetter(Cultivation::harvestWeight),
                 Product.CODEC.optionalFieldOf("seed_return").forGetter(Cultivation::seedReturn),
                 Product.CODEC.optionalFieldOf("byproduct").forGetter(Cultivation::byproduct),
-                Codec.intRange(0, 1_000).optionalFieldOf("experience_hundredths", 0).forGetter(Cultivation::experience),
                 Codec.intRange(0, UNIT - 1).optionalFieldOf("alternate_per_10000", 0).forGetter(Cultivation::alternateChance)
         ).apply(builder, Cultivation::new));
     }

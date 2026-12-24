@@ -10,7 +10,6 @@
   },
   "ticks": 80,
   "energy_per_tick": 80,
-  "experience_hundredths": 20,
   "neoforge:conditions": [
     {
       "type": "neoforge:mod_loaded",

@@ -55,6 +55,10 @@ public final class EnthalpyMaterialPlugin implements AlmostUnifiedPlugin {
         };
         registry.registerForRecipeType(id("metal_reclaiming"), reclaiming);
         registry.registerForRecipeType(id("dry_milling"), reclaiming);
+        registry.registerForRecipeType(id("reclaiming_sawing"), (helper, recipe) -> {
+            helper.unifyInputs(recipe, "input");
+            helper.unifyOutputs(recipe, "main_output", "secondary_output");
+        });
         // Both the centre material and the resulting block define the functional hand craft.
         registry.registerForRecipeType(id("functional_storage"), (helper, recipe) -> {});
     }

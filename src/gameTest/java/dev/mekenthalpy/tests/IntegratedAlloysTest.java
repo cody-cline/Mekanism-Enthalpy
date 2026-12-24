@@ -22,7 +22,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
@@ -185,18 +184,16 @@ public final class IntegratedAlloysTest {
                         "boots", "chestplate", "helmet", "leggings")) {
                     boolean armor = List.of("boots", "chestplate", "helmet", "leggings").contains(piece);
                     var item = stack("mekanismtools:" + metal + "_" + piece, 1);
-                    int experience = (armor ? 3 : 1) * (metal.equals("bronze") ? 30 : 40);
                     if (piece.equals("helmet")) {
                         var enchantments = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
                         var protection = enchantments.getHolderOrThrow(Enchantments.PROTECTION);
                         item.enchant(protection, 2);
                         item.enchant(enchantments.getHolderOrThrow(Enchantments.BINDING_CURSE), 1);
-                        experience += 100 * protection.value().getMinCost(2);
                     }
                     if (item.isDamageableItem()) {
                         item.setDamageValue(item.getMaxDamage() / 2);
                     }
-                    feeds.add(new RecycleFeed(item, "mekanism:ingot_" + metal, armor ? 3 : 1, experience));
+                    feeds.add(new RecycleFeed(item, "mekanism:ingot_" + metal, armor ? 3 : 1));
                 }
             }
         }
@@ -211,12 +208,9 @@ public final class IntegratedAlloysTest {
             for (int i = 0; i < feeds.size(); i++) {
                 var feed = feeds.get(i);
                 var tile = machines.get(i);
-                int xp = tile.storedExperience() * 100 + tile.saveWithoutMetadata(level.registryAccess())
-                        .getInt("mekenthalpy_device_experience_hundredths");
                 test.assertTrue(ItemStack.matches(port(test, tile, RelativeSide.FRONT).getStackInSlot(0), stack(feed.result(), feed.count()))
-                                && tile.energy().getEnergy() == 0 && port(test, tile, RelativeSide.LEFT).getStackInSlot(0).isEmpty()
-                                && xp == feed.experience(),
-                        "Each conditional recycling route must retain its counts, fee, and exact non-curse experience");
+                                && tile.energy().getEnergy() == 0 && port(test, tile, RelativeSide.LEFT).getStackInSlot(0).isEmpty(),
+                        "Each conditional recycling route must retain its counts and fee");
             }
             LogUtils.getLogger().info("MKE_ALLOY_QA: {} registered steel and bronze equipment items recycled with the official add-on",
                     feeds.size());
@@ -281,6 +275,6 @@ public final class IntegratedAlloysTest {
     private record PressFeed(String recipe, String input, int amount, String output, int count, ItemStack die, long charge) {
     }
 
-    private record RecycleFeed(ItemStack stack, String result, int count, int experience) {
+    private record RecycleFeed(ItemStack stack, String result, int count) {
     }
 }

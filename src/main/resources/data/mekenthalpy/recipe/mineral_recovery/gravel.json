@@ -20,6 +20,5 @@
   "mineral_yield": {
     "primary_locked": true,
     "allow_catalyst": false
-  },
-  "experience_hundredths": 50
+  }
 }

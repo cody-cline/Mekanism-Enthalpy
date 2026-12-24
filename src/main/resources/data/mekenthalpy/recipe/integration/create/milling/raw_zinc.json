@@ -20,7 +20,6 @@
   "mineral_yield": {
     "primary_bonus_per_10000": 2500
   },
-  "experience_hundredths": 10,
   "neoforge:conditions": [
     {
       "type": "neoforge:mod_loaded",

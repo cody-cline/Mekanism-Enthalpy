@@ -30,8 +30,7 @@ public record SolidRecipeLink<T>(T target, SolidProcessingRecipe products) {
             // This describes output slots only. The two original recipes remain authoritative for time and energy.
             var products = new SolidProcessingRecipe(first.kind(), first.input(), second.primary(),
                     first.secondary().or(second::secondary), liquid, Optional.empty(), Optional.empty(), Optional.empty(),
-                    first.ticks(), first.energyPerTick(), first.experienceHundredths() + second.experienceHundredths(),
-                    second.itemYields(), false);
+                    first.ticks(), first.energyPerTick(), second.itemYields(), false);
             return new SolidRecipeLink<>(target, products);
         }
         return null;

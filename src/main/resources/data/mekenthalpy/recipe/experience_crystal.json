@@ -7,9 +7,9 @@
     " A "
   ],
   "key": {
-    "A": {"item": "minecraft:amethyst_shard"},
+    "A": {"tag": "c:gems/amethyst"},
     "L": {"tag": "c:ingots/lumium"},
-    "E": {"item": "minecraft:emerald"}
+    "E": {"tag": "c:gems/emerald"}
   },
   "result": {"id": "mekenthalpy:experience_crystal"}
 }

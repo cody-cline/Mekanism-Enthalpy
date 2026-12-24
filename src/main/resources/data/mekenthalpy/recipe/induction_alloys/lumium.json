@@ -21,7 +21,7 @@
     }
   ],
   "additive": {
-    "item": "minecraft:glowstone_dust",
+    "tag": "c:dusts/glowstone",
     "count": 2
   }
 }

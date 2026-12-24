@@ -1,6 +1,8 @@
 package dev.mekenthalpy.tests;
 
-import dev.mekenthalpy.integration.mekanism.NativeProcessingExperience;
+import java.util.List;
+import net.minecraft.network.chat.Component;
+import net.minecraft.core.component.DataComponents;
 import dev.mekenthalpy.item.EnthalpyItems;
 import dev.mekenthalpy.machine.SolidProcessorBlocks;
 import dev.mekenthalpy.machine.SolidProcessorTile;
@@ -31,56 +33,18 @@ import net.neoforged.neoforge.network.registration.NetworkRegistry;
 @GameTestHolder("mekenthalpytest")
 @PrefixGameTestTemplate(false)
 public final class MachineControlsTest {
+    /** Machines used to store XP. A machine picked up back then must not vanish now that its XP is gone. */
     @GameTest(template = "phase2")
-    @SuppressWarnings("removal")
-    public static void bothMachineMenusClaimWholeExperienceOnceAndKeepFractions(GameTestHelper test) {
-        var level = test.getLevel();
-        var registries = level.registryAccess();
-        var pressPos = new BlockPos(1, 1, 1);
-        var smelterPos = pressPos.east();
-        test.setBlock(pressPos, SolidProcessorBlocks.Variant.PRESS.block());
-        test.setBlock(smelterPos, MekanismBlocks.ENERGIZED_SMELTER.get());
-        SolidProcessorTile press = test.getBlockEntity(pressPos);
-        TileEntityEnergizedSmelter smelter = test.getBlockEntity(smelterPos);
-        var existing = press.saveWithoutMetadata(registries);
-        existing.putInt("mekenthalpy_device_experience", 13);
-        existing.putInt("mekenthalpy_device_experience_hundredths", 85);
-        press.loadWithComponents(existing, registries);
-        var smelterBalance = NativeProcessingExperience.find(smelter);
-        test.assertTrue(smelterBalance != null, "The original Mekanism smelter must have a native balance");
-        var payload = new CompoundTag();
-        payload.putInt("hundredths", 725);
-        smelterBalance.deserialize(payload, registries);
-
-        var player = test.makeMockServerPlayerInLevel();
-        NetworkRegistry.configureMockConnection(player.connection.getConnection());
-        var pos = press.getBlockPos();
-        player.setPos(pos.getX() + .5, pos.getY(), pos.getZ() + 1.5);
-        try {
-            var pressMenu = new MekanismTileContainer<>(SolidProcessorBlocks.MENU, 29, player.getInventory(), press);
-            player.containerMenu = pressMenu;
-            test.assertTrue(!MachineAugmentControl.claimExperience(player, 30) && press.storedExperience() == 13,
-                    "A request with a mismatched container cannot touch the ledger");
-            test.assertTrue(MachineAugmentControl.claimExperience(player, 29) && player.totalExperience == 13,
-                    "The MKE machine must settle the stored whole points through its own menu");
-            test.assertTrue(!MachineAugmentControl.claimExperience(player, 29) && player.totalExperience == 13
-                            && press.saveWithoutMetadata(registries).getInt("mekenthalpy_device_experience_hundredths") == 85,
-                    "A second call must preserve the original fraction and award nothing");
-            player.closeContainer();
-
-            var nativeMenu = new MekanismTileContainer<>(MekanismContainerTypes.ENERGIZED_SMELTER, 31, player.getInventory(), smelter);
-            player.containerMenu = nativeMenu;
-            player.setPos(pos.getX() + 20, pos.getY(), pos.getZ());
-            test.assertTrue(!MachineAugmentControl.claimExperience(player, 31) && smelterBalance.storedExperience() == 7,
-                    "Distance checks apply even when the original menu is still selected server-side");
-            player.setPos(pos.getX() + .5, pos.getY(), pos.getZ() + 1.5);
-            test.assertTrue(MachineAugmentControl.claimExperience(player, 31) && player.totalExperience == 20
-                            && smelterBalance.serialize(registries).getInt("hundredths") == 25,
-                    "The native machine uses the same entry point and leaves its own fractional experience");
-            player.closeContainer();
-        } finally {
-            level.getServer().getPlayerList().remove(player);
+    public static void aMachineItemSavedWithStoredExperienceStillLoads(GameTestHelper test) {
+        var registries = test.getLevel().registryAccess();
+        var machine = new ItemStack(SolidProcessorBlocks.Variant.PRESS.block());
+        machine.set(DataComponents.CUSTOM_NAME, Component.literal("Old press"));
+        var saved = (CompoundTag) machine.save(registries);
+        for (var old : List.of("device_experience", "device_experience_hundredths", "native_processing_experience")) {
+            saved.getCompound("components").putInt("mekenthalpy:" + old, 7);
         }
+        test.assertTrue(ItemStack.matches(ItemStack.parseOptional(registries, saved), machine),
+                "The machine and its other settings must survive, without the XP");
         test.succeed();
     }
 

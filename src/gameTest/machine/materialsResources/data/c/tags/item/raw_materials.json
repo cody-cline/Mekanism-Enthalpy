@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "#c:raw_materials/nickel",
+    "#c:raw_materials/testium"
+  ]
+}

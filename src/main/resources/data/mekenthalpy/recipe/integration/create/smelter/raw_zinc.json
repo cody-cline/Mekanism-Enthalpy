@@ -21,7 +21,6 @@
     "primary_bonus_per_10000": 5000,
     "primary_locked": true
   },
-  "experience_hundredths": 10,
   "neoforge:conditions": [
     {
       "type": "neoforge:mod_loaded",

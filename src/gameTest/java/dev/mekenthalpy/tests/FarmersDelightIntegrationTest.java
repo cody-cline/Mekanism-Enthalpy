@@ -124,8 +124,7 @@ public final class FarmersDelightIntegrationTest {
                                 && ItemStack.matches(outputs.getStackInSlot(2), item("rotten_tomato", sample.getInt("byproduct")))
                                 && ItemStack.matches(port(test, tile, RelativeSide.LEFT).getStackInSlot(0), seedRemainder)
                                 && port(test, tile, RelativeSide.RIGHT).getStackInSlot(0).isEmpty()
-                                && tile.liquid().isEmpty() && tile.energy().getEnergy() == 0
-                                && tile.saveWithoutMetadata(level.registryAccess()).getInt("mekenthalpy_device_experience_hundredths") == 15,
+                                && tile.liquid().isEmpty() && tile.energy().getEnergy() == 0,
                         "The original IDs and exact saved results must settle once for " + crop.name());
             }
             LogUtils.getLogger().info("MKE_FD_QA: all four cultures settled saved samples without fertilizer");

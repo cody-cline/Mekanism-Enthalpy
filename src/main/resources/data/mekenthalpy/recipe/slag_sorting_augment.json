@@ -3,7 +3,7 @@
   "category": "misc",
   "pattern": [" N ", "ICI", " S "],
   "key": {
-    "N": {"item": "minecraft:iron_nugget"},
+    "N": {"tag": "c:nuggets/iron"},
     "I": {"item": "mekanism:alloy_infused"},
     "C": {"item": "mekanism:basic_control_circuit"},
     "S": {"item": "minecraft:comparator"}

@@ -5,8 +5,6 @@ import static dev.mekenthalpy.tests.OrganicCatalogueTest.port;
 import static dev.mekenthalpy.tests.OrganicCatalogueTest.power;
 
 import dev.mekenthalpy.item.EnthalpyItems;
-import dev.mekenthalpy.machine.AlchemyDeviceBlocks;
-import dev.mekenthalpy.machine.ExperienceCondenserTile;
 import dev.mekenthalpy.machine.OrganicInfuserBlocks.Variant;
 import dev.mekenthalpy.machine.OrganicInfuserTile;
 import dev.mekenthalpy.material.OrganicResources;
@@ -202,27 +200,6 @@ public final class OrganicCatalystTest {
                             && ItemStack.matches(port(test, tileAfter, RelativeSide.LEFT).getStackInSlot(0), oak)
                             && tileAfter.liquid(0).isEmpty() && tileAfter.energy().getEnergy() == 0 && work(tileAfter, test, 0).isEmpty(),
                     "The promoted machine must settle the original sample and charge only its remaining fee");
-            test.succeed();
-        });
-    }
-
-    @GameTest(template = "phase2", batch = "organicCatalysts", timeoutTicks = 365)
-    public static void fourMelonsProduceOneExperiencePointForTheExistingCondenser(GameTestHelper test) {
-        var pos = new BlockPos(1, 1, 1);
-        test.setBlock(pos, Variant.MACHINE.block());
-        OrganicInfuserTile tile = test.getBlockEntity(pos);
-        feed(test, tile, 0, new ItemStack(Items.MELON_SEEDS, 4), new ItemStack(Items.BONE_MEAL, 4));
-        fill(test, tile, 2_000);
-        power(test, tile, 15_360);
-        test.runAfterDelay(330, () -> {
-            test.assertTrue(tile.storedExperience() == 1 && tile.liquid().isEmpty() && tile.energy().getEnergy() == 0,
-                    "Four crops must accumulate exactly one point through fractional accounting");
-            test.setBlock(pos.east(), AlchemyDeviceBlocks.CONDENSER.get());
-        });
-        test.runAfterDelay(336, () -> {
-            ExperienceCondenserTile condenser = test.getBlockEntity(pos.east());
-            test.assertTrue(tile.storedExperience() == 0 && condenser.output().getFluidAmount() == 20,
-                    "The condenser must withdraw that one point exactly once");
             test.succeed();
         });
     }

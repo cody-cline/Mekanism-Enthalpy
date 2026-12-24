@@ -37,7 +37,7 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 
-public final class AquaticEntanglerTile extends ExperienceProducerTile implements MachineUpgrades.RadialHost {
+public final class AquaticEntanglerTile extends EnthalpyConfigurableTile implements MachineUpgrades.RadialHost {
     private static final String WORK_KEY = "mekenthalpy_fishing_work";
     private static final int CHECK_INTERVAL = 20;
     private final MachineRecipeIndex<SingleRecipeInput, FishingBaitRecipe> recipes =
@@ -223,7 +223,6 @@ public final class AquaticEntanglerTile extends ExperienceProducerTile implement
                 pendingCost = ItemStack.EMPTY;
             }
             pending = List.copyOf(remaining);
-            storeExperience(moved);
             setChanged();
         }
         return moved > 0;

@@ -48,14 +48,14 @@ import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.FluidStack;
 
-public final class FluidTransposerTile extends ExperienceProducerTile
+public final class FluidTransposerTile extends EnthalpyConfigurableTile
         implements MachineUpgrades.MeteredInfusionHost, MachineUpgrades.CyclicalProcessingHost {
     public static final int INFUSION = 1;
     public static final int EXTRACTION = 2;
     private static final String WORK = "mekenthalpy_fluid_transposing_work";
     private static final String FACTORY_WORK = "mekenthalpy_fluid_transposing_lines";
     private static final MachineRecipeIndex<SingleRecipeInput, FluidTransposingRecipe> RECIPES =
-            new MachineRecipeIndex<>(ContainerTransposingRecipes::available, FluidTransposingRecipe.PROCESSING_SIGNATURE);
+            new MachineRecipeIndex<>(ContainerTransposingRecipes::available, FluidTransposingRecipe.CODEC.codec());
 
     private static final ProcessingReturn.Routes<FluidTransposingRecipe> ROUTES = new ProcessingReturn.Routes<>(
             (first, next) -> first != next && next.input().ingredient().test(first.result())
@@ -204,7 +204,6 @@ public final class FluidTransposerTile extends ExperienceProducerTile
         }
         long cost = stats.processingEnergyPerTick(this, recipe.ticks(), MekanismUtils.getEnergyPerTick(this, recipe.energyPerTick()));
         rounds.wants(this, cost);
-        int earned = line.progress + 1 >= line.duration ? recipe.experienceHundredths() : 0;
         var result = recipe.resolveResult(inputFluid);
         boolean cycle = stats.cyclicalProcessing() && ProcessingReturn.fits(line.inputItem, recipe.input().count(), result)
                 && hasFollowUp(indexed, recipe, result, line, consumedFluid);
@@ -230,7 +229,6 @@ public final class FluidTransposerTile extends ExperienceProducerTile
             } else {
                 line.outputItem.insertItem(result, Action.EXECUTE, AutomationType.INTERNAL);
             }
-            storeExperienceHundredths(earned);
             line.clearWork();
         }
         markForSave();

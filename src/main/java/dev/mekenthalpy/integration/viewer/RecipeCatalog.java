@@ -233,7 +233,7 @@ public enum RecipeCatalog {
                 page.output(secondary, Component.translatable("mekenthalpy.jei.sawing_chance", chance,
                         EnthalpyItems.SAWDUST_RECOVERY_AUGMENT.toStack().getHoverName()), (float) recipe.getSecondaryChance());
             }
-            page.experience(recipe.experienceHundredths()).addTo(pages);
+            page.addTo(pages);
         }
     }
 
@@ -256,7 +256,7 @@ public enum RecipeCatalog {
             page.output(recipe.result());
             recipe.byproduct().ifPresent(byproduct -> page.output(byproduct.stack(), byproduct.chance()));
         }
-        page.work(recipe.ticks(), recipe.energyPerTick()).experience(recipe.experienceHundredths()).addTo(pages);
+        page.work(recipe.ticks(), recipe.energyPerTick()).addTo(pages);
     }
 
     private static void infusing(RecipeHolder<OrganicInfusingRecipe> holder, List<RecipePage> pages,
@@ -285,7 +285,7 @@ public enum RecipeCatalog {
         recipe.cultivation().flatMap(OrganicInfusingRecipe.Cultivation::seedReturn)
                 .ifPresent(seed -> outputUnits(page, seed.stack(), yields.seedReturn()));
         outputUnits(page, recipe.byproduct(), yields.byproduct());
-        page.work(recipe.ticks(), recipe.energyPerTick()).experience(recipe.experienceHundredths()).addTo(pages);
+        page.work(recipe.ticks(), recipe.energyPerTick()).addTo(pages);
     }
 
     private static List<Component> catalystPreview(OrganicInfusingRecipe recipe, List<OrganicCatalystRecipe> catalysts, ItemStack stack) {
@@ -341,14 +341,14 @@ public enum RecipeCatalog {
                 if (recipe.acceptsInputFluid(dose)) {
                     var id = holder.id().withSuffix("/" + potionKey(potion));
                     new RecipePage.Builder(id).input(recipe.input()).input(dose).output(recipe.resolveResult(dose))
-                            .work(recipe.ticks(), recipe.energyPerTick()).experience(recipe.experienceHundredths()).addTo(pages);
+                            .work(recipe.ticks(), recipe.energyPerTick()).addTo(pages);
                 }
             }
         } else {
             var page = new RecipePage.Builder(holder.id()).input(recipe.input()).output(recipe.result());
             recipe.fluidInput().ifPresent(page::input);
             recipe.fluidOutput().ifPresent(page::output);
-            page.work(recipe.ticks(), recipe.energyPerTick()).experience(recipe.experienceHundredths()).addTo(pages);
+            page.work(recipe.ticks(), recipe.energyPerTick()).addTo(pages);
         }
     }
 
@@ -384,7 +384,7 @@ public enum RecipeCatalog {
                 recipe.itemYields().map(SolidProcessingRecipe.YieldRules::secondary).orElse(10_000)));
         recipe.itemYields().flatMap(SolidProcessingRecipe.YieldRules::shared).ifPresent(output -> page.output(output.stack(), output.weight()));
         recipe.liquid().ifPresent(page::output);
-        page.work(recipe.ticks(), recipe.energyPerTick()).experience(recipe.experienceHundredths()).addTo(pages);
+        page.work(recipe.ticks(), recipe.energyPerTick()).addTo(pages);
     }
 
     private static List<Component> linkedOutput(SolidProcessingRecipe first, SolidRecipeLink<RecipeHolder<SolidProcessingRecipe>> link) {

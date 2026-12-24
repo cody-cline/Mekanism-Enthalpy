@@ -12,6 +12,5 @@
     "id": "minecraft:red_concrete"
   },
   "ticks": 40,
-  "energy_per_tick": 50,
-  "experience_hundredths": 10
+  "energy_per_tick": 50
 }

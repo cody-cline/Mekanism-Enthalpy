@@ -30,8 +30,9 @@ Speed comes from two kinds of parts: **one integral component** and **up to thre
 | Melodic | ×8.5 | ×36.55 |
 | Stellar | ×12 | ×120 |
 
+- Put parts in through the machine's Upgrades tab, or shift right-click the machine with the part in hand.
 - A new part changes the speed at once, even halfway through an item.
-- A factory needs one copy of each part per lane. With fewer copies, all lanes share the speed evenly.
+- A factory holds several of each part, one for every recipe it runs at once. Each one you add makes the whole factory faster.
 - Extra speed costs extra power for every item, and extra gas on the machines that use gas for ore processing.
 - Mekanism's Energy and Chemical Upgrades still work, but cost more to craft. Its other upgrades are unchanged.
 - Speed Upgrades that were already installed are given back to you.
@@ -45,7 +46,7 @@ Speed comes from two kinds of parts: **one integral component** and **up to thre
 - **Tools:** a flux drill, chainsaw and magnet, and a satchel.
 - **Vein mining:** the Vein Prospector and resonators for the Digital Miner, as in the original.
 
-Compared with the original, this version has 389 blocks and items instead of 827. Ducts, dynamos, oil, rubber, crops and food, extra mobs, explosives, rails and suits are gone.
+Compared with the original, this version has 388 blocks and items instead of 827. Ducts, dynamos, oil, rubber, crops and food, extra mobs, explosives, rails and suits are gone.
 
 [Ores to look for and an in-game checklist](docs/in-game-checklist.md) · [Design documents](docs/roadmap.md) (mostly in Chinese)
 
@@ -61,4 +62,4 @@ The jar appears in `build/libs/`.
 
 ## Credit and license
 
-Based on [Mekanism: Enthalpy](https://github.com/3QQQ/Mekanism-Enthalpy) by 3QQQ and its contributors, under the [MIT License](LICENSE). The progression is inspired by the Thermal Series by Team CoFH. It contains no CoFH code or textures. See [third-party licenses](docs/third-party-licenses.md).
+Based on [Mekanism: Enthalpy](https://github.com/3QQQ/Mekanism-Enthalpy) by 3QQQ and its contributors, under the [MIT License](LICENSE). The progression is inspired by the Thermal Series by Team CoFH. It contains no CoFH code or textures. The upgrade cards, flux modules and ores are based on [Mekanism's](https://github.com/mekanism/Mekanism) own sprites, also under the [MIT License](LICENSE-MEKANISM.txt). See [third-party licenses](docs/third-party-licenses.md).

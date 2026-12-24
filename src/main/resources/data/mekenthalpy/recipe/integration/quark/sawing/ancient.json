@@ -13,7 +13,6 @@
   },
   "secondary_chance": 0.25,
   "secondary_minimum": 1,
-  "experience_hundredths": 15,
   "neoforge:conditions": [
     {
       "type": "neoforge:mod_loaded",

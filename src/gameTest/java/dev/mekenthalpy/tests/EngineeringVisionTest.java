@@ -28,13 +28,11 @@ public final class EngineeringVisionTest {
         var corner = test.absolutePos(new BlockPos(0, 1, 0));
         var fisher = corner.east();
         var diffuser = corner.south();
-        var condenser = corner.south().east();
         var collector = corner.above();
         var privateDevice = corner.above(8);
         var distant = corner.above(18);
         world.setBlockAndUpdate(fisher, HarvestDeviceBlocks.FISHER.get().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST));
         world.setBlockAndUpdate(diffuser, AlchemyDeviceBlocks.DIFFUSER.get().defaultBlockState());
-        world.setBlockAndUpdate(condenser, AlchemyDeviceBlocks.CONDENSER.get().defaultBlockState());
         world.setBlockAndUpdate(collector, LogisticsDeviceBlocks.COLLECTOR.get().defaultBlockState());
         world.setBlockAndUpdate(privateDevice, LogisticsDeviceBlocks.COLLECTOR.get().defaultBlockState());
         world.setBlockAndUpdate(distant, LogisticsDeviceBlocks.COLLECTOR.get().defaultBlockState());
@@ -53,7 +51,6 @@ public final class EngineeringVisionTest {
                     "The snapshot must be dimension-scoped and exclude private and distant devices");
             assertArea(test, base, fisher, fisher.offset(0, -1, -2), fisher.offset(4, 1, 2));
             assertArea(test, base, diffuser, diffuser.offset(-4, -4, -4), diffuser.offset(4, 4, 4));
-            assertArea(test, base, condenser, condenser.offset(-2, -2, -2), condenser.offset(2, 2, 2));
             assertArea(test, base, collector, collector.offset(-4, -1, -4), collector.offset(4, 4, 4));
 
             var device = world.getBlockEntity(fisher);

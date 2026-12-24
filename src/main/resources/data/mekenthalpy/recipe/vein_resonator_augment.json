@@ -14,13 +14,13 @@
       "item": "mekanism:seismic_reader"
     },
     "G": {
-      "item": "mekenthalpy:signalum_gear"
+      "tag": "c:gears/signalum"
     },
     "C": {
       "item": "mekanism:teleportation_core"
     },
     "E": {
-      "item": "mekenthalpy:enderium_gear"
+      "tag": "c:gears/enderium"
     }
   },
   "result": {

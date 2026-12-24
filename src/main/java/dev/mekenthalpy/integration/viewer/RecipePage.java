@@ -238,13 +238,6 @@ public record RecipePage(ResourceLocation id, List<Slot> slots, List<Supplier<Co
             return this;
         }
 
-        Builder experience(int hundredths) {
-            if (hundredths > 0) {
-                line("experience", BigDecimal.valueOf(hundredths, 2).stripTrailingZeros().toPlainString());
-            }
-            return this;
-        }
-
         void addTo(List<RecipePage> pages) {
             if (!missingInput) {
                 pages.add(new RecipePage(id, List.copyOf(slots), List.copyOf(lines)));

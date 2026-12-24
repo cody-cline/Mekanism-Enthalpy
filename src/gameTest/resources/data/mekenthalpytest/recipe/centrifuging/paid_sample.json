@@ -6,7 +6,6 @@
   "liquid": {"id": "mekenthalpy:honey", "amount": 100},
   "ticks": 40,
   "energy_per_tick": 25,
-  "experience_hundredths": 10,
   "item_yields": {
     "primary_per_10000": 15000,
     "shared": {"stack": {"id": "minecraft:red_sand"}}

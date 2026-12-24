@@ -5,7 +5,7 @@
     "count": 1
   },
   "flux": {
-    "item": "minecraft:emerald",
+    "tag": "c:gems/emerald",
     "count": 1
   },
   "additive": {

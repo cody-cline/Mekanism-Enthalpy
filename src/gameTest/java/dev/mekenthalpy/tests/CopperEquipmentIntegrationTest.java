@@ -68,7 +68,6 @@ public final class CopperEquipmentIntegrationTest {
         var origin = new BlockPos(chunk.getMinBlockX() + 4, reference.getY() + 343, chunk.getMinBlockZ() + 4);
         var enchants = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
         var machines = new ArrayList<InductionReclaimerTile>();
-        var experience = new ArrayList<Integer>();
         for (int i = 0; i < cases.size(); i++) {
             var gear = cases.get(i);
             var id = ResourceLocation.fromNamespaceAndPath(gear.namespace(), gear.item());
@@ -76,17 +75,14 @@ public final class CopperEquipmentIntegrationTest {
             if (input.isDamageableItem()) {
                 input.setDamageValue(input.getMaxDamage() / 2);
             }
-            int xp = gear.ingots() == 1 ? 20 : 60;
             if (gear.item().equals("waxed_copper_pickaxe")) {
                 var efficiency = enchants.getHolderOrThrow(Enchantments.EFFICIENCY);
                 input.enchant(efficiency, 2);
-                xp += 100 * efficiency.value().getMinCost(2);
             }
             if (gear.item().equals("jikjj_armor_helmet")) {
                 var protection = enchants.getHolderOrThrow(Enchantments.PROTECTION);
                 input.enchant(protection, 2);
                 input.enchant(enchants.getHolderOrThrow(Enchantments.BINDING_CURSE), 1);
-                xp += 100 * protection.value().getMinCost(2);
             }
             var pos = origin.offset(i % 6, 0, i / 6);
             level.setBlockAndUpdate(pos, Variant.MACHINE.block().defaultBlockState());
@@ -95,18 +91,15 @@ public final class CopperEquipmentIntegrationTest {
                     "The normal recycling inlet must accept " + id);
             tile.energy().setEnergy(4_800);
             machines.add(tile);
-            experience.add(xp);
         }
         test.succeedWhen(() -> {
             for (int i = 0; i < cases.size(); i++) {
                 var tile = machines.get(i);
                 var expected = new ItemStack(Items.COPPER_INGOT, cases.get(i).ingots());
-                var stored = tile.saveWithoutMetadata(level.registryAccess());
-                int xp = 100 * tile.storedExperience() + stored.getInt("mekenthalpy_device_experience_hundredths");
                 test.assertTrue(ItemStack.matches(expected, itemPort(test, tile, RelativeSide.FRONT).getStackInSlot(0))
                                 && itemPort(test, tile, RelativeSide.LEFT).getStackInSlot(0).isEmpty()
-                                && tile.energy().getEnergy() == 0 && xp == experience.get(i),
-                        "Recycling must settle the exact copper and experience once for " + cases.get(i));
+                                && tile.energy().getEnergy() == 0,
+                        "Recycling must settle the exact copper once for " + cases.get(i));
             }
             LogUtils.getLogger().info("MKE_COPPER_QA: {} real optional gear items recycled", cases.size());
         });

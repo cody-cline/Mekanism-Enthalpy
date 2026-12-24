@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "###",
+    "#P#",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "tag": "c:ingots/nickel"
+    },
+    "P": {
+      "item": "othermod:nickel_ingot"
+    }
+  },
+  "result": {
+    "id": "othermod:nickel_block"
+  }
+}

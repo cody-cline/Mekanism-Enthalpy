@@ -41,15 +41,12 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import org.jetbrains.annotations.Nullable;
 
-public final class InductionReclaimerTile extends ExperienceProducerTile
+public final class InductionReclaimerTile extends EnthalpyConfigurableTile
         implements MachineUpgrades.SlagSortingHost, MachineUpgrades.ByproductOverflowHost, MachineUpgrades.CatalystReclamationHost {
     private static final String WORK = "mekenthalpy_metal_reclaiming_work";
     private static final String FACTORY_WORK = "mekenthalpy_metal_reclaiming_lines";
@@ -65,7 +62,6 @@ public final class InductionReclaimerTile extends ExperienceProducerTile
     private OutputInventorySlot extraTailings;
     private int firstLine;
     private long energyUsed;
-    private int clientExperience;
 
     public InductionReclaimerTile(BlockPos pos, BlockState state) {
         super(state.getBlockHolder(), pos, state);
@@ -297,7 +293,6 @@ public final class InductionReclaimerTile extends ExperienceProducerTile
                     && !line.byproduct.insertItem(byproduct.stack(), Action.SIMULATE, AutomationType.INTERNAL).isEmpty()) {
             return 0;
         }
-        int earned = line.progress + 1 >= line.duration ? experience(recipe, input.scrap()) : 0;
 
         energy.extract(cost, Action.EXECUTE, AutomationType.INTERNAL);
         if (line.progress == 0) {
@@ -314,7 +309,6 @@ public final class InductionReclaimerTile extends ExperienceProducerTile
             if (byproduct != null && line.batchRoll < line.byproductChance) {
                 line.byproduct.insertItem(byproduct.stack(), Action.EXECUTE, AutomationType.INTERNAL);
             }
-            storeExperienceHundredths(earned);
             line.clearWork();
         }
         markForSave();
@@ -373,7 +367,6 @@ public final class InductionReclaimerTile extends ExperienceProducerTile
                         || !fits(extraTailings, extra, plan.extraTailingsChance() > 0 || work != null && work.extraTailings()))) {
             return 0;
         }
-        int earned = line.progress + 1 >= line.duration ? experience(recipe, input.scrap()) : 0;
         energy.extract(cost, Action.EXECUTE, AutomationType.INTERNAL);
         if (work == null) {
             line.activeRecipe = match.holder().id();
@@ -398,7 +391,6 @@ public final class InductionReclaimerTile extends ExperienceProducerTile
             if (paid.extraTailings()) {
                 extraTailings.insertItem(extra.stack(), Action.EXECUTE, AutomationType.INTERNAL);
             }
-            storeExperienceHundredths(earned);
             line.clearWork();
         }
         markForSave();
@@ -411,19 +403,6 @@ public final class InductionReclaimerTile extends ExperienceProducerTile
 
     private static boolean canStore(OutputInventorySlot slot, ItemStack stack, int count) {
         return count == 0 || slot.insertItem(stack.copyWithCount(count), Action.SIMULATE, AutomationType.INTERNAL).isEmpty();
-    }
-
-    private static int experience(MetalReclaimingRecipe recipe, ItemStack input) {
-        long earned = recipe.experienceHundredths();
-        if (recipe.recoverEnchantments()) {
-            for (var entry : EnchantmentHelper.getEnchantmentsForCrafting(input).entrySet()) {
-                var enchantment = entry.getKey();
-                if (!enchantment.is(EnchantmentTags.CURSE)) {
-                    earned += (long) HUNDREDTHS_PER_POINT * Math.max(0, enchantment.value().getMinCost(entry.getIntValue()));
-                }
-            }
-        }
-        return (int) Math.min(earned, MAX_EXPERIENCE_HUNDREDTHS);
     }
 
     private static MachineRecipeIndex.Entry<MetalReclaimingRecipe> findRecipe(ServerLevel level, MetalReclaimingRecipe.Input input,
@@ -556,14 +535,6 @@ public final class InductionReclaimerTile extends ExperienceProducerTile
         return energyUsed;
     }
 
-    public int availableExperience() {
-        return getLevel() instanceof ServerLevel ? storedExperience() : clientExperience;
-    }
-
-    public boolean claimExperience(ServerPlayer player) {
-        return claimStoredExperience(player);
-    }
-
     @Override
     public void changePace(int lane, MachineUpgrades.PaceChange change) {
         var line = lines.get(lane);
@@ -599,7 +570,6 @@ public final class InductionReclaimerTile extends ExperienceProducerTile
     public void addContainerTrackers(MekanismContainer menu) {
         super.addContainerTrackers(menu);
         menu.track(SyncableLong.create(this::energyUsed, value -> energyUsed = value));
-        menu.track(SyncableInt.create(this::availableExperience, value -> clientExperience = value));
         for (Line line : lines) {
             menu.track(SyncableInt.create(() -> line.progress, value -> line.progress = value));
             menu.track(SyncableInt.create(() -> line.duration, value -> line.duration = value));

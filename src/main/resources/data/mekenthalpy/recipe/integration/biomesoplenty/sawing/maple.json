@@ -14,7 +14,6 @@
   "secondary_chance": 0.25,
   "secondary_minimum": 1,
   "replaces": "mekanism:compat/biomesoplenty/sawing/log/maple",
-  "experience_hundredths": 15,
   "neoforge:conditions": [
     {
       "type": "neoforge:mod_loaded",

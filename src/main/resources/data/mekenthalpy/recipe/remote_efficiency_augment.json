@@ -14,7 +14,7 @@
       "item": "mekanism:upgrade_energy"
     },
     "G": {
-      "item": "mekenthalpy:enderium_gear"
+      "tag": "c:gears/enderium"
     },
     "C": {
       "item": "mekanism:teleportation_core"

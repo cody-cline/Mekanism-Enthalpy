@@ -25,7 +25,6 @@
   "allow_seed_recovery": true,
   "cultivation": {
     "harvest_per_10000": 20000,
-    "experience_hundredths": 15,
     "seed_return": {
       "stack": {
         "id": "farmersdelight:rice",

@@ -5,8 +5,9 @@ The automatic tests cover the numbers, every factory, saving, and two players. T
 ## Look and feel
 - [ ] The upgrade window looks right next to Mekanism's own at your usual GUI scale.
 - [ ] Shift-click a part in the window. It goes to your inventory.
+- [ ] Hold a component, flux or augment and shift right-click a machine. It goes in without opening anything.
 - [ ] Add an amplifier to a running machine. The progress bar speeds up at once.
-- [ ] Put 4 components in an Ultimate Factory. It shows 4/9 in amber, and all 9 lanes run at the same speed.
+- [ ] Put 4 components in an Ultimate Factory. The window says "4 of 9 installed" in amber, and the whole factory gets faster.
 - [ ] Liquid glowstone looks solid, like bright lava.
 
 ## Grower

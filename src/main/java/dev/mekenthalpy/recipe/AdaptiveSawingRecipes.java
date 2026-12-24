@@ -60,7 +60,7 @@ public final class AdaptiveSawingRecipes {
                     "adaptive/sawing/" + holder.id().getNamespace() + "/" + holder.id().getPath());
             if (remaining == null || !ids.add(id)) continue;
             var recipe = new ReclaimingSawingRecipe(ItemStackIngredient.of(new SizedIngredient(remaining, 1)), planks.copyWithCount(output),
-                    MekanismItems.SAWDUST.asStack(), 0.25, 1, Optional.empty(), 15);
+                    MekanismItems.SAWDUST.asStack(), 0.25, 1, Optional.empty());
             result.add(new RecipeHolder<>(id, recipe));
             claimed.add(selected);
         }

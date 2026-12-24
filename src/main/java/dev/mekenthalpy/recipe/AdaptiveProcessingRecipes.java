@@ -104,7 +104,7 @@ public final class AdaptiveProcessingRecipes {
                 if (holder.value().getClass() == BasicCrushingRecipe.class && !holder.value().isIncomplete()) {
                     var recipe = (BasicCrushingRecipe) holder.value();
                     output.add("crushing", holder.id(), recipe.getInput().ingredient(), recipe.getOutputRaw(),
-                            crushing, crushing.ticks(), 0, 0, false);
+                            crushing, crushing.ticks(), 0, false);
                 }
             }
         }
@@ -129,7 +129,7 @@ public final class AdaptiveProcessingRecipes {
                         CompoundIngredient.of(Ingredient.of(Tags.Items.DUSTS), Ingredient.of(Tags.Items.ORES),
                                 Ingredient.of(Tags.Items.RAW_MATERIALS)));
                 if (metal.getItems().length > 0) output.add("blasting", holder.id(), new SizedIngredient(metal, 1),
-                        ingot, rule, rule.ticks(), Math.round(recipe.getExperience() * 100), 0, false);
+                        ingot, rule, rule.ticks(), 0, false);
             } else if (ingot.getCount() == 1 && ingot.getComponentsPatch().isEmpty() && source.isSimple()) {
                 for (var sample : source.getItems()) {
                     if (sameMetal(sample, "dusts/", ingot)) {
@@ -150,17 +150,17 @@ public final class AdaptiveProcessingRecipes {
                 var source = BuiltInRegistries.ITEM.getKey(stack.getItem());
                 if (sameMetal(stack, "ores/", ingot)) {
                     output.add("ore_to_dust", source, SizedIngredient.of(stack.getItem(), 1), new ItemStack(dust, 2),
-                            rule, rule.ticks(), 20, 0, true);
+                            rule, rule.ticks(), 0, true);
                 } else if (sameMetal(stack, "raw_materials/", ingot)) {
                     output.add("raw_to_dust", source, SizedIngredient.of(stack.getItem(), 1), new ItemStack(dust),
-                            rule, rule.ticks(), 10, 2_500, false);
+                            rule, rule.ticks(), 2_500, false);
                 }
             }
         }
         dustForIngot.entrySet().stream().sorted(Map.Entry.comparingByKey(Comparator.comparing(BuiltInRegistries.ITEM::getKey)))
                 .forEach(entry -> output.add("ingot_to_dust", BuiltInRegistries.ITEM.getKey(entry.getKey()),
                         SizedIngredient.of(entry.getKey(), 1), new ItemStack(entry.getValue()), rule,
-                        Math.max(1, rule.ticks() / 2), 0, 0, false));
+                        Math.max(1, rule.ticks() / 2), 0, false));
     }
 
     private static Item preferredDust(ItemStack ingot, Item a, Item b) {
@@ -188,7 +188,7 @@ public final class AdaptiveProcessingRecipes {
     private record Builder(List<RecipeHolder<MetalReclaimingRecipe>> recipes, ClaimedRecipeInputs covered,
                            Set<ResourceLocation> reservedIds, boolean milling) {
         void add(String adapter, ResourceLocation source, SizedIngredient input, ItemStack stack, AdaptiveProcessingRule rule,
-                 int ticks, int experience, int bonus, boolean gravel) {
+                 int ticks, int bonus, boolean gravel) {
             var key = id("adaptive/" + adapter + "/" + source.getNamespace() + "/" + source.getPath());
             if (reservedIds.contains(key) || input.count() > 64 || stack.isEmpty() || stack.getCount() > stack.getMaxStackSize()) return;
             var remaining = covered.remaining(input.ingredient());
@@ -197,8 +197,7 @@ public final class AdaptiveProcessingRecipes {
                     : Optional.<MetalReclaimingRecipe.Byproduct>empty();
             var yield = new MetalReclaimingRecipe.MineralYield(bonus, true, false, residue, true, Optional.empty());
             var recipe = new MetalReclaimingRecipe(new SizedIngredient(remaining, input.count()), Optional.empty(), stack.copy(),
-                    Optional.empty(), ticks, rule.energyPerTick(), Optional.empty(), Optional.of(yield),
-                    Math.clamp(experience, 0, 10_000), false, milling);
+                    Optional.empty(), ticks, rule.energyPerTick(), Optional.empty(), Optional.of(yield), milling);
             // An unrelated explicit recipe may change the exclusion list while a machine has paid work.
             // Match against the current exclusions but sign the original source ingredient.
             if (remaining != input.ingredient()) SOURCE_INPUTS.put(recipe, input);

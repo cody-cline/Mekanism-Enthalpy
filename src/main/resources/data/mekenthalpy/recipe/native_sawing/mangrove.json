@@ -13,6 +13,5 @@
   },
   "secondary_chance": 0.25,
   "secondary_minimum": 1,
-  "replaces": "mekanism:sawing/log/mangrove",
-  "experience_hundredths": 15
+  "replaces": "mekanism:sawing/log/mangrove"
 }

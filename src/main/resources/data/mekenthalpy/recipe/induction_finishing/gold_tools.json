@@ -9,7 +9,5 @@
     "count": 1
   },
   "ticks": 80,
-  "energy_per_tick": 60,
-  "experience_hundredths": 40,
-  "recover_enchantments": true
+  "energy_per_tick": 60
 }

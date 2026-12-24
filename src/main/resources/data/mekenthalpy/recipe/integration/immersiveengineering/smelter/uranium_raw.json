@@ -10,7 +10,6 @@
   },
   "ticks": 80,
   "energy_per_tick": 80,
-  "experience_hundredths": 10,
   "mineral_yield": {
     "primary_bonus_per_10000": 5000,
     "primary_locked": true

@@ -11,7 +11,7 @@
       "tag": "c:ingots/tin"
     },
     "C": {
-      "item": "minecraft:redstone"
+      "tag": "c:dusts/redstone"
     },
     "P": {
       "item": "minecraft:bucket"

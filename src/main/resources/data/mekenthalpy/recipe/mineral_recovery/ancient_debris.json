@@ -1,7 +1,7 @@
 {
   "type": "mekenthalpy:metal_reclaiming",
   "scrap": {
-    "item": "minecraft:ancient_debris",
+    "tag": "c:ores/netherite_scrap",
     "count": 1
   },
   "result": {
@@ -20,6 +20,5 @@
       "chance_per_10000": 2000,
       "catalyst_locked": true
     }
-  },
-  "experience_hundredths": 200
+  }
 }

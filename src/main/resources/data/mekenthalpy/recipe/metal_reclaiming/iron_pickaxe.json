@@ -21,7 +21,5 @@
     "allow_slag_sorting": true
   },
   "ticks": 80,
-  "energy_per_tick": 60,
-  "experience_hundredths": 30,
-  "recover_enchantments": true
+  "energy_per_tick": 60
 }

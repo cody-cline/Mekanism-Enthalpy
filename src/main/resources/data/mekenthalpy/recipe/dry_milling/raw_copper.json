@@ -19,6 +19,5 @@
   "energy_per_tick": 80,
   "mineral_yield": {
     "primary_bonus_per_10000": 2500
-  },
-  "experience_hundredths": 10
+  }
 }

@@ -44,11 +44,11 @@ final class MatureCropHarvest {
         static Harvest pair(Item main, Item second, int alternateChance) {
             var extra = new OrganicInfusingRecipe.Product(second.getDefaultInstance(), UNIT);
             return new Harvest(main, Optional.of(new OrganicInfusingRecipe.Cultivation(UNIT, Optional.empty(),
-                    Optional.of(extra), 0, alternateChance)));
+                    Optional.of(extra), alternateChance)));
         }
 
         static Harvest chance(Item main, int weight) {
-            return new Harvest(main, Optional.of(new OrganicInfusingRecipe.Cultivation(weight, Optional.empty(), Optional.empty(), 0)));
+            return new Harvest(main, Optional.of(new OrganicInfusingRecipe.Cultivation(weight, Optional.empty(), Optional.empty())));
         }
     }
 

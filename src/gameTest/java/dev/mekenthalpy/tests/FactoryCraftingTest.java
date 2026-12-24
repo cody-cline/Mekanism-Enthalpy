@@ -350,7 +350,7 @@ public final class FactoryCraftingTest {
     }
 
     @GameTest(template = "phase2", batch = "factorySettingsCarry")
-    public static void actualLootRetainsSortingMeltingSourceAndFractionalExperience(GameTestHelper test) {
+    public static void actualLootRetainsSortingAndMeltingSource(GameTestHelper test) {
         var level = test.getLevel();
         var registries = level.registryAccess();
         var pos = new BlockPos(1, 1, 1);
@@ -373,11 +373,6 @@ public final class FactoryCraftingTest {
             var state = tile.saveWithoutMetadata(registries);
             if (tile instanceof RockMelterTile) {
                 state.putBoolean("mekenthalpy_metalworks_first", true);
-            }
-            boolean storesExperience = block instanceof OrganicInfuserBlocks.InfuserBlock || tile instanceof SolidProcessorTile;
-            if (storesExperience) {
-                state.putInt("mekenthalpy_device_experience", 7);
-                state.putInt("mekenthalpy_device_experience_hundredths", 20);
             }
             tile.loadWithComponents(state, registries);
             var tanks = tile.getFluidTanks(null);
@@ -403,11 +398,6 @@ public final class FactoryCraftingTest {
             test.assertTrue(placed.isSorting() == placed.supportsAutoSorting(), "Sorting changed on dismantle: " + block);
             if (placed instanceof RockMelterTile melter) {
                 test.assertTrue(melter.prefersMetalworks(), "Lost the selected melting source: " + block);
-            }
-            if (storesExperience) {
-                var readback = placed.saveWithoutMetadata(registries);
-                test.assertTrue(readback.getInt("mekenthalpy_device_experience") == 7 && readback.getInt("mekenthalpy_device_experience_hundredths") == 20,
-                        "Missing whole or fractional experience: " + block);
             }
         }
         test.assertTrue(machines.size() == 45 && sortable == 36, "Expected all processors and nine sortable families at four tiers");

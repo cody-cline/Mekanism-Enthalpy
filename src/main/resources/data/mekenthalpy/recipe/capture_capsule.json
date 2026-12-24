@@ -14,7 +14,7 @@
       "item": "minecraft:glass_pane"
     },
     "R": {
-      "item": "minecraft:redstone"
+      "tag": "c:dusts/redstone"
     }
   },
   "result": {

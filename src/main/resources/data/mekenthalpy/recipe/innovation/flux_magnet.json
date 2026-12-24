@@ -11,7 +11,7 @@
       "tag": "c:ingots/iron"
     },
     "R": {
-      "item": "minecraft:redstone"
+      "tag": "c:dusts/redstone"
     },
     "E": {
       "item": "mekanism:energy_tablet"

@@ -5,7 +5,7 @@
   "key": {
     "I": {"item": "mekanism:alloy_infused"},
     "C": {"tag": "c:ingots/copper"},
-    "R": {"item": "minecraft:redstone"},
+    "R": {"tag": "c:dusts/redstone"},
     "T": {"item": "mekanism:basic_logistical_transporter"}
   },
   "result": {"id": "mekenthalpy:bulk_ejection_augment"}

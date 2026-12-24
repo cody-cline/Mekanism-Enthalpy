@@ -9,8 +9,7 @@
   "allow_seed_recovery": true,
   "cultivation": {
     "harvest_per_10000": 20000,
-    "seed_return": {"stack":{"id":"minecraft:wheat_seeds","count":1},"per_10000":11000},
-    "experience_hundredths": 15
+    "seed_return": {"stack":{"id":"minecraft:wheat_seeds","count":1},"per_10000":11000}
   },
   "resume_only": true
 }

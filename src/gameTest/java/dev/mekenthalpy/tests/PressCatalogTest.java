@@ -47,7 +47,6 @@ import net.neoforged.neoforge.items.IItemHandler;
 @GameTestHolder("mekenthalpytest")
 @PrefixGameTestTemplate(false)
 public final class PressCatalogTest {
-    private static final String FRACTION = "mekenthalpy_device_experience_hundredths";
 
     @GameTest(template = "phase2", batch = "foundationParts", timeoutTicks = 155)
     public static void nativeTinLeadAndBronzeSupplyFourPressedPartsAndTwoToolAssemblies(GameTestHelper test) {
@@ -142,13 +141,6 @@ public final class PressCatalogTest {
             var invar = new ItemStack(BuiltInRegistries.ITEM.getOptional(id("invar_plate")).orElseThrow());
             test.assertTrue(craft(test, List.of(empty, invar, empty, invar, products.getFirst(), invar, empty, invar, empty))
                     .is(EnthalpyItems.GEAR_DIE.get()), "The pressed diamond gear must work in the die assembly");
-            var gold = new ItemStack(Items.GOLD_INGOT);
-            var pane = new ItemStack(Items.GLASS_PANE);
-            var control = new ItemStack(MekanismItems.BASIC_CONTROL_CIRCUIT.get());
-            var condenser = craft(test, List.of(gold, products.get(2), gold, pane, new ItemStack(Items.EXPERIENCE_BOTTLE),
-                    pane, gold, control, gold));
-            test.assertTrue(BuiltInRegistries.ITEM.getKey(condenser.getItem()).equals(id("insightful_condenser")),
-                    "The pressed lapis gear must work in the experience condenser");
             test.succeed();
         });
     }
@@ -440,8 +432,8 @@ public final class PressCatalogTest {
             int paid = tile.progressTicks(0) == 8 ? 0 : 1;
             int waiting = 1 - paid;
             test.assertTrue(tile.progressTicks(paid) == 8 && tile.progressTicks(waiting) == 0 && tile.liquid().getFluidAmount() == 23_950
-                            && tile.energy().getEnergy() == 0 && fraction(test, tile) == 0,
-                    "One lot of outlet space must be reserved for one batch, without incurring XP or material consumption early");
+                            && tile.energy().getEnergy() == 0,
+                    "One lot of outlet space must be reserved for one batch, without consuming materials early");
             var restored = (SolidProcessorTile) BlockEntity.loadStatic(pos, tile.getBlockState(), tile.saveWithFullMetadata(level.registryAccess()),
                     level.registryAccess());
             level.setBlockEntity(restored);
@@ -450,8 +442,7 @@ public final class PressCatalogTest {
             restored.energy().setEnergy(640);
             test.runAfterDelay(22, () -> {
                 test.assertTrue(restored.liquid().getFluidAmount() == 24_000 && restored.energy().getEnergy() == 400
-                                && port(test, restored, RelativeSide.LEFT).getStackInSlot(waiting).is(Items.DANDELION)
-                                && fraction(test, restored) == 15,
+                                && port(test, restored, RelativeSide.LEFT).getStackInSlot(waiting).is(Items.DANDELION),
                         "The first lot must finish without touching blocked solid outputs and the next flower must remain unpaid");
                 var back = RelativeSide.BACK.getDirection(restored.getDirection());
                 var pipePos = pos.relative(back);
@@ -463,7 +454,6 @@ public final class PressCatalogTest {
                 test.runAfterDelay(108, () -> {
                     test.assertTrue(tank.fluidTank.getFluid().is(EnthalpyFluids.HONEY.get()) && tank.fluidTank.getFluidAmount() == 24_050
                                     && restored.liquid().isEmpty() && restored.energy().getEnergy() == 0
-                                    && fraction(test, restored) == 30
                                     && port(test, restored, RelativeSide.LEFT).getStackInSlot(waiting).isEmpty(),
                             "The real mechanical pipe must carry the old volume plus exactly two 50 mB lots");
                     test.succeed();
@@ -484,8 +474,7 @@ public final class PressCatalogTest {
         var parts = List.of(MekanismItems.BASIC_TIER_INSTALLER.asStack(), MekanismItems.ADVANCED_TIER_INSTALLER.asStack(),
                 MekanismItems.ELITE_TIER_INSTALLER.asStack(), MekanismItems.ULTIMATE_TIER_INSTALLER.asStack());
         test.runAfterDelay(28, () -> {
-            test.assertTrue(start.liquid().getFluidAmount() == 50 && start.progressTicks(0) == 5 && start.energy().getEnergy() == 0
-                            && fraction(test, start) == 15, "One completed vine and one partially paid vine must fit with a queued die");
+            test.assertTrue(start.liquid().getFluidAmount() == 50 && start.progressTicks(0) == 5 && start.energy().getEnergy() == 0, "One completed vine and one partially paid vine must fit with a queued die");
             var player = InnovationEquipmentTest.player(test);
             var current = start;
             try {
@@ -499,8 +488,8 @@ public final class PressCatalogTest {
                             "Mekanism must install each native press tier");
                     current = (SolidProcessorTile) level.getBlockEntity(pos);
                     test.assertTrue(current.progressTicks(0) == 5 && current.liquid().getFluidAmount() == 50
-                                    && fraction(test, current) == 15 && mold(current).is(EnthalpyItems.PACKING_2X2_DIE.get()),
-                            "Every tier must inherit liquid, experience, original shared die, and the reserved work");
+                                    && mold(current).is(EnthalpyItems.PACKING_2X2_DIE.get()),
+                            "Every tier must inherit liquid, original shared die, and the reserved work");
                 }
             } finally {
                 level.getServer().getPlayerList().remove(player);
@@ -509,7 +498,7 @@ public final class PressCatalogTest {
             ultimate.energy().setEnergy(300);
             test.runAfterDelay(19, () -> {
                 test.assertTrue(ultimate.liquid().getFluidAmount() == 100 && ultimate.energy().getEnergy() == 0
-                                && fraction(test, ultimate) == 30 && port(test, ultimate, RelativeSide.LEFT).getStackInSlot(0).isEmpty(),
+                                && port(test, ultimate, RelativeSide.LEFT).getStackInSlot(0).isEmpty(),
                         "The final tier must produce only one extra 50 mB lot and pay the remaining 15 ticks");
                 test.succeed();
             });
@@ -534,10 +523,6 @@ public final class PressCatalogTest {
 
     private static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath("mekenthalpy", path);
-    }
-
-    private static int fraction(GameTestHelper test, SolidProcessorTile machine) {
-        return machine.saveWithoutMetadata(test.getLevel().registryAccess()).getInt(FRACTION);
     }
 
     private static ItemStack mold(SolidProcessorTile machine) {

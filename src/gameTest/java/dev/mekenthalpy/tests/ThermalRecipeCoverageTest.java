@@ -46,8 +46,8 @@ public final class ThermalRecipeCoverageTest {
                 "All 66 source cultures must load with a valid seed and an optional catalyst");
         var pumpkin = (OrganicInfusingRecipe) manager.byKey(id("organic_infusing/cultivation/pumpkin")).orElseThrow().value();
         test.assertTrue(pumpkin.liquid().amount() == 1_000 && pumpkin.ticks() * pumpkin.energyPerTick() == 100_000
-                        && pumpkin.cultivation().orElseThrow().harvestWeight() == 11_000 && pumpkin.experienceHundredths() == 25
-                        && !pumpkin.seedReturn().isEmpty(), "Pumpkin must match the upstream unboosted harvest, water, cost, experience and seed return");
+                        && pumpkin.cultivation().orElseThrow().harvestWeight() == 11_000
+                        && !pumpkin.seedReturn().isEmpty(), "Pumpkin must match the upstream unboosted harvest, water, cost and seed return");
 
         var singlePos = new BlockPos(0, 1, 0);
         var factoryPos = new BlockPos(2, 1, 0);

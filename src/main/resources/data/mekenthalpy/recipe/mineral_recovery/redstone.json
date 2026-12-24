@@ -28,6 +28,5 @@
       "chance_per_10000": 2000,
       "allow_slag_sorting": true
     }
-  },
-  "experience_hundredths": 20
+  }
 }

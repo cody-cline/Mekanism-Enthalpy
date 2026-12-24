@@ -28,7 +28,6 @@ import mekanism.client.gui.element.slot.SlotType;
 import mekanism.client.gui.element.window.GuiWindow;
 import mekanism.client.render.MekanismRenderer;
 import mekanism.common.inventory.container.SelectedWindowData;
-import mekanism.common.inventory.container.slot.SlotOverlay;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import mekanism.common.lib.Color;
 import mekanism.common.tile.machine.TileEntityDigitalMiner;
@@ -44,13 +43,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 public final class MachineAugmentWindow extends GuiWindow {
     private static final Component TITLE = Component.translatable("menu.mekenthalpy.machine_components");
     private static final Component COMPATIBILITY_TITLE = Component.translatable("menu.mekenthalpy.compatible_augments");
-    private static final Component ONE_PER_LANE = Component.translatable("tooltip.mekenthalpy.stat.per_lane").withStyle(ChatFormatting.GRAY);
+    private static final Component FACTORY_PARTS = Component.translatable("tooltip.mekenthalpy.stat.factory_parts").withStyle(ChatFormatting.GRAY);
     private static final int SLOT_SIZE = 18;
     private static final int MARGIN = 7;
     private static final int GAP = 4;
@@ -62,12 +60,13 @@ public final class MachineAugmentWindow extends GuiWindow {
     /** From the top of the hotbar slots up to the top edge of the inventory panel above them. */
     private static final int INVENTORY_HEIGHT = 62;
     private static final ResourceLocation LOCK = MekanismUtils.getResource(ResourceType.GUI_BUTTON, "private.png");
+    private static final ItemStack FADED_COMPONENT = EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.toStack();
+    private static final ItemStack FADED_AMPLIFIER = EnthalpyItems.MACHINE_SPEED_AUGMENT.toStack();
     private static final ResourceLocation AUTO_EJECT = MekanismUtils.getResource(ResourceType.GUI_BUTTON, "auto_eject.png");
     private final int menuId;
     private final MekanismTileContainer<?> menu;
     private final MachineAugmentControl.View parts;
     private final List<GuiElement> contents = new ArrayList<>();
-    private final GuiSlot experience;
     private final GuiAugmentCatalogue catalogue;
     private final MekanismButton compatibilityButton;
     private final boolean trackMinerCounts;
@@ -84,10 +83,10 @@ public final class MachineAugmentWindow extends GuiWindow {
         miner = menu.getTileEntity() instanceof TileEntityDigitalMiner digital ? digital : null;
         trackMinerCounts = miner != null;
         int y = ROW_TOP;
-        if (showsParts(parts)) {
+        if (parts.showParts()) {
             boolean amplifiers = showsAmplifiers(parts);
             int height = amplifiers ? SPEED_HEIGHT : SLOT_SIZE;
-            int left = MARGIN + (amplifiers ? SPEED_WIDTH : storesExperience(menu) ? 2 * SLOT_SIZE : SLOT_SIZE) + GAP;
+            int left = MARGIN + (amplifiers ? SPEED_WIDTH : SLOT_SIZE) + GAP;
             addPart(0, amplifiers ? MARGIN + (SPEED_WIDTH - SLOT_SIZE) / 2 : MARGIN, y);
             if (amplifiers) {
                 for (int slot = 0; slot < MachineUpgrades.SPEED_SOCKETS; slot++) {
@@ -95,7 +94,7 @@ public final class MachineAugmentWindow extends GuiWindow {
                 }
             }
             contents.add(addChild(new GuiInnerScreen(gui, relativeX + left, relativeY + y, WIDTH - MARGIN - left, height, this::readout)
-                    .padding(4).clearSpacing().tooltip(() -> partlyFilled() ? List.of(ONE_PER_LANE) : List.of())));
+                    .padding(4).clearSpacing().tooltip(() -> installedParts() < partCapacity() ? List.of(FACTORY_PARTS) : List.of())));
             y += height + GAP;
             for (int index = 1; index < MachineAugmentControl.PARTS; index++) {
                 addPart(index, MARGIN + (index - 1) * SLOT_SIZE, y);
@@ -107,7 +106,6 @@ public final class MachineAugmentWindow extends GuiWindow {
             addUpgrade(upgrade, x, y);
             x += SLOT_SIZE;
         }
-        experience = addChild(experienceSlot(menu, parts));
         catalogue = addChild(new GuiAugmentCatalogue(gui, relativeX + MARGIN,
                 relativeY + (ROW_TOP + getHeight() - MARGIN) / 2 - SLOT_SIZE, parts));
         compatibilityButton = addChild(new MekanismButton(gui, relativeX + WIDTH - MARGIN - 14, relativeY + 4, 14, 12,
@@ -117,12 +115,8 @@ public final class MachineAugmentWindow extends GuiWindow {
                     return true;
                 }, null));
         compatibilityButton.setTooltip(Tooltip.create(COMPATIBILITY_TITLE));
-        compatibilityButton.visible = showsParts(parts);
+        compatibilityButton.visible = parts.showParts();
         if (trackMinerCounts) trackCompatibility(true);
-    }
-
-    private static boolean showsParts(MachineAugmentControl.View parts) {
-        return parts.showParts() || parts.preview().experience() > 0;
     }
 
     private static boolean showsAmplifiers(MachineAugmentControl.View parts) {
@@ -130,12 +124,8 @@ public final class MachineAugmentWindow extends GuiWindow {
                 .anyMatch(index -> !parts.part(index).isEmpty());
     }
 
-    private static boolean storesExperience(MekanismTileContainer<?> menu) {
-        return MachineAugmentControl.experienceSource(menu.getTileEntity()) != null;
-    }
-
     private static int windowHeight(MachineAugmentControl.View parts) {
-        int partRows = !showsParts(parts) ? 0 : (showsAmplifiers(parts) ? SPEED_HEIGHT : SLOT_SIZE) + GAP + SLOT_SIZE;
+        int partRows = !parts.showParts() ? 0 : (showsAmplifiers(parts) ? SPEED_HEIGHT : SLOT_SIZE) + GAP + SLOT_SIZE;
         int upgradeRow = parts.upgrades().isEmpty() ? 0 : SLOT_SIZE + (partRows == 0 ? 0 : GAP);
         return ROW_TOP + partRows + upgradeRow + MARGIN;
     }
@@ -149,7 +139,6 @@ public final class MachineAugmentWindow extends GuiWindow {
         showingCompatibility = show;
         if (!trackMinerCounts) trackCompatibility(show);
         contents.forEach(element -> element.visible = !show);
-        experience.visible = !show && parts.preview().experience() > 0;
         catalogue.setOpen(show);
         compatibilityButton.setMessage(Component.literal(show ? "<" : "?"));
         compatibilityButton.setTooltip(Tooltip.create(show ? TITLE : COMPATIBILITY_TITLE));
@@ -242,17 +231,18 @@ public final class MachineAugmentWindow extends GuiWindow {
             protected void drawContents(GuiGraphics graphics) {
                 var part = parts.part(index);
                 if (!part.isEmpty()) {
-                    // Factories show a single part as 1, so a missing lane stands out.
+                    // Factories show a single part as 1, so room for more stands out.
                     drawPart(graphics, part, perLane(index) && parts.speed().lanes() > 1 ? String.valueOf(part.getCount()) : null);
                 } else if (!parts.usable(index)) {
                     // The lock is in the middle of a wide button texture.
                     graphics.blit(LOCK, relativeX + 1, relativeY + 1, 12, 0, 16, 16, 40, 16);
                 } else if (index == MachineAugmentControl.EJECTION_PART) {
                     graphics.blit(AUTO_EJECT, relativeX + 2, relativeY + 2, 0, 0, 14, 14, 14, 14);
+                } else if (perLane(index)) {
+                    drawPart(graphics, index == 0 ? FADED_COMPONENT : FADED_AMPLIFIER, null);
                 }
             }
-        }.with(() -> !parts.part(index).isEmpty() || !parts.usable(index) || !perLane(index) ? null
-                : index == 0 ? SlotOverlay.MODULE : SlotOverlay.UPGRADE).hover(slot -> socketTooltip(menu, parts, index))));
+        }.overlayColor(() -> perLane(index) && parts.usable(index) && parts.part(index).isEmpty() ? fade(0.75) : 0).hover(slot -> socketTooltip(menu, parts, index))));
     }
 
     private void addUpgrade(Upgrade type, int x, int y) {
@@ -266,7 +256,11 @@ public final class MachineAugmentWindow extends GuiWindow {
 
     /** Mekanism lays the same colour over the upgrades a machine does not take. */
     static int fade() {
-        return Color.argb(GuiElementHolder.getBackgroundColor()).alpha(0.5).argb();
+        return fade(0.5);
+    }
+
+    private static int fade(double share) {
+        return Color.argb(GuiElementHolder.getBackgroundColor()).alpha(share).argb();
     }
 
     private static boolean perLane(int index) {
@@ -309,36 +303,40 @@ public final class MachineAugmentWindow extends GuiWindow {
     private List<Component> readout() {
         var speed = parts.speed();
         var lines = new ArrayList<Component>();
-        lines.add(speed.supported() ? Component.translatable("menu.mekenthalpy.speed", number(speed.speed()))
+        lines.add(speed.supported() ? Component.translatable(speed.lanes() > 1 ? "menu.mekenthalpy.factory_speed" : "menu.mekenthalpy.speed", number(speed.speed()))
                 : Component.translatable("menu.mekenthalpy.integral_component"));
         if (miner != null && MinerBridge.of(miner).client().outsideRange()) {
             lines.add(Component.translatable("miner.mekenthalpy.local_distance").withStyle(ChatFormatting.GOLD));
         }
-        if (speed.lanes() > 1 && filledLanes() > 0) lines.add(coverage(filledLanes()));
+        if (speed.lanes() > 1 && installedParts() > 0) lines.add(installed(installedParts(), partCapacity()));
         if (speed.powerPerItem() > 0) lines.add(Component.translatable("menu.mekenthalpy.power_per_item", number(speed.powerPerItem())));
         if (speed.chemicalPerItem() > 0) lines.add(Component.translatable("menu.mekenthalpy.gas_per_item", number(speed.chemicalPerItem())));
         return lines;
     }
 
-    /** The lanes that every installed speed part covers. */
-    private int filledLanes() {
+    private IntStream partCounts() {
         return IntStream.range(0, MachineAugmentControl.NATIVE_PART).filter(MachineAugmentWindow::perLane)
-                .map(index -> parts.part(index).getCount()).filter(count -> count > 0).min().orElse(0);
+                .map(index -> parts.part(index).getCount()).filter(count -> count > 0);
     }
 
-    private boolean partlyFilled() {
-        return filledLanes() > 0 && filledLanes() < parts.speed().lanes();
+    private int installedParts() {
+        return partCounts().sum();
     }
 
-    private Component coverage(int filled) {
-        var text = Component.translatable("menu.mekenthalpy.lanes_covered", filled, parts.speed().lanes());
-        return filled < parts.speed().lanes() ? text.withStyle(ChatFormatting.GOLD) : text;
+    /** What the slots in use hold when full. */
+    private int partCapacity() {
+        return (int) partCounts().count() * parts.speed().lanes();
     }
 
-    private void addCoverage(List<Component> lines, ItemStack part) {
+    private static Component installed(int count, int capacity) {
+        var text = Component.translatable("menu.mekenthalpy.parts_installed", count, capacity);
+        return count < capacity ? text.withStyle(ChatFormatting.GOLD) : text;
+    }
+
+    private void addInstalled(List<Component> lines, ItemStack part) {
         if (parts.speed().lanes() < 2) return;
-        lines.add(coverage(part.getCount()));
-        if (part.getCount() < parts.speed().lanes()) lines.add(ONE_PER_LANE);
+        lines.add(installed(part.getCount(), parts.speed().lanes()));
+        if (part.getCount() < parts.speed().lanes()) lines.add(FACTORY_PARTS);
     }
 
     private static String number(double value) {
@@ -350,10 +348,10 @@ public final class MachineAugmentWindow extends GuiWindow {
         var lines = new ArrayList<Component>();
         lines.add(item.isEmpty() ? Component.translatable("menu.mekenthalpy.amplifier_slot") : item.getHoverName());
         if (!item.isEmpty()) {
-            addCoverage(lines, item);
-            UpgradeTooltips.details(item).stream().filter(line -> !line.equals(ONE_PER_LANE)).forEach(lines::add);
+            addInstalled(lines, item);
+            UpgradeTooltips.details(item).stream().filter(line -> !line.equals(FACTORY_PARTS)).forEach(lines::add);
         } else if (parts.speed().lanes() > 1) {
-            lines.add(ONE_PER_LANE);
+            lines.add(FACTORY_PARTS);
         }
         lines.add(Component.translatable(!item.isEmpty() ? removeHint(item)
                 : parts.usable(index) ? "menu.mekenthalpy.stack_ready" : "menu.mekenthalpy.recovery_only"));
@@ -380,26 +378,6 @@ public final class MachineAugmentWindow extends GuiWindow {
         void mekenthalpy$consumeSocketClick();
     }
 
-    private GuiSlot experienceSlot(MekanismTileContainer<?> menu, MachineAugmentControl.View parts) {
-        var icon = new ItemStack(Items.EXPERIENCE_BOTTLE);
-        int x = MARGIN + (showsAmplifiers(parts) ? 2 * SLOT_SIZE : SLOT_SIZE);
-        var button = new GuiSlot(SlotType.NORMAL, gui(), relativeX + x, relativeY + ROW_TOP) {
-            @Override
-            public void tick() {
-                super.tick();
-                visible = !showingCompatibility && parts.preview().experience() > 0;
-            }
-        }.stored(() -> icon).hover(slot -> List.of(Component.translatable("menu.mekenthalpy.reclaimer_experience",
-                parts.preview().experience()))).click((slot, mouseX, mouseY) -> {
-            if (!slot.visible || parts.preview().experience() <= 0) return false;
-            ((SocketClickState) gui()).mekenthalpy$consumeSocketClick();
-            PacketDistributor.sendToServer(new MachineAugmentControl.ExperienceClaim(menu.containerId));
-            return true;
-        });
-        button.visible = parts.preview().experience() > 0;
-        return button;
-    }
-
     private List<Component> socketTooltip(MekanismTileContainer<?> menu, MachineAugmentControl.View parts, int index) {
         if (index >= MachineAugmentControl.SPEED_PART) return amplifierTooltip(index);
         var item = parts.part(index);
@@ -414,7 +392,7 @@ public final class MachineAugmentWindow extends GuiWindow {
                 var title = Component.translatable("menu.mekenthalpy.ejection_socket");
                 return parts.usable(index) ? List.of(title) : List.of(title, hint);
             }
-            return index == 0 && parts.speed().lanes() > 1 ? List.of(hint, ONE_PER_LANE) : List.of(hint);
+            return index == 0 && parts.speed().lanes() > 1 ? List.of(hint, FACTORY_PARTS) : List.of(hint);
         }
         if (index != 0 || !parts.usable(index)) {
             var lines = new ArrayList<Component>();
@@ -462,7 +440,7 @@ public final class MachineAugmentWindow extends GuiWindow {
         var preview = parts.preview();
         var lines = new ArrayList<Component>();
         lines.add(item.getHoverName());
-        addCoverage(lines, item);
+        addInstalled(lines, item);
         int sockets = preview.sockets() + (preview.ejectionSocket() ? 1 : 0);
         lines.add(Component.translatable("menu.mekenthalpy.socket_count", Integer.bitCount(preview.activeMask()), sockets));
         switch (preview.mode()) {

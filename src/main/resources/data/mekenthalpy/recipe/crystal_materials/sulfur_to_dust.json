@@ -1,5 +1,5 @@
 {
   "type": "mekanism:crushing",
-  "input": {"item": "mekenthalpy:sulfur_crystal", "count": 1},
+  "input": {"tag": "c:gems/sulfur", "count": 1},
   "output": {"id": "mekanism:dust_sulfur"}
 }

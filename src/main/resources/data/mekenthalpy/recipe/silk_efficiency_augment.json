@@ -11,10 +11,10 @@
       "item": "mekanism:alloy_reinforced"
     },
     "B": {
-      "item": "minecraft:amethyst_shard"
+      "tag": "c:gems/amethyst"
     },
     "G": {
-      "item": "mekenthalpy:electrum_gear"
+      "tag": "c:gears/electrum"
     },
     "C": {
       "item": "mekanism:upgrade_energy"

@@ -3,8 +3,7 @@
   "machine_types": [
     "mekenthalpy:aquatic_entangler",
     "mekenthalpy:vacuumulator",
-    "mekenthalpy:decoctive_diffuser",
-    "mekenthalpy:insightful_condenser"
+    "mekenthalpy:decoctive_diffuser"
   ],
   "required_component": "mekenthalpy:hardened_integral_component",
   "max_per_machine": 4,

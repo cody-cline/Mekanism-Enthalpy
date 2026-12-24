@@ -4,7 +4,7 @@
   "pattern": ["IRI", "CFC", "ISI"],
   "key": {
     "I": {"item": "mekanism:alloy_infused"},
-    "R": {"item": "minecraft:redstone"},
+    "R": {"tag": "c:dusts/redstone"},
     "C": {"item": "mekanism:basic_control_circuit"},
     "F": {"item": "minecraft:blast_furnace"},
     "S": {"item": "mekanism:steel_casing"}

@@ -27,7 +27,6 @@
       "allow_slag_sorting": true
     }
   },
-  "experience_hundredths": 20,
   "neoforge:conditions": [
     {
       "type": "neoforge:mod_loaded",

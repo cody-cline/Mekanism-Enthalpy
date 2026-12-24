@@ -13,7 +13,6 @@
   "mineral_yield": {
     "allow_catalyst": false
   },
-  "experience_hundredths": 20,
   "neoforge:conditions": [
     {
       "type": "neoforge:not",

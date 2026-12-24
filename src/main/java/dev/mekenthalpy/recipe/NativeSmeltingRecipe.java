@@ -24,16 +24,13 @@ public final class NativeSmeltingRecipe extends BasicSmeltingRecipe {
     private static final MapCodec<NativeSmeltingRecipe> CODEC = RecordCodecBuilder.mapCodec(builder -> builder.group(
             ItemStackIngredient.CODEC.fieldOf("input").forGetter(NativeSmeltingRecipe::getInput),
             ItemStack.STRICT_CODEC.fieldOf("output").forGetter(NativeSmeltingRecipe::getOutputRaw),
-            Codec.intRange(1, 8).optionalFieldOf("energy_multiplier", 1).forGetter(NativeSmeltingRecipe::energyMultiplier),
-            Codec.intRange(0, 10_000).optionalFieldOf("experience_hundredths", 0).forGetter(NativeSmeltingRecipe::experienceHundredths)
+            Codec.intRange(1, 8).optionalFieldOf("energy_multiplier", 1).forGetter(NativeSmeltingRecipe::energyMultiplier)
     ).apply(builder, NativeSmeltingRecipe::new));
     private final int energyMultiplier;
-    private final int experienceHundredths;
 
-    private NativeSmeltingRecipe(ItemStackIngredient input, ItemStack output, int energyMultiplier, int experienceHundredths) {
+    private NativeSmeltingRecipe(ItemStackIngredient input, ItemStack output, int energyMultiplier) {
         super(input, output);
         this.energyMultiplier = energyMultiplier;
-        this.experienceHundredths = experienceHundredths;
     }
 
     public static void register(IEventBus bus) {
@@ -42,10 +39,6 @@ public final class NativeSmeltingRecipe extends BasicSmeltingRecipe {
 
     public int energyMultiplier() {
         return energyMultiplier;
-    }
-
-    public int experienceHundredths() {
-        return experienceHundredths;
     }
 
     @Override

@@ -10,8 +10,6 @@
   },
   "ticks": 80,
   "energy_per_tick": 60,
-  "experience_hundredths": 60,
-  "recover_enchantments": true,
   "neoforge:conditions": [
     {
       "type": "neoforge:not",

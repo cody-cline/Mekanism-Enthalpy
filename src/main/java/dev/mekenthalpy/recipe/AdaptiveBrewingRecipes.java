@@ -98,7 +98,7 @@ public final class AdaptiveBrewingRecipes {
                         new SizedIngredient(DataComponentIngredient.of(true, input), 1), output.copy(),
                         Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
                         Optional.of(new SizedIngredient(DataComponentIngredient.of(true, reagent), 1)),
-                        TICKS, ENERGY_PER_TICK, 0, Optional.empty(), covered);
+                        TICKS, ENERGY_PER_TICK, Optional.empty(), covered);
                 result.add(new RecipeHolder<>(id, recipe));
             }
         }

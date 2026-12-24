@@ -1,7 +1,7 @@
 {
   "type": "mekenthalpy:rock_melting",
   "input": {
-    "item": "minecraft:glowstone_dust",
+    "tag": "c:dusts/glowstone",
     "count": 1
   },
   "output": {

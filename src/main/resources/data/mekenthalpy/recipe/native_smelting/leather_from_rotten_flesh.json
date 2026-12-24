@@ -7,6 +7,5 @@
   "output": {
     "id": "minecraft:leather"
   },
-  "energy_multiplier": 2,
-  "experience_hundredths": 30
+  "energy_multiplier": 2
 }

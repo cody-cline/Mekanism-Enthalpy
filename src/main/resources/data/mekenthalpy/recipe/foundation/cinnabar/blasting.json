@@ -1,14 +1,9 @@
 {
   "type": "minecraft:blasting",
   "category": "misc",
-  "ingredient": [
-    {
-      "item": "mekenthalpy:cinnabar_ore"
-    },
-    {
-      "item": "mekenthalpy:deepslate_cinnabar_ore"
-    }
-  ],
+  "ingredient": {
+    "tag": "c:ores/cinnabar"
+  },
   "result": {
     "id": "mekenthalpy:cinnabar",
     "count": 1

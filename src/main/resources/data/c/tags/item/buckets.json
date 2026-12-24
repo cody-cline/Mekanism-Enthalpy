@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "#c:buckets/ender",
+    "#c:buckets/glowstone",
+    "#c:buckets/honey",
+    "#c:buckets/redstone"
+  ]
+}

@@ -7,7 +7,6 @@ import dev.mekenthalpy.machine.AquaticEntanglerTile;
 import dev.mekenthalpy.machine.CollectorTile;
 import dev.mekenthalpy.machine.EnthalpyConfigurableTile;
 import dev.mekenthalpy.machine.EnvironmentalGeneratorTile;
-import dev.mekenthalpy.machine.ExperienceCondenserTile;
 import dev.mekenthalpy.machine.HigherFactories;
 import dev.mekenthalpy.machine.HiveHopperTile;
 import dev.mekenthalpy.machine.FluidTransposerTile;
@@ -91,7 +90,7 @@ public final class MekanismMachineSupport {
                 || tile instanceof EnvironmentalGeneratorTile || tile instanceof HiveHopperTile
                 || tile instanceof AquaticEntanglerTile
                 || tile instanceof CollectorTile
-                || tile instanceof PotionDiffuserTile || tile instanceof ExperienceCondenserTile
+                || tile instanceof PotionDiffuserTile
                 || tile instanceof WorkbenchTile || tile instanceof dev.mekenthalpy.machine.AutomationTile
                 || isNativeUpgradeHost(tile);
     }
@@ -254,11 +253,9 @@ public final class MekanismMachineSupport {
     }
 
     public static boolean needsCarrying(TileEntityMekanism tile) {
-        var processing = NativeProcessingExperience.find(tile);
         var energy = firstEnergy(tile);
         return MachineUpgrades.hasInstalledParts(tile) || MachineUpgrades.carriesProcessingProfile(tile)
                 || tile instanceof MinerBridge bridge && bridge.mekenthalpy$miner().hasSettings()
-                || processing != null && processing.hasBalance()
                 || NativeStorageHolding.supports(tile) && !NativeStorageHolding.enchantments(tile).isEmpty()
                 || energy instanceof AugmentableEnergyBuffer buffer && energy.getEnergy() > buffer.nativeCapacity();
     }
@@ -400,10 +397,6 @@ public final class MekanismMachineSupport {
     public static void saveToDrop(TileEntityMekanism tile, ItemStack drop) {
         if (MultiblockGeneratorSupport.isPart(tile)) return;
         if (tile instanceof MinerBridge bridge) bridge.mekenthalpy$miner().saveToItem(drop);
-        var processing = NativeProcessingExperience.find(tile);
-        if (processing != null) {
-            processing.saveToDrop(drop);
-        }
         if (NativeStorageHolding.supports(tile) && !NativeStorageHolding.enchantments(tile).isEmpty()) {
             drop.set(DataComponents.ENCHANTMENTS, NativeStorageHolding.enchantments(tile));
         }
@@ -426,10 +419,6 @@ public final class MekanismMachineSupport {
         if (tile.getLevel() instanceof ServerLevel && !MultiblockGeneratorSupport.isPart(tile) && supports(tile)) {
             if (tile instanceof MinerBridge bridge && input.get(DataComponents.CUSTOM_DATA) != null) {
                 bridge.mekenthalpy$miner().restore(input.get(DataComponents.CUSTOM_DATA));
-            }
-            var processing = NativeProcessingExperience.find(tile);
-            if (processing != null) {
-                processing.restoreFromItem(input);
             }
             long reserve = MachineUpgrades.restoreCarriedParts(tile, input);
             if (tile instanceof MinerBridge bridge && !bridge.mekenthalpy$miner().hasSettings()) {

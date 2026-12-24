@@ -1,7 +1,7 @@
 {
   "type": "mekenthalpy:rock_melting",
   "input": {
-    "item": "minecraft:redstone_block",
+    "tag": "c:storage_blocks/redstone",
     "count": 1
   },
   "output": {

@@ -72,7 +72,7 @@ public final class ContainerTransposingRecipes {
         var input = new SizedIngredient(DataComponentIngredient.of(true, empty), 1);
         var liquid = new SizedFluidIngredient(DataComponentFluidIngredient.of(true, amount), amount.getAmount());
         var recipe = new FluidTransposingRecipe(input, result.copy(), Optional.of(liquid), Optional.empty(),
-                Optional.empty(), 40, 25, 0, 64, false);
+                Optional.empty(), 40, 25, 64, false);
         return Optional.of(new DefaultRecipe(new RecipeHolder<>(id, recipe), empty, amount));
     }
 

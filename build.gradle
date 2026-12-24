@@ -184,7 +184,7 @@ tasks.named('processResources', ProcessResources) {
 }
 
 tasks.named('jar', Jar) {
-    from('LICENSE')
+    from('LICENSE', 'LICENSE-MEKANISM.txt')
 }
 
 tasks.register('checkItemTagNames') {

@@ -55,7 +55,7 @@ public final class EnthalpyCreativeTab {
                 "autonomous_activator", "terrain_breaker", "creature_encapsulator", "capture_capsule",
                 "creature_processing_augment", "arcane_ensorcellator", "fluid_fabricator",
                 "aqueous_accumulator", "igneous_extruder", "hive_hopper", "aquatic_entangler",
-                "vacuumulator", "nullifier", "decoctive_diffuser", "insightful_condenser",
+                "vacuumulator", "nullifier", "decoctive_diffuser",
                 "vein_prospector", "processing_packaged_core", "hardened_integral_component", "reinforced_integral_component", "resonant_integral_component",
                 "dragonsteel_integral_component", "abyssal_integral_component", "melodic_integral_component", "stellar_integral_component",
                 "machine_speed_augment", "soul_infused_flux_linkage_amplifier", "twinite_flux_linkage_amplifier", "shellite_flux_linkage_amplifier",

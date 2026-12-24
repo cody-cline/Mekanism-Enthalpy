@@ -1,14 +1,9 @@
 {
   "type": "minecraft:blasting",
   "category": "misc",
-  "ingredient": [
-    {
-      "item": "mekenthalpy:sulfur_ore"
-    },
-    {
-      "item": "mekenthalpy:deepslate_sulfur_ore"
-    }
-  ],
+  "ingredient": {
+    "tag": "c:ores/sulfur"
+  },
   "result": {
     "id": "mekanism:dust_sulfur",
     "count": 1

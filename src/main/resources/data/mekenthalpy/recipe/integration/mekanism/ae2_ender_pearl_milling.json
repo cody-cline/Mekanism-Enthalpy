@@ -5,7 +5,6 @@
   "ticks": 80,
   "energy_per_tick": 80,
   "mineral_yield": {"allow_catalyst": false},
-  "experience_hundredths": 20,
   "neoforge:conditions": [
     {"type": "neoforge:item_exists", "item": "ae2:ender_dust"}
   ]

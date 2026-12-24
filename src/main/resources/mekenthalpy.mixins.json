@@ -71,7 +71,6 @@
     "NativeSealRecipeInputMixin",
     "InboundItemFilterMixin",
     "InboundFluidFilterMixin",
-    "NativeProcessingExperienceMixin",
     "NativeSmeltingRecipeMixin",
     "PrecisionSawmillEnergyMixin",
     "SawingRecipeMixin",

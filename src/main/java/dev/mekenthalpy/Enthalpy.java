@@ -40,7 +40,6 @@ import dev.mekenthalpy.recipe.HiveHarvestRecipe;
 import dev.mekenthalpy.recipe.InductionCatalystRecipe;
 import dev.mekenthalpy.recipe.MetalReclaimingRecipe;
 import dev.mekenthalpy.recipe.NativeSmeltingRecipe;
-import dev.mekenthalpy.integration.mekanism.NativeProcessingExperience;
 import dev.mekenthalpy.recipe.OrganicCatalystRecipe;
 import dev.mekenthalpy.recipe.OrganicInfusingRecipe;
 import dev.mekenthalpy.recipe.OptionalModCondition;
@@ -115,7 +114,6 @@ public final class Enthalpy {
         RockMelterBlocks.register(modBus);
         ReclaimingSawingRecipe.register(modBus);
         NativeSmeltingRecipe.register(modBus);
-        NativeProcessingExperience.register(modBus);
         SolidProcessingRecipe.register(modBus);
         BulkBrewingRecipe.register(modBus);
         SolidProcessorBlocks.register(modBus);

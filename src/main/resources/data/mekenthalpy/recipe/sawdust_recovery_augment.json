@@ -14,7 +14,7 @@
       "item": "minecraft:iron_bars"
     },
     "S": {
-      "item": "mekanism:sawdust"
+      "tag": "c:dusts/wood"
     },
     "A": {
       "item": "mekanism:alloy_infused"

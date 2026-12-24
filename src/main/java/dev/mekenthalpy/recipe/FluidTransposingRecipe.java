@@ -8,7 +8,6 @@ import dev.mekenthalpy.Enthalpy;
 import dev.mekenthalpy.fluid.PotionFluid;
 import dev.mekenthalpy.machine.FluidTransposerBlocks;
 import java.util.Optional;
-import java.util.function.Function;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
@@ -32,7 +31,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 public record FluidTransposingRecipe(SizedIngredient input, ItemStack result, Optional<SizedFluidIngredient> fluidInput,
                                      Optional<FluidStack> fluidOutput, Optional<Integer> meteringFloor, int ticks, int energyPerTick,
-                                     int experienceHundredths, int maximumInputCount, boolean copyPotionContents)
+                                     int maximumInputCount, boolean copyPotionContents)
         implements Recipe<SingleRecipeInput> {
     public static final int TANK_CAPACITY = 8_000;
     private static final String ID = "fluid_transposing";
@@ -50,14 +49,9 @@ public record FluidTransposingRecipe(SizedIngredient input, ItemStack result, Op
             Codec.intRange(1, TANK_CAPACITY).optionalFieldOf("metering_floor").forGetter(FluidTransposingRecipe::meteringFloor),
             Codec.intRange(1, 72_000).fieldOf("ticks").forGetter(FluidTransposingRecipe::ticks),
             Codec.intRange(1, 1_000_000_000).fieldOf("energy_per_tick").forGetter(FluidTransposingRecipe::energyPerTick),
-            Codec.intRange(0, 10_000).optionalFieldOf("experience_hundredths", 0).forGetter(FluidTransposingRecipe::experienceHundredths),
             Codec.intRange(1, 64).optionalFieldOf("maximum_input_count", 64).forGetter(FluidTransposingRecipe::maximumInputCount),
             Codec.BOOL.optionalFieldOf("copy_potion_contents", false).forGetter(FluidTransposingRecipe::copyPotionContents)
     ).apply(builder, FluidTransposingRecipe::new)).validate(FluidTransposingRecipe::validate);
-    public static final Codec<FluidTransposingRecipe> PROCESSING_SIGNATURE =
-            CODEC.codec().xmap(Function.identity(), recipe -> new FluidTransposingRecipe(recipe.input, recipe.result,
-                    recipe.fluidInput, recipe.fluidOutput, recipe.meteringFloor, recipe.ticks, recipe.energyPerTick, 0,
-                    recipe.maximumInputCount, recipe.copyPotionContents));
 
     private static DataResult<FluidTransposingRecipe> validate(FluidTransposingRecipe recipe) {
         if (recipe.fluidInput.isPresent() == recipe.fluidOutput.isPresent()) {

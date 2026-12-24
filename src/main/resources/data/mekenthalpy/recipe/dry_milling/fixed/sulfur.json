@@ -1,7 +1,7 @@
 {
   "type": "mekenthalpy:dry_milling",
   "scrap": {
-    "item": "mekenthalpy:sulfur_crystal",
+    "tag": "c:gems/sulfur",
     "count": 1
   },
   "result": {

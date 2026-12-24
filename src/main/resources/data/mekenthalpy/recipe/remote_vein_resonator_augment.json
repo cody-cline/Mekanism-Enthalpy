@@ -11,7 +11,7 @@
       "item": "mekenthalpy:vein_resonator_augment"
     },
     "G": {
-      "item": "mekenthalpy:enderium_gear"
+      "tag": "c:gears/enderium"
     },
     "T": {
       "item": "mekanism:teleportation_core"

@@ -159,7 +159,7 @@ public final class AdaptivePressingRecipes {
                 || recipe.itemYields().isPresent()) return null;
         var output = recipe.primary();
         return new Operation(recipe.mold().orElseThrow(), recipe.input().count(), output.getItem(), output.getComponents(),
-                output.getCount(), recipe.ticks(), recipe.energyPerTick(), recipe.experienceHundredths());
+                output.getCount(), recipe.ticks(), recipe.energyPerTick());
     }
 
     private static boolean isOrdinary(CraftingRecipe recipe) {
@@ -188,7 +188,7 @@ public final class AdaptivePressingRecipes {
         var recipe = new SolidProcessingRecipe(SolidProcessingRecipe.Kind.PRESSING,
                 new SizedIngredient(DataComponentIngredient.of(true, input), route.count()), new ItemStack(product.item(), product.count()),
                 Optional.empty(), Optional.empty(), Optional.of(die), Optional.empty(), Optional.empty(),
-                rule.ticks(), rule.energyPerTick(), 0, Optional.empty(), false);
+                rule.ticks(), rule.energyPerTick(), Optional.empty(), false);
         result.add(new RecipeHolder<>(id, recipe));
     }
 
@@ -214,7 +214,7 @@ public final class AdaptivePressingRecipes {
     }
 
     private record Operation(Ingredient mold, int inputCount, Item output, DataComponentMap components,
-                             int outputCount, int ticks, int energyPerTick, int experience) {}
+                             int outputCount, int ticks, int energyPerTick) {}
 
     private record Packing(Ingredient mold, int inputCount) {}
 

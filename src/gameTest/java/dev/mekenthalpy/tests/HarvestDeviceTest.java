@@ -141,9 +141,7 @@ public final class HarvestDeviceTest {
         tile.getConfig().getConfig(TransmissionType.ITEM).setEjecting(false);
         AddonPowerTest.fillSpeedSlots(test, tile);
         test.assertTrue(MachineUpgrades.installComponent(tile, EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.toStack())
-                        == MachineUpgrades.InstallResult.INSTALLED
-                        && MachineUpgrades.installAugment(tile, 0, EnthalpyItems.KNOWLEDGE_CONCENTRATOR_AUGMENT.toStack())
-                        == MachineUpgrades.InstallResult.INSTALLED, "The fisher should accept its device rate component and XP augment");
+                        == MachineUpgrades.InstallResult.INSTALLED, "The fisher should accept its device rate component");
         var baitPort = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, RelativeSide.LEFT.getDirection(tile.getDirection()));
         test.assertTrue(baitPort != null && baitPort.insertItem(0, new ItemStack(Items.STONE), false).is(Items.STONE)
                         && baitPort.insertItem(0, new ItemStack(Items.WHEAT_SEEDS, 2), false).isEmpty(),
@@ -173,15 +171,13 @@ public final class HarvestDeviceTest {
             test.runAfterDelay(4, () -> {
                 test.assertTrue(restoredSlots.get(1).getStack().is(Items.SALMON) && restoredSlots.get(1).getCount() == 2
                                 && restoredSlots.getFirst().getCount() == 1
-                                && restored.saveWithoutMetadata(level.registryAccess()).getInt("mekenthalpy_device_experience") == 2
                                 && work(level, restored).getList("pending", Tag.TAG_COMPOUND).size() == 1
                                 && !work(level, restored).contains("pending_cost"),
                         "An accepted salmon stack charges one bait and keeps exactly the pending cod");
                 restoredSlots.get(2).setStack(ItemStack.EMPTY);
                 test.runAfterDelay(4, () -> {
                     test.assertTrue(restoredSlots.get(2).getStack().is(Items.COD) && restoredSlots.get(2).getCount() == 1
-                                    && restoredSlots.getFirst().getCount() == 1 && !work(level, restored).contains("pending")
-                                    && restored.saveWithoutMetadata(level.registryAccess()).getInt("mekenthalpy_device_experience") == 3,
+                                    && restoredSlots.getFirst().getCount() == 1 && !work(level, restored).contains("pending"),
                             "The rest unloads once without a second charge or a new draw");
                     restored.setControlType(RedstoneControl.HIGH);
                     level.setBlockAndUpdate(pos.south(), MekanismBlocks.BASIC_LOGISTICAL_TRANSPORTER.get().defaultBlockState());

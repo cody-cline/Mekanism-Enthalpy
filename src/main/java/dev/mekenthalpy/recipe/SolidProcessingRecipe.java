@@ -34,7 +34,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public record SolidProcessingRecipe(Kind kind, SizedIngredient input, ItemStack primary, Optional<ItemStack> secondary,
                                     Optional<FluidStack> liquid, Optional<Ingredient> mold, Optional<SizedFluidIngredient> fluidInput,
                                     Optional<SizedIngredient> reagent, int ticks, int energyPerTick,
-                                    int experienceHundredths, Optional<YieldRules> itemYields,
+                                    Optional<YieldRules> itemYields,
                                     boolean resumeOnly) implements Recipe<SingleRecipeInput> {
     public static final int TANK_CAPACITY = 8_000;
     private static final int CERTAIN = 10_000;
@@ -63,12 +63,12 @@ public record SolidProcessingRecipe(Kind kind, SizedIngredient input, ItemStack 
 
     SolidProcessingRecipe withResumeOnly(boolean value) {
         return value == resumeOnly ? this : new SolidProcessingRecipe(kind, input, primary, secondary, liquid, mold,
-                fluidInput, reagent, ticks, energyPerTick, experienceHundredths, itemYields, value);
+                fluidInput, reagent, ticks, energyPerTick, itemYields, value);
     }
 
     SolidProcessingRecipe withInput(SizedIngredient value) {
         return new SolidProcessingRecipe(kind, value, primary, secondary, liquid, mold, fluidInput, reagent, ticks,
-                energyPerTick, experienceHundredths, itemYields, resumeOnly);
+                energyPerTick, itemYields, resumeOnly);
     }
 
     private static MapCodec<SolidProcessingRecipe> createCodec(Kind kind) {
@@ -82,12 +82,11 @@ public record SolidProcessingRecipe(Kind kind, SizedIngredient input, ItemStack 
                 SizedIngredient.FLAT_CODEC.optionalFieldOf("reagent").forGetter(SolidProcessingRecipe::reagent),
                 Codec.intRange(1, 72_000).fieldOf("ticks").forGetter(SolidProcessingRecipe::ticks),
                 Codec.intRange(1, 1_000_000_000).fieldOf("energy_per_tick").forGetter(SolidProcessingRecipe::energyPerTick),
-                Codec.intRange(0, 10_000).optionalFieldOf("experience_hundredths", 0).forGetter(SolidProcessingRecipe::experienceHundredths),
                 YieldRules.CODEC.optionalFieldOf("item_yields").forGetter(SolidProcessingRecipe::itemYields),
                 MachineRecipeIndex.RESUME_ONLY.optionalFieldOf("resume_only", false).forGetter(SolidProcessingRecipe::resumeOnly)
-        ).apply(builder, (input, primary, secondary, liquid, mold, fluidInput, reagent, ticks, energy, experience, itemYields, resumeOnly) ->
+        ).apply(builder, (input, primary, secondary, liquid, mold, fluidInput, reagent, ticks, energy, itemYields, resumeOnly) ->
                 new SolidProcessingRecipe(kind, input, primary, secondary, liquid, mold, fluidInput, reagent, ticks,
-                        energy, experience, itemYields, resumeOnly))).validate(recipe -> {
+                        energy, itemYields, resumeOnly))).validate(recipe -> {
             if (recipe.input().count() > 64 || recipe.liquid().filter(stack -> stack.isEmpty() || stack.getAmount() > TANK_CAPACITY).isPresent()
                     || recipe.fluidInput().filter(ingredient -> ingredient.amount() > TANK_CAPACITY).isPresent()
                     || recipe.reagent().filter(ingredient -> ingredient.count() > 64).isPresent()) {

@@ -1,7 +1,7 @@
 {
   "type": "mekenthalpy:arcane_infusing",
   "reagent": {
-    "item": "minecraft:diamond",
+    "tag": "c:gems/diamond",
     "count": 3
   },
   "experience": 90,

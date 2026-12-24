@@ -123,20 +123,20 @@ public final class ImmersiveMaterialIntegrationTest {
         for (var family : List.of(new Family("aluminum", "tin"), new Family("uranium", "lead"))) {
             String metal = family.metal();
             cases.add(new Ore("milling/" + metal + "_ingot", IE + "ingot_" + metal, IE + "dust_" + metal,
-                    1, 1, null, null, 40, 60, 0, true, false));
+                    1, 1, null, null, 40, 60, true, false));
             cases.add(new Ore("smelter/" + metal + "_dust", IE + "dust_" + metal, IE + "ingot_" + metal,
-                    1, 1, null, null, 40, 60, 0, false, false));
+                    1, 1, null, null, 40, 60, false, false));
             cases.add(new Ore("smelter/" + metal + "_raw", IE + "raw_" + metal, IE + "ingot_" + metal,
-                    1, 2, null, null, 80, 80, 10, false, true));
+                    1, 2, null, null, 80, 80, false, true));
             for (String prefix : List.of("", "deepslate_")) {
                 String ore = IE + prefix + "ore_" + metal;
                 boolean nativeLead = family.companion().equals("lead");
                 String route = metal + (nativeLead ? "_ore_ie" : "_ore");
                 String provider = nativeLead ? IE : MEK;
                 cases.add(new Ore("milling/" + route, ore, IE + "dust_" + metal,
-                        2, 2, provider + "dust_" + family.companion(), "minecraft:gravel", 80, 80, 20, true, true));
+                        2, 2, provider + "dust_" + family.companion(), "minecraft:gravel", 80, 80, true, true));
                 cases.add(new Ore("smelter/" + route, ore, IE + "ingot_" + metal,
-                        1, 1, provider + "ingot_" + family.companion(), "mekenthalpy:rich_slag", 80, 80, 20, false, true));
+                        1, 1, provider + "ingot_" + family.companion(), "mekenthalpy:rich_slag", 80, 80, false, true));
             }
         }
         var tiles = new ArrayList<InductionReclaimerTile>();
@@ -183,9 +183,8 @@ public final class ImmersiveMaterialIntegrationTest {
                 test.assertTrue(ItemStack.matches(port(test, tile, RelativeSide.FRONT).getStackInSlot(0), stack(plan.output(), main))
                                 && ItemStack.matches(waste.getStackInSlot(0), stack(plan.secondary(), sample.getBoolean("secondary") ? 1 : 0))
                                 && ItemStack.matches(waste.getStackInSlot(1), stack(plan.tailings(), sample.getBoolean("tailings") ? 1 : 0))
-                                && port(test, tile, RelativeSide.LEFT).getStackInSlot(0).isEmpty() && tile.energy().getEnergy() == 0
-                                && tile.saveWithoutMetadata(level.registryAccess()).getInt("mekenthalpy_device_experience_hundredths") == plan.experience(),
-                        "The exact saved stock, co-products, cost and experience must settle for " + plan.path());
+                                && port(test, tile, RelativeSide.LEFT).getStackInSlot(0).isEmpty() && tile.energy().getEnergy() == 0,
+                        "The exact saved stock, co-products and cost must settle for " + plan.path());
             }
             test.succeed();
         });
@@ -276,6 +275,6 @@ public final class ImmersiveMaterialIntegrationTest {
     }
 
     private record Ore(String path, String input, String output, int minimum, int maximum, String secondary, String tailings,
-                       int ticks, int rate, int experience, boolean milling, boolean sampled) {
+                       int ticks, int rate, boolean milling, boolean sampled) {
     }
 }

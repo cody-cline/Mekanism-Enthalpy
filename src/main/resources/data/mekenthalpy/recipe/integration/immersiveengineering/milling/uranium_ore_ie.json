@@ -17,7 +17,6 @@
   },
   "ticks": 80,
   "energy_per_tick": 80,
-  "experience_hundredths": 20,
   "mineral_yield": {
     "tailings": {
       "stack": {

@@ -25,6 +25,8 @@ def suites = [
         automation: [namespace: 'mekenthalpyautomationqa', groups: []],
         industry: [namespace: 'mekenthalpyindustryqa', groups: []],
         legacyExpansion: [namespace: 'mekenthalpyautomationqa,mekenthalpyindustryqa', groups: []],
+        materials: [namespace: 'mekenthalpymaterialqa', groups: []],
+        unified: [namespace: 'mekenthalpyunifyqa', groups: []],
         generators: [namespace: 'mekenthalpypowerqa', groups: ['generators'], excluded: groups.extended],
         organic: [namespace: 'mekenthalpycropqa', groups: ['organic']],
         organicPlus: [namespace: 'mekenthalpycropqa', groups: ['organic', 'organicPlus']],
@@ -86,7 +88,7 @@ tasks.named('runPhase2GameTestServer') { task ->
         }
     }
 }
-if (profile in ['automation', 'industry', 'legacyExpansion', 'stress']) {
+if (profile in ['automation', 'industry', 'legacyExpansion', 'stress', 'materials', 'unified']) {
     tasks.named('processGameTestResources', ProcessResources) {
         for (String namespace : suite.namespace.split(',')) {
             if (!file("src/gameTest/resources/data/${namespace}/structure/phase2.nbt").exists()) {
@@ -107,6 +109,63 @@ if (profile == 'factoryOnly') {
     tasks.named('processGameTestResources', ProcessResources) {
         from('src/gameTest/resources/data/mekenthalpypowerqa/structure/power.nbt') {
             into 'data/mekenthalpyfactoryqa/structure'
+        }
+    }
+}
+if (profile in ['materials', 'unified']) {
+    sourceSets.gameTest.java.srcDir('src/gameTest/machine/materials')
+    sourceSets.gameTest.resources.srcDir('src/gameTest/machine/materialsResources')
+}
+if (profile == 'unified') {
+    // -PalmostUnifiedJar=<path> -PpreferredMod=othermod|mekenthalpy. The jar is All Rights Reserved: read it where it is, never copy it.
+    def unifier = file(providers.gradleProperty('almostUnifiedJar').getOrElse('run/machine-deps/unified/almostunified.jar'))
+    def preferred = providers.gradleProperty('preferredMod').getOrElse('othermod')
+    // The stand-in mod gets its own copy of every material that we or Mekanism share.
+    def names = [ingots: '%s_ingot', dusts: '%s_dust', nuggets: '%s_nugget', gears: '%s_gear', plates: '%s_plate', ores: '%s_ore',
+                 storage_blocks: '%s_block', raw_materials: 'raw_%s', gems: '%s']
+    def materials = names.keySet().collectMany { form ->
+        fileTree("src/main/resources/data/c/tags/item/${form}").files.collect { "${form}/${it.name - '.json'}".toString() }
+    }
+    for (metal in ['tin', 'lead', 'osmium', 'uranium', 'bronze', 'steel']) {
+        materials.addAll(['ingots', 'dusts', 'nuggets', 'storage_blocks'].collect { "${it}/${metal}".toString() })
+    }
+    materials.addAll(['wood', 'iron', 'gold', 'copper', 'sulfur', 'quartz', 'diamond', 'emerald', 'lapis', 'netherite'].collect { "dusts/${it}".toString() })
+    materials = materials.toSet().sort()
+
+    if (unifier.isFile()) dependencies.add('gameTestRuntimeOnly', files(unifier))
+    sourceSets.gameTest.java.srcDir('src/gameTest/machine/unified')
+    neoForge.runs.named('phase2GameTestServer') {
+        systemProperty 'mekenthalpy.requiredTestMods', (required + 'almostunified').join(',')
+        systemProperty 'mekenthalpy.preferredMod', preferred
+    }
+    tasks.named('processGameTestResources', ProcessResources) { task ->
+        inputs.property('standInMaterials', materials)
+        doLast {
+            def items = materials.collect { String.format(names[it.split('/')[0]], it.split('/')[1]) }
+            [materials, items].transpose().each { tag, item ->
+                def json = new File(task.destinationDir, "data/c/tags/item/${tag}.json")
+                json.parentFile.mkdirs()
+                json.text = "{\"values\": [\"othermod:${item}\"]}\n"
+            }
+            new File(task.destinationDir, 'othermod-items.txt').text = items.join('\n')
+        }
+    }
+    tasks.named('runPhase2GameTestServer') { task ->
+        onlyIf("${unifier} is the Almost Unified jar") { unifier.isFile() }
+        doFirst {
+            def order = preferred == 'othermod' ? ['minecraft', 'othermod', 'mekenthalpy', 'mekanism'] : ['minecraft', 'mekenthalpy', 'mekanism', 'othermod']
+            def config = new File(task.gameDirectory.get().asFile, 'config/almostunified/unification/materials.json')
+            config.parentFile.mkdirs()
+            config.text = groovy.json.JsonOutput.toJson([mod_priorities: order, tags: materials.collect { "c:${it}".toString() }])
+        }
+        doLast {
+            // Almost Unified keeps going after a plugin or recipe error and only writes it down.
+            def log = new File(task.gameDirectory.get().asFile, 'logs/almostunified/almostunified.log')
+            def lines = log.readLines()
+            def errors = lines.findAll { it.contains('[ERROR]') }
+            if (!errors.isEmpty() || !lines.any { it.contains('Loaded plugins:') && it.contains('mekenthalpy:materials') }) {
+                throw new GradleException("Almost Unified did not run cleanly with our plugin: ${errors}. See ${log}.")
+            }
         }
     }
 }

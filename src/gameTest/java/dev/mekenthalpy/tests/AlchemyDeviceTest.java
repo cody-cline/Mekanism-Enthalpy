@@ -1,16 +1,10 @@
 package dev.mekenthalpy.tests;
 
-import dev.mekenthalpy.fluid.ExperienceFluid;
 import dev.mekenthalpy.fluid.PotionFluid;
 import dev.mekenthalpy.item.EnthalpyItems;
 import dev.mekenthalpy.machine.AlchemyDeviceBlocks;
-import dev.mekenthalpy.machine.AquaticEntanglerTile;
-import dev.mekenthalpy.machine.ExperienceCondenserTile;
-import dev.mekenthalpy.machine.HarvestDeviceBlocks;
 import dev.mekenthalpy.machine.PotionDiffuserTile;
 import dev.mekenthalpy.upgrade.MachineUpgrades;
-import mekanism.api.Action;
-import mekanism.api.AutomationType;
 import mekanism.common.registries.MekanismBlocks;
 import mekanism.common.tile.TileEntityFluidTank;
 import mekanism.common.tile.interfaces.IRedstoneControl.RedstoneControl;
@@ -38,7 +32,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -46,7 +39,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class AlchemyDeviceTest {
     private static final String CHARGE = "mekenthalpy_reagent_charge";
-    private static final String XP = "mekenthalpy_device_experience";
 
     @GameTest(template = "phase2", batch = "potionBottleRoundTrip")
     public static void aRegularPotionKeepsItsComponentsThroughABottleTankRoundTrip(GameTestHelper test) {
@@ -169,54 +161,6 @@ public final class AlchemyDeviceTest {
                     inside.discard();
                     outside.discard();
                     test.succeed();
-                });
-            });
-        });
-    }
-
-    @GameTest(template = "phase2", batch = "deviceExperienceCondensation", timeoutTicks = 225)
-    public static void theCondenserTakesOnlyIntegralEarnedPointsAndExportsTheirExactVolume(GameTestHelper test) {
-        var world = test.getLevel();
-        var pos = origin(test, 182);
-        var fisher = (AquaticEntanglerTile) place(world, pos.west(2), HarvestDeviceBlocks.FISHER.get());
-        var condenser = (ExperienceCondenserTile) place(world, pos, AlchemyDeviceBlocks.CONDENSER.get());
-        condenser.setControlType(RedstoneControl.HIGH);
-        condenser.output().setStack(new FluidStack(ExperienceFluid.SOURCE.get(), 31_965));
-        test.assertTrue(MachineUpgrades.installComponent(fisher, EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.toStack())
-                        == MachineUpgrades.InstallResult.INSTALLED
-                        && MachineUpgrades.installAugment(fisher, 0, EnthalpyItems.KNOWLEDGE_CONCENTRATOR_AUGMENT.toStack())
-                        == MachineUpgrades.InstallResult.INSTALLED, "An experience source must accept the knowledge augment");
-        var earned = tag(world, fisher);
-        earned.putInt(XP, 2);
-        fisher.loadWithComponents(earned, world.registryAccess());
-        test.runAfterDelay(70, () -> {
-            test.assertTrue(tag(world, fisher).getInt(XP) == 2 && condenser.output().getFluidAmount() == 31_965,
-                    "Two stored points must wait while the condenser is paused");
-            var saved = (AquaticEntanglerTile) reload(world, fisher);
-            world.setBlockEntity(saved);
-            MachineUpgrades.removeAugment(saved, 0);
-            pulse(world, pos, true);
-            test.runAfterDelay(2, () -> {
-                pulse(world, pos, false);
-                test.assertTrue(tag(world, saved).getInt(XP) == 1 && condenser.output().getFluidAmount() == 31_985,
-                        "With 35 mB free one whole stored point must convert, leaving the other after augment removal");
-                condenser.output().extract(31_965, Action.EXECUTE, AutomationType.INTERNAL);
-                var targetPos = pos.south(2);
-                world.setBlockAndUpdate(targetPos, MekanismBlocks.BASIC_FLUID_TANK.get().defaultBlockState());
-                var target = (TileEntityFluidTank) world.getBlockEntity(targetPos);
-                world.setBlockAndUpdate(pos.south(), MekanismBlocks.BASIC_MECHANICAL_PIPE.get().defaultBlockState());
-                test.runAfterDelay(5, () -> {
-                    pulse(world, pos, true);
-                    test.runAfterDelay(1, () -> {
-                        pulse(world, pos, false);
-                        test.runAfterDelay(72, () -> {
-                            test.assertTrue(target.fluidTank.getFluid().is(ExperienceFluid.SOURCE.get())
-                                            && target.fluidTank.getFluidAmount() == 40 && condenser.output().isEmpty()
-                                            && tag(world, saved).getInt(XP) == 0,
-                                    "Both points must arrive as exactly 40 mB through a real MEK mechanical pipe");
-                            test.succeed();
-                        });
-                    });
                 });
             });
         });

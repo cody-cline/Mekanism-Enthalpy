@@ -14,7 +14,7 @@
       "item": "mekanism:enriched_diamond"
     },
     "G": {
-      "item": "mekenthalpy:lumium_gear"
+      "tag": "c:gears/lumium"
     },
     "C": {
       "item": "minecraft:echo_shard"

@@ -5,7 +5,7 @@
   "key": {
     "A": {"item": "mekanism:alloy_infused"},
     "S": {"item": "mekanism:seismic_reader"},
-    "G": {"item": "mekenthalpy:signalum_gear"},
+    "G": {"tag": "c:gears/signalum"},
     "I": {"tag": "c:ingots/iron"},
     "C": {"item": "mekanism:advanced_control_circuit"}
   },
