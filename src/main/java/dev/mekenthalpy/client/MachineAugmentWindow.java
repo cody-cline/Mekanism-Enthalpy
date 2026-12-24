@@ -62,6 +62,7 @@ public final class MachineAugmentWindow extends GuiWindow {
     private static final ResourceLocation LOCK = MekanismUtils.getResource(ResourceType.GUI_BUTTON, "private.png");
     private static final ItemStack FADED_COMPONENT = EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.toStack();
     private static final ItemStack FADED_AMPLIFIER = EnthalpyItems.MACHINE_SPEED_AUGMENT.toStack();
+    private static final ResourceLocation MEKANISM_UPGRADES = MekanismUtils.getResource(ResourceType.GUI, "upgrade.png");
     private static final ResourceLocation AUTO_EJECT = MekanismUtils.getResource(ResourceType.GUI_BUTTON, "auto_eject.png");
     private final int menuId;
     private final MekanismTileContainer<?> menu;
@@ -177,8 +178,6 @@ public final class MachineAugmentWindow extends GuiWindow {
     public static GuiInsetElement<MachineAugmentControl.View> tab(GuiMekanism<?> gui, MekanismTileContainer<?> menu,
                                                                  MachineAugmentControl.View parts) {
         var tab = new AdaptiveMachineTab<>(gui, parts, 6) {
-            private final ItemStack icon = EnthalpyItems.HARDENED_INTEGRAL_COMPONENT.toStack();
-
             private GuiWindow componentWindow() {
                 return gui.getWindows().stream().filter(MachineAugmentWindow.class::isInstance).findFirst().orElse(null);
             }
@@ -205,13 +204,13 @@ public final class MachineAugmentWindow extends GuiWindow {
             }
 
             @Override
-            protected void drawBackgroundOverlay(GuiGraphics graphics) {
-                gui.renderItem(graphics, icon, getButtonX() + 1, getButtonY() + 1);
+            protected ResourceLocation getOverlay() {
+                return MEKANISM_UPGRADES;
             }
 
             @Override
             protected void drawButtonText(GuiGraphics graphics, int mouseX, int mouseY) {
-                // Keep the message for narration while rendering only the item icon on the tab.
+                // Keep the message for narration while rendering only the icon on the tab.
             }
 
             @Override
